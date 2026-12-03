@@ -220,15 +220,58 @@ function drawChar(g,c,t){
   }
 }
 function bigText(text,y,color,size){ctx.textAlign="center";outlined(ctx,text,W/2,y,color,size||64,FONT_D,8)}
-function hint(text,color){ctx.textAlign="center";outlined(ctx,text,W/2,H-22,color||"#f4eefc",18,FONT_B,4)}
+// hint bar: a row of text + keycaps + mouse icons. parts: "text" | {k:action} | {m:"L"|"R"}
+const TOUCH_LABEL={left:"◀",right:"▶",jump:"점프",grab:"잡기",shove:"밀치기",chat:"채팅"};
+function touchMode(){return document.documentElement.classList.contains("touch")}
+function tokenize(parts){
+  const out=[];
+  for(const p of parts){
+    if(typeof p==="string"){out.push({t:"s",v:p});continue}
+    if(p.m&&!touchMode()){out.push({t:"m",v:p.m});continue}
+    const a=p.m?(p.m==="L"?"shove":"grab"):p.k;
+    if(touchMode())out.push({t:"b",v:TOUCH_LABEL[a]||ACTION_NAMES[a]});
+    else out.push({t:"k",v:keyLabel(KEYS[a][0])});
+  }
+  return out;
+}
+function drawKeycap(g,x,y,label,w){ // x,y = top-left, height 30
+  g.fillStyle="#000";roundRect(g,x,y,w,32,7);g.fill();
+  g.fillStyle="#d9d2ea";roundRect(g,x+2,y+2,w-4,28,6);g.fill();
+  g.fillStyle="#f6f2ff";roundRect(g,x+2,y+2,w-4,23,6);g.fill();
+  g.fillStyle="#1b1530";g.font=`17px ${FONT_B}`;g.textAlign="center";g.fillText(label,x+w/2,y+20);
+}
+function drawMouseIcon(g,x,y,btn){ // 24x32
+  g.fillStyle="#000";roundRect(g,x,y,24,32,11);g.fill();
+  g.fillStyle="#f6f2ff";roundRect(g,x+2,y+2,20,28,9);g.fill();
+  g.fillStyle="#ff5a7a";g.beginPath();
+  if(btn==="L"){g.moveTo(x+12,y+2);g.lineTo(x+12,y+14);g.lineTo(x+2,y+14);g.arcTo(x+2,y+2,x+12,y+2,9)}
+  else{g.moveTo(x+12,y+2);g.lineTo(x+12,y+14);g.lineTo(x+22,y+14);g.arcTo(x+22,y+2,x+12,y+2,9)}
+  g.closePath();g.fill();
+  g.strokeStyle="#000";g.lineWidth=2;g.beginPath();g.moveTo(x+12,y+2);g.lineTo(x+12,y+14);g.moveTo(x+2,y+14);g.lineTo(x+22,y+14);g.stroke();
+}
+function hintBar(parts,cy,color,bg){
+  const toks=tokenize(parts);ctx.font=`19px ${FONT_B}`;
+  for(const t of toks)t.w=t.t==="s"?ctx.measureText(t.v).width:t.t==="m"?24:t.t==="b"?ctx.measureText(t.v).width+22:Math.max(32,ctx.measureText(t.v).width+18);
+  const gap=6,total=toks.reduce((a,t)=>a+t.w,0)+gap*(toks.length-1);
+  let x=W/2-total/2;
+  if(bg!==false){ctx.fillStyle="rgba(18,13,34,.78)";roundRect(ctx,x-14,cy-24,total+28,48,24);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.stroke()}
+  for(const t of toks){
+    if(t.t==="s"){ctx.textAlign="left";ctx.font=`19px ${FONT_B}`;outlined(ctx,t.v,x,cy+7,color||"#f4eefc",19,FONT_B,4)}
+    else if(t.t==="m")drawMouseIcon(ctx,x,cy-16,t.v);
+    else if(t.t==="b"){ctx.fillStyle="rgba(255,255,255,.85)";roundRect(ctx,x,cy-15,t.w,30,15);ctx.fill();ctx.fillStyle="#1b1530";ctx.font=`16px ${FONT_B}`;ctx.textAlign="center";ctx.fillText(t.v,x+t.w/2,cy+6)}
+    else drawKeycap(ctx,x,cy-16,t.v,t.w);
+    x+=t.w+gap;
+  }
+}
+function hint(parts,color){hintBar(typeof parts==="string"?[parts]:parts,H-34,color)}
 
 function drawHud(t){
   const wall=Date.now();
   if(G.m==="lobby"){
-    ctx.textAlign="left";outlined(ctx,others.size?"대기실 — 방 메뉴(👥)에서 게임을 골라":"대기실 — 혼자면 허수아비랑 놀아",16,34,"#f4eefc",18,FONT_B,4);
+    if(tutStep<0)hint(touchMode()?["🎮 위쪽 버튼으로 게임 고르기"]:[{k:"panel"}," 🎮 게임 고르기"]);
     return;
   }
-  if(G.ph==="play"&&wall<G.st){const s=Math.ceil((G.st-wall)/1000);bigText(s>3?"준비…":String(s),300,"#ffcf3d",110);ctx.textAlign="center";outlined(ctx,MODES[G.m].icon+" "+MODES[G.m].name+" — "+MODES[G.m].desc,W/2,380,"#f4eefc",24,FONT_B,5)}
+  if(G.ph==="play"&&wall<G.st){const s=Math.ceil((G.st-wall)/1000),M=MODES[G.m];ctx.font=`64px ${FONT_D}`;const nw=ctx.measureText(M.name).width;ctx.textAlign="center";ctx.fillText(M.icon,W/2-nw/2-30,200);ctx.textAlign="left";outlined(ctx,M.name,W/2-nw/2+30,200,"#f4eefc",64,FONT_D,8);ctx.textAlign="center";outlined(ctx,M.desc,W/2,250,"#a99cc8",24,FONT_B,5);bigText(s>3?"…":String(s),370,"#ffcf3d",110);if(MODE_KEYS[G.m])hintBar(MODE_KEYS[G.m],450,"#f4eefc")}
   else if(G.ph==="play"&&wall-G.st<800)bigText("시작!",300,"#5ef0c0",110);
   const myTeam=G.tm[myPeer];
   if(G.m==="soccer"||G.m==="hoops"){
@@ -236,20 +279,20 @@ function drawHud(t){
     ctx.font=`34px ${FONT_D}`;ctx.textAlign="center";
     ctx.fillStyle=TEAM[0];ctx.fillText(String(G.sc[0]),W/2-60,48);ctx.fillStyle="#f4eefc";ctx.fillText(":",W/2,46);ctx.fillStyle=TEAM[1];ctx.fillText(String(G.sc[1]),W/2+60,48);
     ctx.font=`14px ${FONT_B}`;ctx.fillStyle="#a99cc8";ctx.fillText(`${G.m==="soccer"?G.opt.win:G.opt.pts}점 먼저 내면 승리`,W/2,78);
-    if(myTeam!==undefined){ctx.textAlign="left";outlined(ctx,`나는 ${TEAMNAME[myTeam]}팀 → ${myTeam===0?"오른쪽":"왼쪽"} 골대로!`,16,30,TEAM[myTeam],16,FONT_B,4)}
+    if(myTeam!==undefined){ctx.textAlign="left";outlined(ctx,myTeam===0?`${TEAMNAME[0]} → 골대`:`골대 ← ${TEAMNAME[1]}`,16,30,TEAM[myTeam],18,FONT_B,4)}
     if(G.gl>=0&&G.win<0&&wall-G.glT<(G.m==="soccer"?2200:1600))bigText(G.m==="soccer"?`골!! ${TEAMNAME[G.gl]}팀 득점`:`${TEAMNAME[G.gl]}팀 ${G.lp||2}점!`,280,TEAM[G.gl]);
     if(G.m==="hoops"&&G.ph==="play"&&wall>=G.st){
-      if(holdingBall())hint(mouse.has?"마우스로 조준, 오른클릭 꾹 → 게이지 보고 떼면 슛":"잡기 꾹 → 게이지 보고 떼면 슛","#ffcf3d");
-      else if(G.bk&&(G.tm[G.bk]|0)!==(myTeam|0))hint("공 가진 사람을 밟으면 뺏고, 밀치면 떨어뜨려");
-      else if(!G.bk)hint("공 근처에서 오른클릭(잡기)으로 집어");
+      if(holdingBall())hint([{m:"R"}," 꾹 → 떼면 슛",mouse.has?"  🖱 조준":""],"#ffcf3d");
+      else if(G.bk&&(G.tm[G.bk]|0)!==(myTeam|0))hint([{k:"jump"}," 밟아서 뺏기  ",{m:"L"}," 밀쳐서 떨구기"]);
+      else if(!G.bk)hint(["🏀 가까이서 ",{m:"R"}," 집기"]);
     }
   }else if(G.m==="race")drawRaceHud(wall);
   else if(G.m==="bomb"){
     const alive=allPeers().filter(p=>!isOut(p)).length;
     ctx.textAlign="left";outlined(ctx,`💣 생존 ${alive}명`,16,36,"#f4eefc",22);
-    if(isOut(myPeer))hint("탈락… 유령으로 구경 중 👻","#a99cc8");
-    else if(G.bomb&&G.bomb.hd===myPeer)hint("폭탄 들었어! 다른 사람한테 몸으로 부딪쳐서 넘겨!","#ff5a6e");
-    else if(G.bomb&&G.bomb.hd)hint(`${peerName(G.bomb.hd)}한테서 도망쳐!`);
+    if(isOut(myPeer))hint("👻 구경 중","#a99cc8");
+    else if(G.bomb&&G.bomb.hd===myPeer)hint("💣 부딪쳐서 넘겨!","#ff5a6e");
+    else if(G.bomb&&G.bomb.hd)hint(`🏃 ${peerName(G.bomb.hd)} 피해!`);
   }else if(G.m==="crown"){
     const c=G.crown;if(!c)return;
     const ids=[...new Set([...allPeers(),...Object.keys(c.sc)])].sort((a,b)=>(c.sc[b]||0)-(c.sc[a]||0)).slice(0,5);
@@ -257,14 +300,14 @@ function drawHud(t){
       ctx.fillStyle="rgba(18,13,34,.8)";roundRect(ctx,14,y-14,260,22,8);ctx.fill();
       ctx.fillStyle=peerColor(p);roundRect(ctx,16,y-12,256*frac,18,7);ctx.fill();
       ctx.textAlign="left";outlined(ctx,`${c.hd===p?"👑 ":""}${peerName(p)} ${v.toFixed(1)}초`,22,y+3,"#fff",14,FONT_B,3);y+=26}
-    if(c.hd===myPeer)hint("왕관 썼다! 버텨! (밟히면 뺏기고, 밀리면 떨어뜨려)","#ffcf3d");
-    else if(c.hd)hint(`${peerName(c.hd)}를 밟아서 왕관을 뺏어!`);else hint("왕관을 먼저 줍는 사람이 임자!");
+    if(c.hd===myPeer)hint("👑 도망쳤! 밟히면 뺏겨","#ffcf3d");
+    else if(c.hd)hint([{k:"jump"},` ${peerName(c.hd)} 머리 밟기`]);else hint("👑 먼저 줍기!");
   }else if(G.m==="sumo"||G.m==="dodge"){
     const alive=allPeers().filter(p=>!isOut(p)).length,e=Math.max(0,(wall-G.st)/1000);
     ctx.textAlign="left";outlined(ctx,`${MODES[G.m].icon} 생존 ${alive}명 · ${e.toFixed(1)}초`,16,36,"#f4eefc",22);
-    if(isOut(myPeer))hint("탈락… 유령으로 구경 중 👻","#a99cc8");
-    else if(G.m==="sumo")hint(islandWidth()<800?"섬이 줄어들고 있어! 밀치고 던져서 떨어뜨려":"밀치기(좌클릭)랑 잡아 던지기(우클릭)로 섬 밖으로!");
-    else hint("떨어지는 똥을 피해!");
+    if(isOut(myPeer))hint("👻 구경 중","#a99cc8");
+    else if(G.m==="sumo")hint([{m:"L"}," 밀치기   ",{m:"R"}," 잡아 던지기"]);
+    else hint([{k:"left"},{k:"right"}," 💩 피하기"]);
   }
 }
 function drawRaceHud(wall){
