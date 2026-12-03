@@ -1,6 +1,6 @@
 "use strict";
-// ---------- sound: earshot effects (sfxdata.js), generated theme music, volume settings ----------
-let AC=null,busM=null,busS=null,busB=null;const SFXB={};
+// ---------- sound: 8-bit chiptune effects, generated theme music, volume settings ----------
+let AC=null,busM=null,busS=null,busB=null;
 const VOL=Object.assign({m:.8,s:.8,b:.45,mute:0},loadJSON("kk-vol",{}));
 function saveVol(){store("kk-vol",JSON.stringify(VOL))}
 function applyVol(){if(!AC)return;const t=AC.currentTime;busM.gain.setTargetAtTime(VOL.mute?0:VOL.m,t,.05);busS.gain.setTargetAtTime(VOL.s,t,.05);busB.gain.setTargetAtTime(VOL.b*1.3,t,.05)}
@@ -10,36 +10,62 @@ function audioInit(){
   AC=new C();busM=AC.createGain();busS=AC.createGain();busB=AC.createGain();
   const comp=AC.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
   busS.connect(busM);busB.connect(busM);busM.connect(comp);comp.connect(AC.destination);applyVol();
-  for(const k in SFX_DATA){try{const bin=atob(SFX_DATA[k]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    AC.decodeAudioData(u.buffer,b=>{SFXB[k]=b},()=>{})}catch(e){}}
   setInterval(musicPump,25);
 }
 for(const ev of ["pointerdown","keydown","touchstart"])addEventListener(ev,audioInit,{capture:true,passive:true});
 document.addEventListener("visibilitychange",()=>{if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
 
-// ---- effects ----
+// ---- effects: 8-bit style, NES-like channels ----
+// q = 12.5% pulse, h = 25% pulse, s = square, t = triangle, n = noise
+// each note: [channel, freq, end freq (0 = none), start s, length s, volume 0..1]
 const lastSfx={};
 function sfx(name,v){
   if(!AC||VOL.mute||VOL.s<=0)return;const t=AC.currentTime;if(lastSfx[name]>t-.05)return;lastSfx[name]=t;
-  const g=AC.createGain();g.gain.value=v??1;g.connect(busS);
-  const b=SFXB[name];
-  if(b){const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=1+(Math.random()-.5)*.08;s.connect(g);s.start();return}
-  blip(name,g); // no decoded file (old browser): a tiny synth stand-in
+  const g=AC.createGain();g.gain.value=v??1;g.connect(busS);blip(name,g);
 }
-// short synth jingles for sounds without a recording: [wave, [freq, start s, length s]...], "~" = glide
-const BLIPS={beep:["square",[[880,0,.1]]],go:["square",[[1320,0,.35]]],click:["triangle",[[1800,0,.03]]],
-  coin:["square",[[988,0,.07],[1319,.07,.18]]],gem:["square",[[1319,0,.06],[1976,.06,.16]]],power:["square",[[523,0,.08],[659,.08,.08],[784,.16,.08],[1047,.24,.2]]],
-  check:["triangle",[[784,0,.1],[1175,.1,.25]]],correct:["triangle",[[523,0,.1],[659,.1,.1],[784,.2,.1],[1047,.3,.35]]],
-  wrong:["sawtooth",[[140,0,.35]]],lose:["triangle",[[392,0,.18],[330,.18,.18],[262,.36,.4]]],win:["square",[[523,0,.1],[659,.1,.1],[784,.2,.1],[1047,.3,.12],[784,.42,.08],[1047,.5,.45]]],
-  whistle:["sine",[[2600,0,.35]]],tag:["square",["~",440,1320,0,.18]],fall:["triangle",["~",880,220,0,.45]],
-  jump:["square",["~",300,700,0,.12]],spring:["sine",["~",200,900,0,.3]],stomp:["square",["~",300,80,0,.12]],shove:["sawtooth",["~",200,60,0,.12]],
-  throw:["triangle",["~",900,300,0,.15]],grab:["square",[[330,0,.05],[440,.05,.06]]],boom:["sawtooth",["~",120,30,0,.5]]};
+const arp=(ch,fs,step,vol,last)=>fs.map((f,i)=>[ch,f,0,i*step,i===fs.length-1?(last||step):step,vol??1]);
+const BLIPS={
+  beep:[["s",880,0,0,.09]],go:[["s",1760,0,0,.28],["t",880,0,0,.28]],click:[["q",2400,0,0,.025,.6]],
+  jump:[["h",240,640,0,.13]],
+  spring:[["s",160,0,0,.03],["h",220,1400,.03,.26],["t",110,440,.03,.26,.8]],
+  stomp:[["s",600,150,0,.09],["n",9,2,0,.07,.8]],
+  shove:[["n",14,3,0,.09],["s",170,70,0,.09,.8]],
+  throw:[["h",1300,250,0,.16],["n",18,6,0,.08,.4]],
+  grab:arp("s",[330,494],.045,.9,.07),
+  boom:[["n",6,.6,0,.55],["t",110,28,0,.45]],
+  coin:[["s",988,0,0,.07],["s",1319,0,.07,.26]],
+  gem:arp("q",[1568,2093,2637,3136],.045,1,.12),
+  power:arp("h",[523,659,784,1047,1319,1568],.045,1,.12),
+  check:arp("s",[784,1047,1568],.07,1,.18),
+  correct:[["h",1047,0,0,.09],["h",1319,0,.09,.3],["t",523,0,0,.39,.7]],
+  wrong:[["q",185,0,0,.13],["q",139,0,.15,.3],["t",92,0,0,.45,.7]],
+  lose:[...arp("t",[494,466,440],.16,1),["t",415,370,.48,.5]],
+  win:[...arp("s",[523,659,784,1047],.09,1),["s",784,0,.38,.08],["s",1047,0,.48,.45],...arp("t",[131,165,196,262],.12,1,.6)],
+  whistle:arp("s",[2093,2349,2093,2349,2093,2349,2093],.04,.7),
+  tag:arp("s",[880,1175,880,1397],.05,1,.1),
+  fall:[["h",900,130,0,.5]],
+};
+let waves=null,noiseBuf=null;
+function chipWave(type){
+  if(!waves){waves={};for(const [k,d] of [["q",.125],["h",.25]]){const n=32,re=new Float32Array(n),im=new Float32Array(n);
+    for(let i=1;i<n;i++)re[i]=2*Math.sin(Math.PI*i*d)/(Math.PI*i);waves[k]=AC.createPeriodicWave(re,im)}}
+  return waves[type];
+}
+function chipNoise(){ // crunchy 8-bit noise: a low sample rate, so it steps like the NES noise channel
+  if(!noiseBuf){const r=11025;noiseBuf=AC.createBuffer(1,r,r);const d=noiseBuf.getChannelData(0);let x=1;
+    for(let i=0;i<r;i++){const b=((x>>0)^(x>>1))&1;x=(x>>1)|(b<<14);d[i]=x&1?.9:-.9}}
+  return noiseBuf;
+}
 function blip(name,out){
-  const [type,seq]=BLIPS[name]||BLIPS.beep,t=AC.currentTime,vol=type==="sine"||type==="triangle"?.2:.1;
-  const notes=seq[0]==="~"?[[seq[1],seq[3],seq[4],seq[2]]]:seq;
-  for(const [f,st,d,f2] of notes){const o=AC.createOscillator(),e=AC.createGain();o.type=type;o.connect(e);e.connect(out);
-    o.frequency.setValueAtTime(f,t+st);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+st+d);if(name==="whistle"){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=28;lg.gain.value=90;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d)}
-    e.gain.setValueAtTime(0,t+st);e.gain.linearRampToValueAtTime(vol,t+st+.008);e.gain.exponentialRampToValueAtTime(.001,t+st+d);o.start(t+st);o.stop(t+st+d+.02)}
+  const notes=BLIPS[name]||BLIPS.beep,t=AC.currentTime;
+  for(const [ch,f,f2,st,d,v] of notes){
+    const e=AC.createGain(),t0=t+st,lv=(v??1)*{t:.3,n:.22,s:.18,h:.2,q:.22}[ch];let src;
+    if(ch==="n"){src=AC.createBufferSource();src.buffer=chipNoise();src.loop=true;src.playbackRate.setValueAtTime(f/10,t0);if(f2)src.playbackRate.exponentialRampToValueAtTime(f2/10,t0+d)}
+    else{src=AC.createOscillator();if(ch==="t")src.type="triangle";else if(ch==="s")src.type="square";else src.setPeriodicWave(chipWave(ch));
+      src.frequency.setValueAtTime(f,t0);if(f2)src.frequency.exponentialRampToValueAtTime(f2,t0+d)}
+    src.connect(e);e.connect(out);
+    e.gain.setValueAtTime(lv,t0);e.gain.setValueAtTime(lv,t0+d*.6);e.gain.linearRampToValueAtTime(0,t0+d); // hard on, short tail: no soft fade-in
+    src.start(t0);src.stop(t0+d+.02)}
 }
 
 // ---- music: a small step sequencer, one tune per mode / map theme ----
@@ -69,7 +95,7 @@ const TRACKS={
 const DRUMS={ // per 16 steps: k kick, s snare, h hat, t tom
   four:{k:[0,4,8,12],s:[4,12],h:[2,6,10,14]},rock:{k:[0,8,10],s:[4,12],h:[0,2,4,6,8,10,12,14]},soft:{k:[0,8],s:[],h:[4,12]},
   shuffle:{k:[0,10],s:[4,12],h:[0,3,4,7,8,11,12,15]},march:{k:[0,8],s:[4,6,7,12,14,15],h:[]},taiko:{t:[0,3,6,8,11,14],k:[0],s:[],h:[]},none:{k:[],s:[],h:[]}};
-let mus={name:"",tr:null,g:null,step:0,next:0,mel:{}},noiseBuf=null;
+let mus={name:"",tr:null,g:null,step:0,next:0,mel:{}},drumBuf=null;
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 function degNote(tr,d,oct){const s=SC[tr.sc],n=s.length;const o=Math.floor(d/n);return tr.key+s[((d%n)+n)%n]+12*(o+(oct||0))}
 function phrase(tr,idx){ // a 2-bar melody, made the same way every time from the seed so tunes repeat and stick
@@ -86,8 +112,8 @@ function voice(type,freq,t,dur,vol,out){
 function drum(kind,t,out){
   if(kind==="k"||kind==="t"){const o=AC.createOscillator(),e=AC.createGain();o.frequency.setValueAtTime(kind==="k"?150:190,t);o.frequency.exponentialRampToValueAtTime(kind==="k"?42:90,t+.14);
     o.connect(e);e.connect(out);e.gain.setValueAtTime(kind==="k"?.5:.4,t);e.gain.exponentialRampToValueAtTime(.001,t+(kind==="k"?.18:.3));o.start(t);o.stop(t+.35);return}
-  if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  const n=AC.createBufferSource(),f=AC.createBiquadFilter(),e=AC.createGain();n.buffer=noiseBuf;f.type="highpass";f.frequency.value=kind==="s"?1200:7000;
+  if(!drumBuf){drumBuf=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate);const d=drumBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const n=AC.createBufferSource(),f=AC.createBiquadFilter(),e=AC.createGain();n.buffer=drumBuf;f.type="highpass";f.frequency.value=kind==="s"?1200:7000;
   n.connect(f);f.connect(e);e.connect(out);const d=kind==="s"?.13:.035;e.gain.setValueAtTime(kind==="s"?.22:.08,t);e.gain.exponentialRampToValueAtTime(.001,t+d);n.start(t);n.stop(t+d+.02);
 }
 function playStep(tr,st,t,out){
