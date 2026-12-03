@@ -37,16 +37,22 @@ const ARENAS={
       P(1200,560,480),P(1260,420,360),P(1320,280,240),P(1380,150,120),P(1850,520,180),P(2100,420,250),P(2200,280,160),
       P(2580,540,200),P(2580,400,200),P(2580,260,200),SPR(840),SPR(1960)]},
 };
+for(const k in ARENAS)ARENAS[k].id=k;
 const ARENA_ORDER=["playground","clouds","ice","factory","tree","beach","city","space","castle"];
 for(const k of ["bomb","crown","dodge"])MODES[k].maps=true;
 
-function arena(){return MODES[G.m]&&MODES[G.m].maps&&G.ph!=="free"&&ARENAS[G.mp]?ARENAS[G.mp]:null}
+function arena(){
+  if(G.ph==="free"||!MODES[G.m])return null;
+  if(typeof XT!=="undefined"&&XT[G.m]&&XT[G.m].arena)return XT[G.m].arena(); // a mode with its own map
+  return MODES[G.m].maps&&ARENAS[G.mp]?ARENAS[G.mp]:null;
+}
 function worldW(){const a=arena();return a?a.w:W}
 function gravMul(){const a=arena();return a&&a.g?a.g:1}
 function pickArena(v){return ARENAS[v]?v:ARENA_ORDER[Math.floor(Math.random()*ARENA_ORDER.length)]}
 // somewhere safe to stand: a random non-moving platform
 function spawnPoint(){
   const a=arena();if(!a)return{x:60+Math.random()*(W-180),y:680-PH};
+  if(a.spawn)return a.spawn();
   const ok=a.plats.filter(p=>!p.mv&&!p.spring&&p.w>=120);const p=ok[Math.floor(Math.random()*ok.length)];
   return{x:clamp(p.x+20+Math.random()*(p.w-40-PW),0,a.w-PW),y:p.y-PH};
 }
@@ -54,6 +60,7 @@ function spawnPoint(){
 // ---------- camera ----------
 let camX=0;
 function updateCamX(dt){
+  if(typeof xtTick==="function")xtTick(dt); // per-frame hook for the extra modes (modes.js)
   const ww=worldW();if(ww<=W){camX=0;return}
   const tx=clamp(me.x+PW/2-W/2,0,ww-W);
   camX=Math.abs(tx-camX)>W?tx:camX+(tx-camX)*Math.min(1,dt*8);
@@ -63,8 +70,9 @@ function updateCamX(dt){
 function drawArenaBg(t){
   const a=arena();if(!a)return false;
   const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,a.sky[0]);g.addColorStop(1,a.sky[1]);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  if(a.bg){a.bg(t);return true}
   const px=f=>-camX*f; // parallax offset
-  const id=G.mp;
+  const id=a.id;
   if(id==="space"||id==="city"||id==="castle"||id==="ice"){ctx.fillStyle="#fff";for(const s of bgStars){ctx.globalAlpha=.3+.4*Math.sin(t*1.5+s.p);const x=((s.x+px(.1))%W+W)%W;ctx.beginPath();ctx.arc(x,s.y*(id==="ice"?.5:1),s.r,0,7);ctx.fill()}ctx.globalAlpha=1}
   if(id==="space"){ctx.fillStyle="#e07a4f";ctx.beginPath();ctx.arc(1000+px(.05),140,70,0,7);ctx.fill();ctx.strokeStyle="rgba(255,220,180,.6)";ctx.lineWidth=6;ctx.beginPath();ctx.ellipse(1000+px(.05),140,120,24,-.3,0,7);ctx.stroke()}
   else if(id==="beach"){ctx.fillStyle="#fff3c4";ctx.beginPath();ctx.arc(900+px(.05),300,90,0,7);ctx.fill();ctx.fillStyle="#3a8ac4";ctx.fillRect(0,420,W,260);
@@ -86,7 +94,8 @@ function drawArenaBg(t){
 function puff(x,y,r,c){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.arc(x+r*.9,y+r*.2,r*.75,0,7);ctx.arc(x-r*.9,y+r*.25,r*.7,0,7);ctx.arc(x+r*.2,y-r*.45,r*.7,0,7);ctx.fill()}
 // world-space decorations behind the platforms
 function drawArenaDeco(t){
-  const id=G.mp,a=arena();if(!a)return;
+  const a=arena();if(!a)return;const id=a.id;
+  if(typeof xtDeco==="function")xtDeco(t);
   if(id==="beach"){for(const x of [100,880,1580,2440]){if(x<camX-200||x>camX+W+200)continue;ctx.fillStyle="#6b4a2e";ctx.fillRect(x-7,520,14,160);
       for(let k=0;k<5;k++){const an=-2.6+k*.55+Math.sin(t+x)*.05;ctx.strokeStyle="#2f8a3a";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(x,524);ctx.quadraticCurveTo(x+Math.cos(an)*50,524+Math.sin(an)*50-20,x+Math.cos(an)*90,524+Math.sin(an)*60+20);ctx.stroke()}}
     for(const x of [500,1700]){ctx.fillStyle="#fff";ctx.fillRect(x-2,580,4,100);ctx.fillStyle="#ff5a7a";ctx.beginPath();ctx.moveTo(x-70,600);ctx.quadraticCurveTo(x,540,x+70,600);ctx.fill()}}
@@ -100,6 +109,7 @@ function drawArenaDeco(t){
 // themed platform looks; return true when drawn
 function drawArenaPlat(p,x,y,t){
   const a=arena();if(!a)return false;
+  if(a.plat){const r=a.plat(p,x,y,t);if(r!==undefined)return r}
   if(p.cloud){puff(x+p.w*.25,y+10,p.h*.8,"#000");puff(x+p.w*.75,y+10,p.h*.8,"#000");ctx.fillStyle="#000";roundRect(ctx,x-2,y-2,p.w+4,p.h+8,14);ctx.fill();
     puff(x+p.w*.25,y+8,p.h*.7,"#fff");puff(x+p.w*.75,y+8,p.h*.7,"#fff");ctx.fillStyle="#fff";roundRect(ctx,x,y,p.w,p.h+4,12);ctx.fill();ctx.fillStyle="#d6ecff";ctx.fillRect(x+10,y+p.h,p.w-20,4);return true}
   if(p.roof){ctx.fillStyle="#000";ctx.fillRect(x-3,y-3,p.w+6,H-y+6);ctx.fillStyle="#2c2850";ctx.fillRect(x,y,p.w,H-y);
@@ -116,9 +126,9 @@ function drawArenaPlat(p,x,y,t){
   ctx.fillStyle=top;roundRect(ctx,x,y,p.w,p.h,8);ctx.fill();
   if(p.ice){ctx.fillStyle="rgba(255,255,255,.75)";ctx.fillRect(x+10,y+3,p.w*.4,3);ctx.fillRect(x+p.w*.6,y+3,p.w*.2,3)}
   else if(p.cv)convey(p,x,y,t);
-  else if(G.mp==="tree"){ctx.fillStyle="#7a5028";for(let i=x+12;i<x+p.w-8;i+=34)ctx.fillRect(i,y+4,20,3)}
-  else if(G.mp==="space"){ctx.fillStyle=Math.floor(t*2)%2?"#5ef0c0":"#1c2240";for(let i=x+12;i<x+p.w;i+=40){ctx.beginPath();ctx.arc(i,y+9,3,0,7);ctx.fill()}}
-  else if(G.mp==="castle"){ctx.strokeStyle="rgba(0,0,0,.3)";ctx.lineWidth=2;for(let i=x+30;i<x+p.w;i+=30){ctx.beginPath();ctx.moveTo(i,y);ctx.lineTo(i,y+p.h);ctx.stroke()}}
+  else if(a.id==="tree"){ctx.fillStyle="#7a5028";for(let i=x+12;i<x+p.w-8;i+=34)ctx.fillRect(i,y+4,20,3)}
+  else if(a.id==="space"){ctx.fillStyle=Math.floor(t*2)%2?"#5ef0c0":"#1c2240";for(let i=x+12;i<x+p.w;i+=40){ctx.beginPath();ctx.arc(i,y+9,3,0,7);ctx.fill()}}
+  else if(a.id==="castle"){ctx.strokeStyle="rgba(0,0,0,.3)";ctx.lineWidth=2;for(let i=x+30;i<x+p.w;i+=30){ctx.beginPath();ctx.moveTo(i,y);ctx.lineTo(i,y+p.h);ctx.stroke()}}
   else{ctx.fillStyle="rgba(0,0,0,.18)";for(let i=x+14;i<x+p.w-10;i+=28)ctx.fillRect(i,y+5,12,8)}
   return true;
 }
@@ -128,6 +138,7 @@ function convey(p,x,y,t){ // moving chevrons show the belt direction
 }
 // arrows at the screen edge for players (and the crown) you can't see on wide maps
 function drawOffscreen(){
+  if(typeof xtOverlay==="function")xtOverlay();
   if(worldW()<=W)return;
   const marks=[];
   for(const [peer,o] of others){if(isOut(peer))continue;const x=o.dx+PW/2;if(x<camX-10||x>camX+W+10)marks.push({x,y:o.dy,c:safeColor(o.p.c),n:clean(o.p.n)||"",b:G.m==="bomb"&&G.bomb&&G.bomb.hd===peer})}

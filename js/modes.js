@@ -194,7 +194,8 @@ const oxArena={id:"ox",w:W,sky:["#203a6a","#5a3a8a"],top:"#f4eefc",gnd:["#2a2050
   bg(t){ctx.fillStyle="rgba(79,163,255,.18)";ctx.fillRect(0,0,W/2,H);ctx.fillStyle="rgba(255,90,110,.18)";ctx.fillRect(W/2,0,W/2,H);
     ctx.globalAlpha=.22;ctx.lineWidth=26;ctx.strokeStyle="#4fa3ff";ctx.beginPath();ctx.arc(W/4,380,140,0,7);ctx.stroke();
     ctx.strokeStyle="#ff5a6e";ctx.beginPath();ctx.moveTo(W*.75-120,260);ctx.lineTo(W*.75+120,500);ctx.moveTo(W*.75+120,260);ctx.lineTo(W*.75-120,500);ctx.stroke();ctx.globalAlpha=1;
-    ctx.setLineDash([18,14]);ctx.strokeStyle="rgba(255,255,255,.7)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W/2,150);ctx.lineTo(W/2,680);ctx.stroke();ctx.setLineDash([])}};
+    ctx.setLineDash([18,14]);ctx.strokeStyle="rgba(255,255,255,.7)";ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W/2,150);ctx.lineTo(W/2,680);ctx.stroke();ctx.setLineDash([]);
+    for(const [x,c] of [[0,"#ff5a6e"],[W-14,"#4fa3ff"]]){ctx.globalAlpha=.35+.25*Math.sin(t*5);ctx.fillStyle=c;ctx.fillRect(x,150,14,530);ctx.globalAlpha=1}}}; // edge portals: walk off one side, come out the other
 const OX_ASK=9000,OX_SHOW=3500,OX_N=15;
 function oxSide(p){const q=posOf(p);return q?q.x+PW/2<W/2:true} // true = O side
 addMode("ox",{name:"OX 퀴즈",icon:"⭕",desc:"정답 쪽에 서 있기, 던져서 방해 가능",min:1,elim:true,opts:[],
@@ -214,7 +215,8 @@ addMode("ox",{name:"OX 퀴즈",icon:"⭕",desc:"정답 쪽에 서 있기, 던져
       hostEnd(order.map(p=>({n:peerName(p),v:left.includes(p)?"생존!":`${(G.ot[p]|0)+1}번 탈락`})),left.length===1?`⭕ ${peerName(left[0])} 우승!`:left.length?"⭕ 공동 우승!":"⭕ 전멸!");return}
     o.k++;o.ph="ask";o.end=now+OX_ASK;o.ans=-1;o.wr=[];o.all=0;pushPresence(true)},
   round(){placeMe(oxArena.spawn())},
-  tick(){const o=G.ox;if(!o)return;const key=o.k+o.ph;if(xtL.ph===key)return;xtL.ph=key;
+  tick(){if(me.s!=="held"&&!isOut(myPeer)){if(me.x<=0){me.x=W-PW-2;me.vx=-Math.abs(me.vx)}else if(me.x>=W-PW){me.x=2;me.vx=Math.abs(me.vx)}} // wrap: no corner to hide in
+    const o=G.ox;if(!o)return;const key=o.k+o.ph;if(xtL.ph===key)return;xtL.ph=key;
     if(o.ph==="show"&&typeof sfx==="function"){const ok=!isOut(myPeer)||!o.wr.includes(myPeer);sfx(o.wr.includes(myPeer)?"wrong":"correct")}},
   overlay(){const o=G.ox;if(!o)return;const q=OXQ[o.ord[o.k]];if(!q)return;
     ctx.fillStyle="rgba(18,13,34,.9)";roundRect(ctx,W/2-460,14,920,104,18);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=4;ctx.stroke();
