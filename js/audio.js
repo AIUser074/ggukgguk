@@ -26,7 +26,7 @@ function sfx(name,v){
 const arp=(ch,fs,step,vol,last)=>fs.map((f,i)=>[ch,f,0,i*step,i===fs.length-1?(last||step):step,vol??1]);
 const BLIPS={
   beep:[["s",880,0,0,.09]],go:[["s",1760,0,0,.28],["t",880,0,0,.28]],click:[["q",2400,0,0,.025,.6]],
-  jump:[["h",240,640,0,.13]],
+  jump:[["h",360,1150,0,.17]], // Mario-style "boing" up-sweep
   spring:[["s",160,0,0,.03],["h",220,1400,.03,.26],["t",110,440,.03,.26,.8]],
   stomp:[["s",600,150,0,.09],["n",9,2,0,.07,.8]],
   shove:[["n",14,3,0,.09],["s",170,70,0,.09,.8]],
@@ -95,14 +95,20 @@ const TRACKS={
 const DRUMS={ // per 16 steps: k kick, s snare, h hat, t tom
   four:{k:[0,4,8,12],s:[4,12],h:[2,6,10,14]},rock:{k:[0,8,10],s:[4,12],h:[0,2,4,6,8,10,12,14]},soft:{k:[0,8],s:[],h:[4,12]},
   shuffle:{k:[0,10],s:[4,12],h:[0,3,4,7,8,11,12,15]},march:{k:[0,8],s:[4,6,7,12,14,15],h:[]},taiko:{t:[0,3,6,8,11,14],k:[0],s:[],h:[]},none:{k:[],s:[],h:[]}};
-let mus={name:"",tr:null,g:null,step:0,next:0,mel:{}},drumBuf=null;
+let mus={name:"",tr:null,g:null,step:0,next:0,mel:{}},drumBuf=null,musIn=null;
+// music goes through a soft low-pass and a small echo so it sits in the background instead of buzzing
+function musChain(){
+  if(musIn)return musIn;musIn=AC.createBiquadFilter();musIn.type="lowpass";musIn.frequency.value=2300;musIn.Q.value=.4;musIn.connect(busB);
+  const dl=AC.createDelay(1),fb=AC.createGain(),wet=AC.createGain();dl.delayTime.value=.3;fb.gain.value=.25;wet.gain.value=.16;
+  musIn.connect(dl);dl.connect(fb);fb.connect(dl);dl.connect(wet);wet.connect(busB);return musIn;
+}
 const mtof=m=>440*Math.pow(2,(m-69)/12);
 function degNote(tr,d,oct){const s=SC[tr.sc],n=s.length;const o=Math.floor(d/n);return tr.key+s[((d%n)+n)%n]+12*(o+(oct||0))}
-function phrase(tr,idx){ // a 2-bar melody, made the same way every time from the seed so tunes repeat and stick
+function phrase(tr,idx){ // a 2-bar melody from the seed (same every time, so tunes stick); mostly small steps, easy to hum
   const key=tr.seed+":"+idx;if(mus.mel[key])return mus.mel[key];
   const R=rng(tr.seed*977+idx*131),notes=[];let d=7+Math.floor(R()*5),s=0;
   while(s<32){if(R()<tr.den){const len=1+Math.floor(R()*3);const strong=s%8===0;const chord=tr.prog[Math.floor(s/16+idx*2)%tr.prog.length];
-      if(strong)d=chord+7+[0,2,4][Math.floor(R()*3)];else d+=Math.floor(R()*5)-2;d=clamp(d,3,12);notes.push({s,d,len:len*2});s+=len*2}else s+=2}
+      if(strong)d=chord+7+[0,2,4][Math.floor(R()*3)];else d+=[-1,-1,1,1,0,2,-2][Math.floor(R()*7)];d=clamp(d,3,12);notes.push({s,d,len:len*2});s+=len*2}else s+=2}
   return mus.mel[key]=notes;
 }
 function voice(type,freq,t,dur,vol,out){
@@ -111,19 +117,19 @@ function voice(type,freq,t,dur,vol,out){
 }
 function drum(kind,t,out){
   if(kind==="k"||kind==="t"){const o=AC.createOscillator(),e=AC.createGain();o.frequency.setValueAtTime(kind==="k"?150:190,t);o.frequency.exponentialRampToValueAtTime(kind==="k"?42:90,t+.14);
-    o.connect(e);e.connect(out);e.gain.setValueAtTime(kind==="k"?.5:.4,t);e.gain.exponentialRampToValueAtTime(.001,t+(kind==="k"?.18:.3));o.start(t);o.stop(t+.35);return}
+    o.connect(e);e.connect(out);e.gain.setValueAtTime(kind==="k"?.36:.3,t);e.gain.exponentialRampToValueAtTime(.001,t+(kind==="k"?.18:.3));o.start(t);o.stop(t+.35);return}
   if(!drumBuf){drumBuf=AC.createBuffer(1,AC.sampleRate*.3,AC.sampleRate);const d=drumBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
   const n=AC.createBufferSource(),f=AC.createBiquadFilter(),e=AC.createGain();n.buffer=drumBuf;f.type="highpass";f.frequency.value=kind==="s"?1200:7000;
-  n.connect(f);f.connect(e);e.connect(out);const d=kind==="s"?.13:.035;e.gain.setValueAtTime(kind==="s"?.22:.08,t);e.gain.exponentialRampToValueAtTime(.001,t+d);n.start(t);n.stop(t+d+.02);
+  n.connect(f);f.connect(e);e.connect(out);const d=kind==="s"?.13:.035;e.gain.setValueAtTime(kind==="s"?.13:.035,t);e.gain.exponentialRampToValueAtTime(.001,t+d);n.start(t);n.stop(t+d+.02);
 }
 function playStep(tr,st,t,out){
   const sd=60/tr.bpm/4,b=st%16,bar=Math.floor(st/16),deg=tr.prog[bar%tr.prog.length],dr=DRUMS[tr.dr]||DRUMS.none;
   for(const k of ["k","s","h","t"])if((dr[k]||[]).includes(b))drum(k,t,out);
   if(b%4===0||(tr.dr==="rock"&&b===6)||(tr.dr==="four"&&b%4===2))voice("triangle",mtof(degNote(tr,deg,-2)),t,sd*(b%4===0?3:1.5),.22,out); // bass
   if(b===0){for(const k of [0,2,4])voice("sine",mtof(degNote(tr,deg+k,-1)),t,sd*15,.035,out)} // soft pad chord
-  if(tr.arp&&b%2===0)voice("sine",mtof(degNote(tr,deg+[0,2,4,7][(b/2)%4],0)),t,sd*1.6,.05,out);
+  if(tr.arp&&b%2===0)voice("sine",mtof(degNote(tr,deg+[0,2,4,7][(b/2)%4],0)),t,sd*1.6,.032,out);
   const ph=phrase(tr,[0,1,0,2][Math.floor(bar/2)%4]),ps=st%32; // phrases A B A C
-  for(const n of ph)if(n.s===ps){const lv={square:.045,sawtooth:.04,triangle:.11,sine:.12}[tr.lead];voice(tr.lead,mtof(degNote(tr,n.d,0)),t,sd*n.len,lv,out)}
+  for(const n of ph)if(n.s===ps){const w=tr.lead==="sawtooth"?"triangle":tr.lead,lv={square:.03,triangle:.1,sine:.11}[w];voice(w,mtof(degNote(tr,n.d,0)),t,sd*n.len,lv,out)}
 }
 function musicPump(){
   if(!AC||AC.state!=="running")return;
@@ -131,7 +137,7 @@ function musicPump(){
   if(want!==mus.name){
     if(mus.g){const g=mus.g;g.gain.setTargetAtTime(0,AC.currentTime,.25);setTimeout(()=>g.disconnect(),1500)}
     mus={name:want,tr:TRACKS[want]||null,g:null,step:0,next:AC.currentTime+.1,mel:{}};
-    if(mus.tr){mus.g=AC.createGain();mus.g.gain.value=0;mus.g.gain.setTargetAtTime(1,AC.currentTime,.3);mus.g.connect(busB)}
+    if(mus.tr){mus.g=AC.createGain();mus.g.gain.value=0;mus.g.gain.setTargetAtTime(1,AC.currentTime,.3);mus.g.connect(musChain())}
   }
   if(!mus.tr||VOL.b<=0||VOL.mute){mus.next=AC.currentTime+.05;return}
   const sd=60/mus.tr.bpm/4;

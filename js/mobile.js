@@ -27,3 +27,14 @@ initTouch=function(){_initTouch();const r=document.documentElement.classList;
 $("btnFull").addEventListener("click",toggleFullscreen);
 if(navigator.standalone||matchMedia("(display-mode:fullscreen)").matches||matchMedia("(display-mode:standalone)").matches)$("btnFull").hidden=true;
 addEventListener("orientationchange",()=>setTimeout(fitCanvas,300));
+// chat: the 채팅 button toggles it, and it closes when the keyboard goes away or you tap the game
+const _openChat=openChat;
+openChat=function(){if(!$("chatForm").hidden){closeChat();return}_openChat()};
+function hideChat(){const f=$("chatForm");if(f.hidden)return;f.hidden=true;$("chatIn").blur()}
+$("chatIn").addEventListener("blur",()=>setTimeout(()=>{if(document.activeElement!==$("chatIn"))hideChat()},200));
+cv.addEventListener("pointerdown",hideChat);
+if(window.visualViewport){let full=visualViewport.height,shrunk=false; // Android back button hides the keyboard without blurring the box
+  visualViewport.addEventListener("resize",()=>{const h=visualViewport.height,open=!$("chatForm").hidden;
+    if(!open){full=Math.max(full,h);shrunk=false;return}
+    if(h<full*.8)shrunk=true;else if(shrunk&&h>full*.92){shrunk=false;hideChat()}});
+  addEventListener("orientationchange",()=>setTimeout(()=>{full=visualViewport.height},400))}
