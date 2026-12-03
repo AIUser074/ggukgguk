@@ -148,8 +148,9 @@ async function initRoom(){
       const o=others.get(p.peer);
       if(o){
         if(pr.e&&pr.et&&pr.et!==o.lastEt){o.lastEt=pr.et;addLog(clean(pr.n)||"누군가",safeColor(pr.c),clean(pr.e,30))}
+        if(o.p!==pr)o.rt=performance.now();
         o.p=pr;
-      }else others.set(p.peer,{p:pr,dx:pr.x,dy:pr.y,guest:p.guest,lastEt:pr.et});
+      }else others.set(p.peer,{p:pr,dx:pr.x,dy:pr.y,guest:p.guest,lastEt:pr.et,rt:performance.now()});
     }
     for(const k of [...others.keys()])if(!live.has(k))others.delete(k);
     if(me.holding&&me.holding!=="__dummy"&&!others.has(me.holding))me.holding=null;
@@ -170,7 +171,7 @@ function send(topic,data){if(room&&connected)room.emit(topic,data).catch(()=>{})
 let lastSent="";
 function pushPresence(force){
   if(!room)return;
-  const pr={n:me.name,c:me.color,x:Math.round(me.x),y:Math.round(me.y),f:me.f,s:me.s,h:me.heldBy,g:me.holding,e:me.emo,et:me.emoT,
+  const pr={n:me.name,c:me.color,x:Math.round(me.x),y:Math.round(me.y),vx:Math.round(me.vx),vy:Math.round(me.vy),og:me.onGround?1:0,f:me.f,s:me.s,h:me.heldBy,g:me.holding,e:me.emo,et:me.emoT,
     im:performance.now()<(me.immune||0)?1:0,G:isHost?packG():null};
   const key=JSON.stringify(pr);if(!force&&key===lastSent)return;lastSent=key;
   room.presence(pr).catch(()=>{});
@@ -500,7 +501,13 @@ function update(dt,now){
   }
   hostTick(now);
   updateDummy(dt,now);
-  for(const [,o] of others){const p=o.p;const k=1-Math.pow(0.0005,dt);o.dx+=(p.x-o.dx)*k;o.dy+=(p.y-o.dy)*k;if(Math.abs(p.x-o.dx)>300)o.dx=p.x;if(Math.abs(p.y-o.dy)>300)o.dy=p.y}
+  // remote players: predict where they are now from their last position + velocity, then ease toward it
+  for(const [,o] of others){
+    const p=o.p,a=Math.min(.2,(now-(o.rt||now))/1000);let tx=p.x,ty=p.y;
+    if(p.s!=="held"&&typeof p.vx==="number"){tx=clamp(p.x+p.vx*a,0,W-PW);if(!p.og)ty=p.y+(p.vy||0)*a+GRAV*a*a/2}
+    const k=1-Math.pow(0.00002,dt);o.dx+=(tx-o.dx)*k;o.dy+=(ty-o.dy)*k;
+    if(Math.abs(tx-o.dx)>300)o.dx=tx;if(Math.abs(ty-o.dy)>300)o.dy=ty;
+  }
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt;if(f.t>f.life)fx.splice(i,1)}
   pushPresence(false);
 }
