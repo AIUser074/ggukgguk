@@ -8,6 +8,7 @@ const FONT_D="'Black Han Sans', Jua, sans-serif",FONT_B="Jua, sans-serif";
 function outlined(g,text,x,y,fill,size,font,lw){g.font=`${size}px ${font||FONT_D}`;g.lineWidth=lw||Math.max(3,size/6);g.strokeStyle="#000";g.lineJoin="round";g.strokeText(text,x,y);g.fillStyle=fill;g.fillText(text,x,y)}
 
 function drawBg(t){
+  if(drawArenaBg(t))return;
   const g=ctx.createLinearGradient(0,0,0,H);
   const pal={soccer:["#1f3a5c","#2c5a4a"],hoops:["#3a2347","#5a3326"],sumo:["#1a2c4f","#3d5a8a"],dodge:["#2e2a1c","#4a3b25"],bomb:["#3a1d2d","#2b2160"],crown:["#2b2160","#4a3a1a"]}[G.m]||["#2b2160","#3a2b6e"];
   g.addColorStop(0,pal[0]);g.addColorStop(1,pal[1]);
@@ -19,9 +20,11 @@ function drawBg(t){
   }
 }
 function drawPlatforms(t){
-  const now=performance.now();
+  const now=performance.now(),ar=arena();
+  if(ar)drawArenaDeco(t);
   for(const p of curMap()){
     if(p.y-camY>H+40||p.y+p.h-camY<-160)continue;
+    if(ar){const ax=p.cx??p.x;if(ax>camX+W+40||ax+p.w<camX-40)continue;if(drawArenaPlat(p,ax,p.y,t))continue}
     if(p.ground){
       const gc={soccer:["#1f4a2e","#7be07a"],hoops:["#6b3d22","#e0a35a"],dodge:["#3b2f1d","#c9b58a"]}[G.m]||["#1c1538","#5ef0c0"];
       ctx.fillStyle=gc[0];ctx.fillRect(p.x,p.y,p.w,p.h+400);ctx.fillStyle=gc[1];ctx.fillRect(p.x,p.y,p.w,6);continue}
@@ -342,7 +345,7 @@ function render(t,now){
   ctx.save();
   if(now<shakeUntil)ctx.translate((Math.random()-.5)*12,(Math.random()-.5)*12);
   drawBg(t);
-  ctx.save();ctx.translate(0,-camY);
+  ctx.save();ctx.translate(-camX,-camY);
   drawPlatforms(t);
   if(G.m==="crown"&&G.crown&&!G.crown.hd&&G.ph==="play"){const c=G.crown;const yy=c.y+Math.sin(t*3)*6;ctx.fillStyle="rgba(255,207,61,.25)";ctx.beginPath();ctx.arc(c.x,yy,30+Math.sin(t*5)*4,0,7);ctx.fill();drawCrownShape(ctx,c.x,yy,1.5)}
   const list=[];
@@ -362,6 +365,6 @@ function render(t,now){
   for(const f of fx){ctx.globalAlpha=Math.max(0,1-f.t/f.life);if(f.kind==="text"){ctx.textAlign="center";outlined(ctx,f.text,f.x,f.y,f.color,28,FONT_D,5)}else{ctx.fillStyle=f.color;ctx.fillRect(f.x-3,f.y-3,6,6)}}
   ctx.globalAlpha=1;
   ctx.restore();
-  if(entered)drawHud(t);
+  if(entered){drawHud(t);if(arena()&&G.ph==="play")drawOffscreen()}
   ctx.restore();
 }
