@@ -1,5 +1,7 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1b1530"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="꾹꾹">
+<link rel="manifest" href="manifest.json">
 <title>꾹꾹 대기실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&display=swap">
@@ -12,10 +14,10 @@
   --f-disp:"Black Han Sans","Jua",system-ui,sans-serif;--f-body:"Jua",system-ui,sans-serif;
   --tpo:.4;color-scheme:dark;
 }
-body{background:var(--night);color:var(--ink);font-family:var(--f-body);font-size:16px;overflow:hidden;
+body{background:var(--night);color:var(--ink);font-family:var(--f-body);font-size:16px;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 button{font:inherit;color:inherit}
-.wrap{height:100%;display:flex;flex-direction:column;gap:8px;padding-block:8px;max-width:1280px;margin:0 auto}
+.wrap{height:100%;height:100dvh;display:flex;flex-direction:column;gap:8px;padding-block:8px;max-width:1280px;margin:0 auto}
 /* top bar */
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 h1{font-family:var(--f-disp);font-weight:400;font-size:clamp(20px,3vw,28px);margin:0;color:var(--accent);text-shadow:3px 3px 0 #000;white-space:nowrap}
@@ -194,18 +196,36 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
   background:rgba(255,255,255,var(--tpo));border:2px solid rgba(255,255,255,.5);color:#fff;font-family:var(--f-disp);font-size:16px;text-shadow:0 1px 2px #000;
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .tpad button.down{filter:brightness(1.6);transform:scale(.94)}
-.tpad .lt{left:12px;bottom:12px;width:78px;height:78px;font-size:26px}
-.tpad .rt{left:100px;bottom:12px;width:78px;height:78px;font-size:26px}
-.tpad .jp{right:12px;bottom:12px;width:92px;height:92px;font-size:19px;background:rgba(255,207,61,var(--tpo))}
-.tpad .gb{right:114px;bottom:10px;width:66px;height:66px;background:rgba(255,90,122,var(--tpo))}
-.tpad .sv{right:30px;bottom:116px;width:66px;height:66px;background:rgba(255,90,122,var(--tpo))}
-.tpad .ch{right:118px;bottom:90px;width:50px;height:50px;font-size:13px}
+.tpad{--b:clamp(58px,15vmin,112px);--m:max(10px,env(safe-area-inset-bottom,0px))}
+.tpad .lt{left:12px;bottom:var(--m);width:var(--b);height:var(--b);font-size:calc(var(--b)*.34)}
+.tpad .rt{left:calc(22px + var(--b));bottom:var(--m);width:var(--b);height:var(--b);font-size:calc(var(--b)*.34)}
+.tpad .jp{right:12px;bottom:var(--m);width:calc(var(--b)*1.18);height:calc(var(--b)*1.18);font-size:calc(var(--b)*.24);background:rgba(255,207,61,var(--tpo))}
+.tpad .gb{right:calc(24px + var(--b)*1.18);bottom:var(--m);width:calc(var(--b)*.85);height:calc(var(--b)*.85);font-size:calc(var(--b)*.2);background:rgba(255,90,122,var(--tpo))}
+.tpad .sv{right:calc(12px + var(--b)*.2);bottom:calc(var(--m) + var(--b)*1.3);width:calc(var(--b)*.85);height:calc(var(--b)*.85);font-size:calc(var(--b)*.2);background:rgba(255,90,122,var(--tpo))}
+.tpad .ch{right:calc(24px + var(--b)*1.3);bottom:calc(var(--m) + var(--b)*1.05);width:calc(var(--b)*.62);height:calc(var(--b)*.62);font-size:calc(var(--b)*.16)}
+/* rotate-your-phone prompt */
+.rotate{display:none;position:fixed;inset:0;z-index:30;background:var(--night);flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+.rotate b{font-family:var(--f-disp);font-weight:400;font-size:26px;color:var(--accent)}
+.rotate .ph{font-size:64px;animation:turn 1.6s ease-in-out infinite}
+@keyframes turn{0%,20%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+@media (orientation:portrait){.touch.in .rotate{display:flex}}
+:fullscreen .wrap{padding-block:4px}
 @media (max-height:520px){
   .touch .wrap{gap:4px;padding-block:4px}
   .touch h1{font-size:17px;text-shadow:2px 2px 0 #000}
   .touch .btn{font-size:13px;padding:3px 9px}
   .touch .status,.touch .chip{font-size:12px}
-  .touch .tpad .sv{bottom:112px;right:20px}
+  .touch .coach{padding:6px 10px 8px;gap:4px;top:6px}.touch .coach-h b{font-size:19px}
+  .touch .title-card{padding:10px 14px;gap:8px}.touch .logo{font-size:30px}
+  .touch .preview{width:120px;height:113px}.touch .pk{width:44px;height:44px}.touch .pk canvas{width:40px;height:40px}
+  .touch .ib{height:32px;min-width:34px;font-size:15px}
+  /* phones in landscape: the bar becomes a slim column on the right so the game gets the full height */
+  .touch.in .wrap{flex-direction:row-reverse;max-width:none}
+  .touch.in .bar{flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;width:42px;gap:6px;padding-top:max(0px,env(safe-area-inset-top,0px))}
+  .touch.in .bar h1{display:none}
+  .touch.in .tools{flex-direction:column;margin:0;gap:6px}
+  .touch.in .chip{padding:3px 4px;font-size:11px;max-width:42px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .touch.in .status{flex-direction:column;gap:2px;font-size:11px;text-align:center}
 }
 @media (max-width:640px){.tools{margin-left:0}.krow{grid-template-columns:1fr 80px 80px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -219,6 +239,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
     <button class="chip" id="roomChip" hidden title="눌러서 초대 링크 복사">🔗 <b id="roomCode"></b></button>
     <div class="status" id="stat" hidden><span class="dot" id="dot"></span><span id="statusText"></span></div>
     <div class="tools" id="tools" hidden>
+      <button class="ib" id="btnFull" title="전체화면" aria-label="전체화면">⛶</button>
       <button class="ib" id="btnHelp" title="조작 연습" aria-label="조작 연습">❓</button>
       <button class="ib wide" id="btnPanel" title="게임 고르기 · 팀 · 사람" aria-label="방 메뉴">🎮<kbd class="kc mini">Tab</kbd></button>
       <button class="ib wide" id="btnSettings" title="설정" aria-label="설정">⚙<kbd class="kc mini">Esc</kbd></button>
@@ -248,6 +269,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
     </section>
   </div>
 </div>
+<div class="rotate" aria-live="polite"><div class="ph">📱</div><b>가로로 돌려줘</b></div>
 <div class="modal" id="panel" hidden><div class="sheet" role="dialog" aria-label="방 메뉴"><header><h2>🎮 방 메뉴</h2><button class="x" data-close aria-label="닫기">✕</button></header><div class="sheet-body" id="panelBody"></div></div></div>
 <div class="modal" id="settings" hidden><div class="sheet" role="dialog" aria-label="설정"><header><h2>⚙ 설정</h2><button class="x" data-close aria-label="닫기">✕</button></header>
   <nav class="tabs" role="tablist"><button data-tab="char" role="tab">🙂 캐릭터</button><button data-tab="keys" role="tab">⌨ 조작키</button><button data-tab="etc" role="tab">⋯ 기타</button></nav>
@@ -257,5 +279,6 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
 <script src="js/play.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/mobile.js"></script>
 <script src="js/main.js"></script>
 </body></html>
