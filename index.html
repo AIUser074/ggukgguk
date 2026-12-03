@@ -23,7 +23,68 @@ h1{font-family:var(--f-disp);font-weight:400;font-size:clamp(20px,3vw,28px);marg
 .chip b{color:var(--ink);font-weight:400}
 .status{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:14px}
 .dot{width:10px;height:10px;border-radius:50%;background:#777;flex:none}
-.dot.on{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.dot.ok{background:var(--mint);box-shadow:0 0 8px var(--mint)}.dot.mid{background:var(--accent)}.dot.bad{background:var(--hot)}
+.ib{display:inline-flex;align-items:center;gap:6px;font-size:18px;min-width:40px;height:38px;justify-content:center;padding:0 10px;border-radius:10px;border:2px solid #000;border-bottom-width:4px;background:var(--night-3);cursor:pointer;line-height:1}
+.ib:hover{filter:brightness(1.15)}.ib:active{transform:translateY(2px);border-bottom-width:2px}
+.ib.sm{height:30px;min-width:30px;font-size:14px;padding:0 6px}.ib.danger{background:#5a1f2c}
+/* keycaps */
+kbd.kc,.kc{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:32px;padding:0 8px;font:inherit;font-size:15px;color:#1b1530;
+  background:linear-gradient(#f6f2ff 78%,#d9d2ea 78%);border:2px solid #000;border-radius:7px;cursor:default}
+kbd.kc.mini{min-width:0;height:20px;font-size:11px;padding:0 5px;border-width:1.5px;border-radius:5px}
+button.kc{cursor:pointer}button.kc:hover{filter:brightness(.93)}
+.kc.wait{background:var(--accent);animation:pulse .8s infinite}
+@keyframes pulse{50%{transform:scale(1.08)}}
+.mi-mouse{display:inline-flex;width:22px;height:30px;border:2px solid #000;border-radius:11px;background:#f6f2ff;overflow:hidden;flex:none;position:relative}
+.mi-mouse i{flex:1;height:12px;border-bottom:2px solid #000}.mi-mouse i:first-child{border-right:2px solid #000}
+.mi-mouse.l i:first-child,.mi-mouse.r i:last-child{background:var(--hot)}
+/* visual keyboard */
+.kb{display:flex;gap:14px;align-items:flex-end;justify-content:center;flex-wrap:wrap;--k:34px}
+.kb.compact{--k:28px;gap:10px}
+.kb-main,.kb-arrows{display:grid;gap:4px}.kb-row{display:flex;gap:4px;justify-content:center}
+.kb-main .kb-row:nth-child(3){margin-left:calc(var(--k)*.35)}.kb-main .kb-row:nth-child(4){margin-right:calc(var(--k)*1.2)}
+.kb-side{display:flex;gap:14px;align-items:flex-end}
+.kk{width:var(--k);height:var(--k);border:2px solid #000;border-radius:6px;background:linear-gradient(#3a2f66 80%,#2a2150 80%);display:grid;place-items:center;position:relative;font-size:calc(var(--k)*.36);color:var(--dim);transition:transform .08s,opacity .2s}
+.kk.wide{width:calc(var(--k)*1.5)}.kk.space{width:calc(var(--k)*6)}.kk.gap{visibility:hidden}
+.kk b{font-weight:400;position:absolute;top:1px;left:4px;font-size:calc(var(--k)*.3)}
+.kk i{font-style:normal;font-size:calc(var(--k)*.48);margin-top:calc(var(--k)*.12)}
+.kk[data-a]:not([data-a=""]){background:linear-gradient(#f6f2ff 80%,#cfc6e6 80%);color:#1b1530}
+.kk.kk[data-a="left"],.kk.kk[data-a="right"]{background:linear-gradient(#bfe8ff 80%,#8ccaf0 80%)}
+.kk.kk[data-a="jump"]{background:linear-gradient(#ffe68a 80%,#e8c450 80%)}
+.kk.kk[data-a="grab"],.kk.kk[data-a="shove"]{background:linear-gradient(#ffb3c3 80%,#e8899e 80%)}
+.kk.glow{box-shadow:0 0 0 3px var(--accent),0 0 16px var(--accent);animation:pulse 1s infinite;z-index:1}
+.kk.dim,.mb.dim{opacity:.28}
+.kk.down,.mb.down{transform:translateY(2px) scale(.92);background:var(--mint)!important;opacity:1}
+.kb-mouse{display:flex;width:calc(var(--k)*1.9);height:calc(var(--k)*2.6);border:2px solid #000;border-radius:calc(var(--k)*.95);background:#3a2f66;overflow:hidden;align-self:center}
+.mb{flex:1;height:45%;border-bottom:2px solid #000;display:grid;place-items:center;background:#ffb3c3;transition:opacity .2s}
+.mb:first-child{border-right:2px solid #000}.mb i{font-style:normal;font-size:calc(var(--k)*.5)}
+.mb.glow{box-shadow:inset 0 0 0 3px var(--accent);background:#ffe68a;animation:pulse 1s infinite}
+.binds{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin:14px 0 10px}
+.bind{display:flex;align-items:center;gap:6px;background:var(--night-3);border:2px solid #000;border-radius:10px;padding:4px 8px}
+.bi{font-size:20px;width:26px;text-align:center}.bn{flex:1;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bind .slot{min-width:46px}
+/* tutorial coach */
+.coach{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:7;background:rgba(18,13,34,.92);border:3px solid #000;border-radius:16px;box-shadow:0 6px 0 #000;padding:10px 14px 12px;display:grid;gap:8px;justify-items:center;max-width:calc(100% - 24px);transition:background .2s}
+.coach.ok{background:#1f5a48}
+.coach-h{display:flex;gap:8px;align-items:baseline}.coach-h b{font-family:var(--f-disp);font-weight:400;font-size:24px;color:var(--accent)}.coach-h small{color:var(--dim);font-size:14px}
+.dots{display:flex;gap:6px}.dots i{width:9px;height:9px;border-radius:50%;background:#4a3f74}.dots i.done{background:var(--mint)}.dots i.now{background:var(--accent);transform:scale(1.3)}
+.coach .skip{margin-top:-4px}
+.touch .ib .kc.mini{display:none}
+.tpad button.hl{opacity:1!important;box-shadow:0 0 0 4px var(--accent),0 0 20px var(--accent);animation:pulse 1s infinite;background:rgba(255,207,61,.6)}
+/* character picker */
+.ed-l{display:grid;gap:8px;justify-items:center}.ed-l .name-in{width:170px;text-align:center}
+.ed-r{display:grid;gap:10px;flex:1;min-width:260px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.pk{padding:0;border:2px solid #000;border-radius:10px;background:var(--night-3);cursor:pointer;width:52px;height:52px;overflow:hidden}
+.pk canvas{width:48px;height:48px;display:block}
+.pk[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);background:#4a3c10}
+.center{justify-content:center;text-align:center}
+/* room menu */
+.now{display:flex;align-items:center;gap:10px;font-size:20px;margin-bottom:10px}.big-ico{font-size:34px}
+.pill{font-size:13px;background:var(--night-3);border:2px solid #000;border-radius:999px;padding:2px 10px;color:var(--dim)}
+.av{flex:none;width:30px;height:30px}
+.tp{background:rgba(0,0,0,.2);border-radius:8px;padding:2px 4px}
+.swap{background:none;border:0;cursor:pointer;color:var(--dim);font-size:16px}
+.crown{font-size:16px}
 .tools{margin-left:auto;display:flex;gap:8px}
 .btn{font-family:var(--f-disp);font-size:15px;padding:6px 12px;border-radius:10px;border:2px solid #000;border-bottom-width:4px;background:var(--night-3);cursor:pointer;line-height:1.2}
 .btn:hover:not(:disabled){filter:brightness(1.15)}
@@ -37,6 +98,7 @@ h1{font-family:var(--f-disp);font-weight:400;font-size:clamp(20px,3vw,28px);marg
 .btn.sm{font-size:13px;padding:3px 9px}
 .btn.xs{font-size:12px;padding:2px 7px;border-bottom-width:3px}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+canvas#cv:focus-visible{outline:none}
 /* stage */
 .stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas#cv{display:block;max-width:100%;max-height:100%;aspect-ratio:16/9;border:3px solid #000;border-radius:14px;background:#2a2150;touch-action:none}
@@ -48,7 +110,6 @@ canvas#cv{display:block;max-width:100%;max-height:100%;aspect-ratio:16/9;border:
 .toast.bye{opacity:0;transform:translateY(-8px)}
 .chat{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:min(90%,460px);z-index:7}
 .chat input{width:100%;font:inherit;font-size:18px;background:#fff;color:#1b1530;border:3px solid #000;border-radius:12px;padding:8px 12px}
-.help{color:var(--dim);font-size:13px;text-align:center}
 /* screens over the stage */
 .screen,.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:12px;z-index:8;overflow:auto}
 .screen{background:rgba(18,13,34,.55);backdrop-filter:blur(2px)}
@@ -108,7 +169,7 @@ canvas#cv{display:block;max-width:100%;max-height:100%;aspect-ratio:16/9;border:
 .seg button.on{background:var(--accent);color:#1b1530}
 .seg button:disabled{cursor:default}
 .teams{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-.team{border:2px solid #000;border-radius:12px;padding:8px;display:grid;gap:5px;align-content:start}
+.team{border:2px solid #000;border-radius:12px;padding:8px;min-height:46px;display:grid;gap:5px;align-content:start}
 .team.t0{background:rgba(255,90,110,.18)}.team.t1{background:rgba(79,163,255,.18)}
 .team>b{font-family:var(--f-disp);font-weight:400}
 .team.t0>b{color:var(--red)}.team.t1>b{color:var(--blue)}
@@ -127,7 +188,6 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
 /* touch pad */
 .tpad{display:none;position:absolute;inset:0;pointer-events:none;z-index:5}
 .touch .tpad{display:block}
-.touch .help{display:none}
 .touch .log{bottom:112px}
 .touch body{-webkit-user-select:none;user-select:none}
 .tpad button{pointer-events:auto;position:absolute;border-radius:50%;padding:0;opacity:calc(var(--tpo) + .35);
@@ -155,10 +215,14 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
 </head><body>
 <div class="wrap">
   <header class="bar">
-    <h1>꾹꾹 대기실</h1>
-    <button class="chip" id="roomChip" hidden title="링크 복사">방 <b id="roomCode"></b> · 🔗 링크 복사</button>
-    <div class="status"><span class="dot" id="dot"></span><span id="statusText">입장 전</span></div>
-    <div class="tools" id="tools" hidden><button class="btn" id="btnPanel">👥 방 메뉴</button><button class="btn" id="btnSettings" aria-label="설정">⚙ 설정</button></div>
+    <h1>꾹꾹</h1>
+    <button class="chip" id="roomChip" hidden title="눌러서 초대 링크 복사">🔗 <b id="roomCode"></b></button>
+    <div class="status" id="stat" hidden><span class="dot" id="dot"></span><span id="statusText"></span></div>
+    <div class="tools" id="tools" hidden>
+      <button class="ib" id="btnHelp" title="조작 연습" aria-label="조작 연습">❓</button>
+      <button class="ib wide" id="btnPanel" title="게임 고르기 · 팀 · 사람" aria-label="방 메뉴">🎮<kbd class="kc mini">Tab</kbd></button>
+      <button class="ib wide" id="btnSettings" title="설정" aria-label="설정">⚙<kbd class="kc mini">Esc</kbd></button>
+    </div>
   </header>
   <div class="stage">
     <canvas id="cv" width="1280" height="720" aria-label="게임 화면"></canvas>
@@ -172,22 +236,21 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
       <button class="sv" data-a="shove" tabindex="-1">밀치기</button>
       <button class="ch" data-a="chat" tabindex="-1">채팅</button>
     </div>
-    <form class="chat" id="chatForm" hidden><input id="chatIn" maxlength="30" autocomplete="off" placeholder="할 말 쓰고 Enter · Esc 취소" aria-label="채팅 입력"></form>
+    <section class="coach" id="coach" hidden aria-live="polite"></section>
+    <form class="chat" id="chatForm" hidden><input id="chatIn" maxlength="30" autocomplete="off" placeholder="💬 Enter" aria-label="채팅 입력"></form>
     <section class="overlay" id="results" hidden><div class="card"><h2 id="resTitle"></h2><ol id="resList"></ol><p id="resFoot"></p></div></section>
     <section class="screen" id="title">
       <div class="card title-card">
         <div class="logo">꾹꾹 대기실</div>
-        <p class="sub">밟고 잡고 던지는 파티 게임</p>
         <div id="titleEditor"></div>
         <div class="join" id="joinBox"></div>
       </div>
     </section>
   </div>
-  <div class="help" id="help"></div>
 </div>
-<div class="modal" id="panel" hidden><div class="sheet" role="dialog" aria-label="방 메뉴"><header><h2>👥 방 메뉴</h2><button class="x" data-close aria-label="닫기">✕</button></header><div class="sheet-body" id="panelBody"></div></div></div>
+<div class="modal" id="panel" hidden><div class="sheet" role="dialog" aria-label="방 메뉴"><header><h2>🎮 방 메뉴</h2><button class="x" data-close aria-label="닫기">✕</button></header><div class="sheet-body" id="panelBody"></div></div></div>
 <div class="modal" id="settings" hidden><div class="sheet" role="dialog" aria-label="설정"><header><h2>⚙ 설정</h2><button class="x" data-close aria-label="닫기">✕</button></header>
-  <nav class="tabs" role="tablist"><button data-tab="char" role="tab">캐릭터</button><button data-tab="keys" role="tab">조작키</button><button data-tab="etc" role="tab">기타</button></nav>
+  <nav class="tabs" role="tablist"><button data-tab="char" role="tab">🙂 캐릭터</button><button data-tab="keys" role="tab">⌨ 조작키</button><button data-tab="etc" role="tab">⋯ 기타</button></nav>
   <div class="sheet-body" id="setBody"></div></div></div>
 <script src="js/config.js"></script>
 <script src="js/core.js"></script>
