@@ -118,7 +118,7 @@ const _press=press;
 press=function(a,down){if(down&&(a==="shove"||a==="grab")&&specList().length>1){spec.i++;return}_press(a,down)};
 
 // ================= 🎉 파티 모드: several random platformer rounds, points by placing =================
-const PARTY_MODES=["race","race2","bomb","crown","sumo","dodge","tag","hex","tail","rope","meteor"],PT_PTS=[10,7,5,4,3,2,1];
+const PARTY_MODES=["race","race2","bomb","crown","sumo","dodge","tag","hex","tail","rope","meteor","ox"],PT_PTS=[10,7,5,4,3,2,1];
 MODES.party={name:"파티 모드",icon:"🎉",desc:"플랫포머 랜덤 여러 판, 등수 점수 합산",min:1,opts:[{k:"pr",label:"판 수",vals:[3,5,7],fmt:v=>v+"판"}]};
 MODE_ORDER.unshift("party");MODE_KEYS.party=["🎉 판마다 등수대로 점수! 총점 1등이 우승"];
 function partyNext(){const pt=G.pt,n=allPeers().length;let ok=PARTY_MODES.filter(m=>MODES[m]&&n>=MODES[m].min&&!pt.used.includes(m));
@@ -151,8 +151,8 @@ drawHud=function(t){_drawHud2(t);
     if(q){const x=q.x+PW/2-camX,y=q.y-camY-78+Math.sin(t*6)*4;ctx.fillStyle="#a99cc8";ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.lineTo(x,y+12);ctx.fill()}}};
 
 // ================= room menu: modes grouped (platformer / team / not platformer) =================
-const MODE_GROUPS=[["🎉 파티",["party"]],["🏃 플랫포머 · 개인전",["race","race2","bomb","crown","sumo","dodge","tag","tail","hex","rope","meteor"]],
-  ["⚽ 플랫포머 · 팀전",["soccer","hoops","gems"]],["🧠 말·그림·퀴즈 (플랫포머 아님)",["ox","catch","liar","liar2"]]];
+const MODE_GROUPS=[["🎉 파티",["party"]],["🏃 플랫포머 · 개인전",["race","race2","bomb","crown","sumo","dodge","tag","tail","hex","rope","meteor","ox"]],
+  ["⚽ 플랫포머 · 팀전",["soccer","hoops","gems"]],["🧠 말·그림 (플랫포머 아님)",["catch","liar","liar2"]]];
 document.head.append(el("style",{text:".mgh{font-family:var(--f-disp);font-weight:400;font-size:15px;color:var(--dim);margin:10px 0 6px}.mgh:first-child{margin-top:0}"}));
 const _renderPanel=renderPanel;
 renderPanel=function(){_renderPanel();const grid=$("panelBody").querySelector(".modes");if(!grid||grid.dataset.g)return;

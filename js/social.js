@@ -68,6 +68,7 @@ function banner(text,color,sub){panel(BX,12,BW,74);ctx.textAlign="center";outlin
 function timeBar(end,total){const f=clamp((end-Date.now())/total,0,1);ctx.fillStyle="#000";roundRect(ctx,BX,BY+BH+14,BW,12,6);ctx.fill();
   ctx.fillStyle=f<.25?"#ff5a6e":"#5ef0c0";roundRect(ctx,BX+2,BY+BH+16,(BW-4)*f,8,4);ctx.fill();
   ctx.textAlign="right";outlined(ctx,"⏱ "+secs(end-Date.now()),BX+BW,BY+BH+46,f<.25?"#ff5a6e":"#f4eefc",18,FONT_D,4)}
+function flat(text,x,y,color,size){ctx.font=`${size}px ${FONT_B}`;ctx.fillStyle=color;ctx.fillText(text,x,y)} // plain text, no outline (for dark text on the white board)
 function dot(p,x,y,r){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.fill();ctx.fillStyle=peerColor(p);ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
 function wrapText(s,max){ctx.font=`20px ${FONT_B}`;if(ctx.measureText(s).width<=max)return s;while(s.length&&ctx.measureText(s+"…").width>max)s=s.slice(0,-1);return s+"…"}
 
@@ -132,9 +133,9 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
     // right: palette for the drawer
     if(me1&&c.ph==="draw"){panel(1088,BY,174,264);
       CM_SW.forEach(([sx,sy],k)=>{ctx.fillStyle="#000";roundRect(ctx,sx-20,sy-20,40,40,9);ctx.fill();ctx.fillStyle=INKC[k];roundRect(ctx,sx-17,sy-17,34,34,7);ctx.fill();
-        if(k===8){ctx.textAlign="center";outlined(ctx,"지우개",sx,sy+5,"#1b1530",11,FONT_B,0)}
+        if(k===8){ctx.textAlign="center";flat("지우개",sx,sy+5,"#1b1530",11)}
         if((xtL.pc|0)===k){ctx.strokeStyle="#ffcf3d";ctx.lineWidth=4;roundRect(ctx,sx-23,sy-23,46,46,10);ctx.stroke()}});
-      for(const [x0,w,lab] of [[1090,5,"가늘게"],[1164,16,"굵게"]]){ctx.fillStyle=(xtL.pw||6)===w?"#ffcf3d":"#30265a";roundRect(ctx,x0,254,68,36,8);ctx.fill();ctx.textAlign="center";outlined(ctx,lab,x0+34,278,(xtL.pw||6)===w?"#1b1530":"#fff",15,FONT_B,0)}
+      for(const [x0,w,lab] of [[1090,5,"가늘게"],[1164,16,"굵게"]]){ctx.fillStyle=(xtL.pw||6)===w?"#ffcf3d":"#30265a";roundRect(ctx,x0,254,68,36,8);ctx.fill();ctx.textAlign="center";flat(lab,x0+34,278,(xtL.pw||6)===w?"#1b1530":"#fff",15)}
       ctx.fillStyle="#7a2333";roundRect(ctx,1090,308,170,36,8);ctx.fill();ctx.textAlign="center";outlined(ctx,"🗑 다 지우기",1175,332,"#fff",16,FONT_B,3)}
     else{panel(1088,BY,174,120);ctx.textAlign="center";outlined(ctx,know?"정답 맞힘! 🎉":"채팅으로",1175,BY+46,"#fff",17,FONT_D,4);if(!know)outlined(ctx,"정답 입력!",1175,BY+74,"#ffcf3d",17,FONT_D,4)}
     hint(me1&&c.ph==="draw"?"🎨 판에 그려! 오른쪽에서 색 고르기":know?"💬 다른 사람들 기다리는 중":["💬 ",{k:"chat"}," 눌러서 정답 입력"])}
@@ -212,8 +213,8 @@ function liarMode(id,v){
         ctx.textAlign="left";outlined(ctx,wrapText(peerName(p)+(p===myPeer?" (나)":""),130),36,y,p===cur&&s.ph==="turn"?"#ffcf3d":"#fff",15,FONT_B,3);y+=26}
       // text version: the hints so far, written on the board
       if(!s.v&&(s.ph==="turn"||s.ph==="intro")){let hy=BY+44;for(const [p,t] of s.h){dot(p,BX+30,hy-7,9);ctx.textAlign="left";
-          outlined(ctx,`${peerName(p)}: ${t}`,BX+48,hy,"#1b1530",22,FONT_B,0);hy+=34;if(hy>BY+BH-40)break}
-        if(s.ph==="turn")outlined(ctx,cur===myPeer?"▶ 내 차례! 채팅으로 한마디":`▶ ${peerName(cur)} 생각 중...`,BX+30,BY+BH-22,"#8a7ab0",20,FONT_B,0)}
+          flat(`${peerName(p)}: ${t}`,BX+48,hy,"#1b1530",22);hy+=34;if(hy>BY+BH-40)break}
+        if(s.ph==="turn")flat(cur===myPeer?"▶ 내 차례! 채팅으로 한마디":`▶ ${peerName(cur)} 생각 중...`,BX+30,BY+BH-22,"#8a7ab0",20)}
       if(s.v&&s.ph==="turn"&&cur===myPeer&&!xtL.drew){const f=1-clamp((xtL.used||0)/LINK,0,1);panel(1088,BY,174,80);ctx.textAlign="center";outlined(ctx,"🖋 남은 잉크",1175,BY+30,"#fff",16,FONT_D,4);
         ctx.fillStyle="#000";roundRect(ctx,1100,BY+44,150,16,8);ctx.fill();ctx.fillStyle=f<.25?"#ff5a6e":"#5ef0c0";roundRect(ctx,1102,BY+46,146*f,12,6);ctx.fill()}
       // vote cards
