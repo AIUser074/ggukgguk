@@ -43,7 +43,7 @@ window.createNetRoom = function(code){
     sendEvent=(topic,data)=>tx({t:"e",topic,data});
     setInterval(()=>tx({t:"ping",ts:performance.now()}),2000);
     // the relay keeps everyone's latest presence, so no heartbeat is needed: silence just means standing still
-    setInterval(()=>{const n=Date.now();if(isConnected&&dirty&&n-lastSent>=33){dirty=false;lastSent=n;sendPresence(Object.assign({},myPres,{t:n}))}},16);
+    setInterval(()=>{const n=Date.now();if(isConnected&&dirty&&n-lastSent>=16){dirty=false;lastSent=n;sendPresence(Object.assign({},myPres,{t:n}))}},16);
   }else{
     // ---- fallback: public MQTT relay ----
     if(!window.mqtt)return Promise.resolve(null);
