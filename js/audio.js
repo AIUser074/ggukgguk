@@ -26,11 +26,20 @@ function sfx(name,v){
   if(b){const s=AC.createBufferSource();s.buffer=b;s.playbackRate.value=1+(Math.random()-.5)*.08;s.connect(g);s.start();return}
   blip(name,g); // no decoded file (old browser): a tiny synth stand-in
 }
+// short synth jingles for sounds without a recording: [wave, [freq, start s, length s]...], "~" = glide
+const BLIPS={beep:["square",[[880,0,.1]]],go:["square",[[1320,0,.35]]],click:["triangle",[[1800,0,.03]]],
+  coin:["square",[[988,0,.07],[1319,.07,.18]]],gem:["square",[[1319,0,.06],[1976,.06,.16]]],power:["square",[[523,0,.08],[659,.08,.08],[784,.16,.08],[1047,.24,.2]]],
+  check:["triangle",[[784,0,.1],[1175,.1,.25]]],correct:["triangle",[[523,0,.1],[659,.1,.1],[784,.2,.1],[1047,.3,.35]]],
+  wrong:["sawtooth",[[140,0,.35]]],lose:["triangle",[[392,0,.18],[330,.18,.18],[262,.36,.4]]],win:["square",[[523,0,.1],[659,.1,.1],[784,.2,.1],[1047,.3,.12],[784,.42,.08],[1047,.5,.45]]],
+  whistle:["sine",[[2600,0,.35]]],tag:["square",["~",440,1320,0,.18]],fall:["triangle",["~",880,220,0,.45]],
+  jump:["square",["~",300,700,0,.12]],spring:["sine",["~",200,900,0,.3]],stomp:["square",["~",300,80,0,.12]],shove:["sawtooth",["~",200,60,0,.12]],
+  throw:["triangle",["~",900,300,0,.15]],grab:["square",[[330,0,.05],[440,.05,.06]]],boom:["sawtooth",["~",120,30,0,.5]]};
 function blip(name,out){
-  const t=AC.currentTime,o=AC.createOscillator(),e=AC.createGain();o.connect(e);e.connect(out);
-  const f={beep:880,go:1320,click:2200,wrong:160,lose:220,win:660,correct:990,coin:1500,gem:1700}[name]||520;
-  o.type=name==="wrong"?"sawtooth":"square";o.frequency.setValueAtTime(f,t);if(name==="go"||name==="win"||name==="correct")o.frequency.exponentialRampToValueAtTime(f*1.5,t+.15);
-  const d=name==="click"?.03:name==="beep"?.12:.25;e.gain.setValueAtTime(.12,t);e.gain.exponentialRampToValueAtTime(.001,t+d);o.start(t);o.stop(t+d+.02);
+  const [type,seq]=BLIPS[name]||BLIPS.beep,t=AC.currentTime,vol=type==="sine"||type==="triangle"?.2:.1;
+  const notes=seq[0]==="~"?[[seq[1],seq[3],seq[4],seq[2]]]:seq;
+  for(const [f,st,d,f2] of notes){const o=AC.createOscillator(),e=AC.createGain();o.type=type;o.connect(e);e.connect(out);
+    o.frequency.setValueAtTime(f,t+st);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+st+d);if(name==="whistle"){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=28;lg.gain.value=90;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+d)}
+    e.gain.setValueAtTime(0,t+st);e.gain.linearRampToValueAtTime(vol,t+st+.008);e.gain.exponentialRampToValueAtTime(.001,t+st+d);o.start(t+st);o.stop(t+st+d+.02)}
 }
 
 // ---- music: a small step sequencer, one tune per mode / map theme ----
