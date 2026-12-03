@@ -532,7 +532,7 @@ function addSample(o,pr){
 }
 function interp(o){
   const b=o.buf;if(!b.length)return;
-  const delay=clamp(60+(o.jit||0)*1.6,60,320);
+  const delay=clamp(38+(o.jit||0)*1.5,38,300);
   const rt=Date.now()-(o.off||0)-delay;
   let i=b.length-1;while(i>0&&b[i-1].t>rt)i--;
   const s1=b[i],s0=i>0?b[i-1]:null;
