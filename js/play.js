@@ -43,7 +43,7 @@ function press(a,down){
 
 // mouse: aim for basketball, click = grab/shoot
 const mouse={x:W/2,y:300,has:false};let rmb=false;
-function canvasPoint(e){const c=document.getElementById("cv"),r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H+camY}}
+function canvasPoint(e){const c=document.getElementById("cv"),r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W+camX,y:(e.clientY-r.top)/r.height*H+camY}}
 addEventListener("DOMContentLoaded",()=>{
   const c=document.getElementById("cv");
   c.addEventListener("pointermove",e=>{if(e.pointerType==="mouse"){const p=canvasPoint(e);mouse.x=p.x;mouse.y=p.y;mouse.has=true}});
@@ -57,6 +57,7 @@ addEventListener("DOMContentLoaded",()=>{
 // ---------- maps ----------
 let RH=3600,FINISH_Y=200,ITEMS=[],courseKey="";
 function curMap(){
+  const a=arena();if(a)return a.plats;
   if(G.m==="bomb"||G.m==="crown")return MAPS.arena;
   if(G.m==="hoops")return MAPS.court;
   if(G.m==="sumo")return MAPS.island;
@@ -99,9 +100,9 @@ function islandWidth(){ // the sumo island shrinks after 20s, down to 220px
 }
 function updateCourse(now){
   if(G.m==="sumo"){const isl=MAPS.island[0],w=Math.round(islandWidth());isl.w=w;isl.x=640-w/2;return}
-  if(G.m!=="race")return;
+  const a=arena();if(G.m!=="race"&&!a)return;
   const t=now/1000;
-  for(const p of MAPS.race){
+  for(const p of a?a.plats:MAPS.race){
     if(p.mv){const nx=p.bx+Math.sin(t*p.sp+p.ph)*p.ax;p.dx=p.cx===undefined?0:nx-p.cx;p.cx=nx}
     if(p.crumble&&p.cr){const e=now-p.cr;p.broken=e>650&&e<3600;if(e>=3600){p.cr=0;p.broken=false}}
   }
@@ -109,14 +110,16 @@ function updateCourse(now){
 
 // ---------- physics ----------
 function physics(b,dt,wantVx){
-  if(b.onGround&&b.plat&&b.plat.dx)b.x+=b.plat.dx;
-  if(wantVx!==null&&wantVx!==undefined)b.vx=wantVx;
-  else if(b.onGround)b.vx*=Math.pow(0.0008,dt);
-  b.vy+=GRAV*dt;if(b.vy>1500)b.vy=1500;
+  const pl=b.onGround?b.plat:null,ww=worldW();
+  if(pl&&pl.dx)b.x+=pl.dx;
+  if(pl&&pl.cv)b.x+=pl.cv*dt; // conveyor belt
+  if(wantVx!==null&&wantVx!==undefined){if(pl&&pl.ice)b.vx+=(wantVx-b.vx)*Math.min(1,dt*2.2);else b.vx=wantVx} // ice: slow to start and stop
+  else if(b.onGround)b.vx*=Math.pow(pl&&pl.ice?0.5:0.0008,dt);
+  b.vy+=GRAV*gravMul()*dt;if(b.vy>1500)b.vy=1500;
   const prevBottom=b.y+PH;
   b.x+=b.vx*dt;b.y+=b.vy*dt;
   if(b.x<0){b.x=0;b.vx=Math.abs(b.vx)*(b.s==="tumble"?0.6:0)}
-  if(b.x>W-PW){b.x=W-PW;b.vx=-Math.abs(b.vx)*(b.s==="tumble"?0.6:0)}
+  if(b.x>ww-PW){b.x=ww-PW;b.vx=-Math.abs(b.vx)*(b.s==="tumble"?0.6:0)}
   if(b.y<-300)b.y=-300;
   b.onGround=false;
   if(b.vy>=0){
@@ -132,7 +135,9 @@ function physics(b,dt,wantVx){
       }
     }
   }
-  if(b.y>worldH()+200){b.x=200+Math.random()*880;b.y=worldH()-200;b.vy=0}
+  if(b.y>worldH()+200){
+    if(arena()){const sp=spawnPoint();b.x=sp.x;b.y=-60;b.vy=0;b.vx=0;if(b===me)popup(b.x+PW/2,40,"다시 떨어지는 중~","#a99cc8")} // fell into a pit: drop back in from the sky
+    else{b.x=200+Math.random()*880;b.y=worldH()-200;b.vy=0}}
 }
 function stepBall(dt){
   ball.vy+=1500*dt;
@@ -359,7 +364,7 @@ function onRound(){ // a new round began: put me where this mode starts
   ensureCourse();for(const p of MAPS.race){p.cr=0;p.broken=false}for(const it of ITEMS)it.back=0;
   if(G.m==="soccer"){const t=G.tm[myPeer]??0;me.x=t===0?200+Math.random()*250:W-450+Math.random()*250;me.y=600;resetBall()}
   else if(G.m==="race"){me.x=80+Math.random()*1100;me.y=RH-40-PH}
-  else if(G.m==="bomb"||G.m==="crown"||G.m==="dodge"){me.x=60+Math.random()*1120;me.y=680-PH}
+  else if(G.m==="bomb"||G.m==="crown"||G.m==="dodge"){const sp=spawnPoint();me.x=sp.x;me.y=sp.y;camX=clamp(me.x+PW/2-W/2,0,worldW()-W)}
   else if(G.m==="hoops"){const t=G.tm[myPeer]??0;me.x=t===0?260+Math.random()*250:W-510+Math.random()*250;me.y=680-PH;resetBall()}
   else if(G.m==="sumo"){me.x=280+Math.random()*680;me.y=560-PH}
   else{me.x=200+Math.random()*880;me.y=100}
@@ -371,6 +376,7 @@ function update(dt,now){
   ensureCourse();
   if(G.r!==seenRound){seenRound=G.r;onRound()}
   updateCourse(now);
+  updateCamX(dt);
   modeEffects();
   if(!entered){updateDummy(dt,now);stepFx(dt);return}
   if(me.s==="held"){
@@ -379,7 +385,7 @@ function update(dt,now){
     if(!g||(g.p.g!==myPeer&&(me.heldOk||now>me.until-2500))){release(-420)}
     else if(me.mash>=7){release(-620);popup(me.x+PW/2,me.y-14,"탈출!","#5ef0c0")}
     else if(now>me.until){release(-500)}
-    else{me.x=clamp(g.dx,0,W-PW);me.y=g.dy-PH+6;me.vx=me.vy=0}
+    else{me.x=clamp(g.dx,0,worldW()-PW);me.y=g.dy-PH+6;me.vx=me.vy=0}
   }else{
     if(me.s==="squash"&&now>me.until)me.s="ok";
     let want=null;
@@ -469,10 +475,10 @@ function raceExtras(now){
 // ---------- dodge: everyone derives the same poop rain from the round seed ----------
 let poopKey="",POOPS=[];
 function poops(){
-  const k=G.sd+":"+G.opt.dd;
-  if(k!==poopKey){poopKey=k;POOPS=[];const R=rng(G.sd*7+3),d=G.opt.dd|0;
+  const ww=worldW(),k=G.sd+":"+G.opt.dd+":"+ww;
+  if(k!==poopKey){poopKey=k;POOPS=[];const R=rng(G.sd*7+3),d=G.opt.dd|0,dens=W/ww; // wide maps rain over the whole width
     const i0=[650,480,360][d],i1=[170,115,80][d],v0=[230,290,350][d],v1=[620,720,840][d];
-    let t=600;while(t<240000){const f=Math.min(1,t/90000);POOPS.push({t,x:20+R()*(W-40),v:v0+(v1-v0)*f+R()*80,r:14+R()*8,w:(R()-.5)*1.2});t+=(i0+(i1-i0)*f)*(0.5+R())}}
+    let t=600;while(t<240000){const f=Math.min(1,t/90000);POOPS.push({t,x:20+R()*(ww-40),v:v0+(v1-v0)*f+R()*80,r:14+R()*8,w:(R()-.5)*1.2});t+=(i0+(i1-i0)*f)*(0.5+R())*dens}}
   return POOPS;
 }
 function poopPos(p,e){const a=(e-p.t)/1000;return{x:p.x+Math.sin(a*3+p.w*5)*p.w*30,y:-40+p.v*a+120*a*a}}
@@ -511,7 +517,7 @@ function interp(o){
     o.dx=s0.x+(s1.x-s0.x)*u;o.dy=s0.y+(s1.y-s0.y)*u;
   }else if(rt>s1.t){ // ran past the newest sample: coast briefly on its velocity
     const a=Math.min(.1,(rt-s1.t)/1000);
-    o.dx=clamp(s1.x+s1.vx*a,0,W-PW);o.dy=s1.og?s1.y:s1.y+s1.vy*a+GRAV*a*a/2;
+    o.dx=clamp(s1.x+s1.vx*a,0,worldW()-PW);o.dy=s1.og?s1.y:s1.y+s1.vy*a+GRAV*a*a/2;
   }else{o.dx=s1.x;o.dy=s1.y}
 }
 
