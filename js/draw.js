@@ -189,7 +189,7 @@ function drawChar(g,c,t){
   if(c.s==="squash"){sx=1.5;sy=.42}
   else if(c.s==="tumble"){rot=t*14*(c.f||1)}
   else if(c.s==="held"){rot=Math.sin(t*20)*.25}
-  if(!c.ghost){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(0,0,PW*.55*sx,6,0,0,7);g.fill()}
+  if(!c.ghost&&!c.noSh){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(0,0,PW*.55*sx,6,0,0,7);g.fill()}
   g.translate(0,-PH/2*sy);g.rotate(rot);g.scale(sx,sy);
   const legT=(c.moving&&c.s==="ok")?Math.sin(t*18)*5:0;
   g.fillStyle="#000";
