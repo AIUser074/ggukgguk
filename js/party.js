@@ -8,8 +8,8 @@ function drawTail(p,t,blink){const q=posOf(p);if(!q)return;const f=p===myPeer?me
   if(blink&&Math.floor(t*10)%2)return;
   for(let i=6;i>=0;i--){const x=bx-f*i*8,y=by+Math.sin(t*12+i*.9)*4-i*1.5,r=9-i*.6;
     ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.fill();ctx.fillStyle=i>=5?"#fff":"#ff8a2a";ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}}
-addMode("tail",{name:"꼬리잡기",icon:"🦊",desc:"꼬리 뺺고 끝까지 지키기",min:2,maps:true,
-  opts:[{k:"tt2",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🦊 꼬리 단 사람한테 몸으로 부딪혀서 뺺어!"]},{key:"tl",
+addMode("tail",{name:"꼬리잡기",icon:"🦊",desc:"꼬리 뺏고 끝까지 지키기",min:2,maps:true,
+  opts:[{k:"tt2",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🦊 꼬리 단 사람한테 몸으로 부딪혀서 뺏어!"]},{key:"tl",
   start(){const ps=shuffled(allPeers()),h={};ps.slice(0,Math.max(1,Math.floor(ps.length/2))).forEach(p=>h[p]=1);
     G.tl={h,cd:{},t:{},end:G.st+([45,60,90].includes(G.opt.tt2)?G.opt.tt2:60)*1000,ev:null}},
   host(){const s=G.tl;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers();
@@ -21,13 +21,13 @@ addMode("tail",{name:"꼬리잡기",icon:"🦊",desc:"꼬리 뺺고 끝까지 �
     if(s.h[from]||!s.h[v]||now<(s.cd[v]||0))return;delete s.h[v];s.h[from]=1;s.cd[from]=now+1500;s.ev={by:from,v,at:now}},
   round(){placeMe(spawnPoint())},
   tick(dt,now){const s=G.tl;if(!s||!playing())return;
-    if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.v);if(q)popup(q.x+PW/2,q.y-20,"뺺겼다!","#ff8a2a");
-      toast(s.ev.by===myPeer?"🦊 꼬리 뺺었다! 지켜!":s.ev.v===myPeer?"😱 꼬리 뺺겼어! 다시 뺺어":`🦊 ${peerName(s.ev.by)} 꼬리 획득`);if(typeof sfx==="function")sfx(s.ev.by===myPeer?"power":"grab")}
+    if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.v);if(q)popup(q.x+PW/2,q.y-20,"뺏겼다!","#ff8a2a");
+      toast(s.ev.by===myPeer?"🦊 꼬리 뺏었다! 지켜!":s.ev.v===myPeer?"😱 꼬리 뺏겼어! 다시 뺏어":`🦊 ${peerName(s.ev.by)} 꼬리 획득`);if(typeof sfx==="function")sfx(s.ev.by===myPeer?"power":"grab")}
     if(!s.h[myPeer]&&now-xtReq>250)for(const [p] of others)if(s.h[p]&&Date.now()>=(s.cd[p]||0)&&touching(p)){xtReq=now;toHost("tsteal",{v:p});break}},
   deco(t){const s=G.tl;if(!s)return;for(const p in s.h)drawTail(p,t,Date.now()<(s.cd[p]||0))},
   overlay(){const s=G.tl;if(!s)return;timerText(s.end);const sc={};for(const p of allPeers())sc[p]=s.t[p]||0;board(sc,v=>(v/1000).toFixed(1)+"초",70);
     const prot=Date.now()<(s.cd[myPeer]||0);
-    hint(s.h[myPeer]?(prot?"🦊 잠깐 무적! 도망가":"🦊 꼬리 지켜! 도망쳐"):"🦊 꼬리 단 사람한테 부딪혀서 뺺어!",s.h[myPeer]?"#ff8a2a":undefined)}
+    hint(s.h[myPeer]?(prot?"🦊 잠깐 무적! 도망가":"🦊 꼬리 지켜! 도망쳐"):"🦊 꼬리 단 사람한테 부딪혀서 뺏어!",s.h[myPeer]?"#ff8a2a":undefined)}
 });
 
 // ================= 🪢 줄넘기 (sweeping bars: jump the low one, stay down for the high one) =================
