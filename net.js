@@ -1,13 +1,12 @@
-// Room network over a public MQTT relay (WebSocket), so it works on any network — no direct peer connection needed.
-// Everyone in a room subscribes to the same topic tree; presence is re-sent at least once a second and dropped after 4s of silence.
+// Room network. Preferred: our own Cloudflare relay (one server per room, close to players).
+// Fallback while that isn't set up: a public MQTT relay. Both expose the same small room API to the game.
+window.KK_SERVER = window.KK_SERVER || "wss://ggukgguk-relay.jungmin4425.workers.dev";
 window.createNetRoom = function(code){
-  if(!window.mqtt) return Promise.resolve(null);
-  const qb=new URLSearchParams(location.search).get("broker");
-  const BROKER=qb&&/^wss?:\/\//.test(qb)?qb:"wss://broker.emqx.io:8084/mqtt";
-  const base="ggukgguk/v2/"+code+"/";
-  const uid=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
-  const table=new Map(); // uid -> {p, t}
-  let myPres={}, dirty=true, lastSent=0, isConnected=false, ping=0;
+  const qs=new URLSearchParams(location.search);
+  const qServer=qs.get("server"),qBroker=qs.get("broker");
+  const server=qServer&&/^wss?:\/\//.test(qServer)?qServer:window.KK_SERVER;
+  const table=new Map(); // id -> {p, t}
+  let uid="me", myPres={}, dirty=true, lastSent=0, isConnected=false, ping=0;
   const topicH=new Map(), peersH=[], connH=[];
   const setConn=c=>{if(c!==isConnected){isConnected=c;connH.forEach(f=>{try{f(c)}catch(e){}})}};
   function snapshot(){
@@ -17,33 +16,69 @@ window.createNetRoom = function(code){
   }
   function firePeers(){const ps=snapshot();peersH.forEach(f=>{try{f({peers:ps,joined:[],left:[],updated:[]})}catch(e){}})}
   function dispatch(topic,data,from){const me=from===uid;(topicH.get(topic)||[]).forEach(f=>{try{f({topic,data,peer:from,sameTab:me,isMe:me,kind:"viewer",guest:false,by:null})}catch(e){}})}
-  const client=mqtt.connect(BROKER,{clientId:"kk_"+uid,clean:true,keepalive:20,reconnectPeriod:2000,connectTimeout:8000,
-    will:{topic:base+"x/"+uid,payload:"1",qos:0,retain:false}});
-  client.on("connect",()=>{client.subscribe(base+"#",{qos:0});dirty=true;setConn(true)});
-  client.on("close",()=>setConn(false));
-  client.on("offline",()=>setConn(false));
-  client.on("error",()=>{});
-  client.on("message",(topic,buf)=>{
-    if(!topic.startsWith(base))return;
-    const rest=topic.slice(base.length);
-    if(rest.startsWith("x/")){if(table.delete(rest.slice(2)))firePeers();return}
-    let d;try{d=JSON.parse(buf.toString())}catch(e){return}
-    if(!d||typeof d!=="object")return;
-    if(rest.startsWith("p/")){const id=rest.slice(2,24);if(id===uid){if(d.t)ping=Math.round(ping?ping*.8+(Date.now()-d.t)*.2:Date.now()-d.t);return}table.set(id,{p:d,t:Date.now()});firePeers()}
-    else if(rest==="e"){dispatch(String(d.topic),d.data,String(d.from||""))}
-  });
-  setInterval(()=>{
-    const n=Date.now();
-    if(isConnected&&(dirty&&n-lastSent>=33||n-lastSent>1000)){dirty=false;lastSent=n;client.publish(base+"p/"+uid,JSON.stringify(Object.assign({},myPres,{t:n})),{qos:0})}
-    let gone=false;for(const [id,v] of table)if(n-v.t>4000){table.delete(id);gone=true}
-    if(gone)firePeers();
-  },25);
-  addEventListener("pagehide",()=>{try{client.publish(base+"x/"+uid,"1");client.end(true)}catch(e){}});
+  const gotPresence=(id,p)=>{if(id===uid||!p||typeof p!=="object")return;table.set(id,{p,t:Date.now()});firePeers()};
+  const gotLeave=id=>{if(table.delete(id))firePeers()};
+  let sendPresence=()=>{},sendEvent=()=>{};
+
+  if(server){
+    // ---- own relay over a plain WebSocket ----
+    let ws=null,retry=500;
+    const open=()=>{
+      try{ws=new WebSocket(server.replace(/\/$/,"")+"/room/"+encodeURIComponent(code))}catch(e){setTimeout(open,retry);return}
+      ws.onmessage=ev=>{
+        let d;try{d=JSON.parse(ev.data)}catch(e){return}
+        if(!d)return;
+        if(d.t==="hi"){uid=String(d.id);table.clear();for(const [id,p] of d.peers||[])table.set(String(id),{p,t:Date.now()});retry=500;dirty=true;setConn(true);firePeers()}
+        else if(d.t==="p")gotPresence(String(d.id),d.p);
+        else if(d.t==="x")gotLeave(String(d.id));
+        else if(d.t==="e")dispatch(String(d.topic),d.data,String(d.from||""));
+        else if(d.t==="pong"&&d.ts){const r=performance.now()-d.ts;ping=Math.round(ping?ping*.7+r*.3:r)}
+      };
+      ws.onclose=()=>{setConn(false);table.clear();firePeers();setTimeout(open,retry);retry=Math.min(retry*2,5000)};
+      ws.onerror=()=>{};
+    };
+    open();
+    const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
+    sendPresence=p=>tx({t:"p",p});
+    sendEvent=(topic,data)=>tx({t:"e",topic,data});
+    setInterval(()=>tx({t:"ping",ts:performance.now()}),2000);
+    // the relay keeps everyone's latest presence, so no heartbeat is needed: silence just means standing still
+    setInterval(()=>{const n=Date.now();if(isConnected&&dirty&&n-lastSent>=33){dirty=false;lastSent=n;sendPresence(Object.assign({},myPres,{t:n}))}},16);
+  }else{
+    // ---- fallback: public MQTT relay ----
+    if(!window.mqtt)return Promise.resolve(null);
+    const BROKER=qBroker&&/^wss?:\/\//.test(qBroker)?qBroker:"wss://broker.emqx.io:8084/mqtt";
+    const base="ggukgguk/v2/"+code+"/";
+    uid=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
+    const client=mqtt.connect(BROKER,{clientId:"kk_"+uid,clean:true,keepalive:20,reconnectPeriod:2000,connectTimeout:8000,
+      will:{topic:base+"x/"+uid,payload:"1",qos:0,retain:false}});
+    client.on("connect",()=>{client.subscribe(base+"#",{qos:0});dirty=true;setConn(true)});
+    client.on("close",()=>setConn(false));
+    client.on("offline",()=>setConn(false));
+    client.on("error",()=>{});
+    client.on("message",(topic,buf)=>{
+      if(!topic.startsWith(base))return;
+      const rest=topic.slice(base.length);
+      if(rest.startsWith("x/")){gotLeave(rest.slice(2));return}
+      let d;try{d=JSON.parse(buf.toString())}catch(e){return}
+      if(!d||typeof d!=="object")return;
+      if(rest.startsWith("p/")){const id=rest.slice(2,24);if(id===uid){if(d.t)ping=Math.round(ping?ping*.8+(Date.now()-d.t)*.2:Date.now()-d.t);return}gotPresence(id,d)}
+      else if(rest==="e"){dispatch(String(d.topic),d.data,String(d.from||""))}
+    });
+    sendEvent=(topic,data)=>client.publish(base+"e",JSON.stringify({topic,data,from:uid}),{qos:0});
+    setInterval(()=>{
+      const n=Date.now();
+      if(isConnected&&(dirty&&n-lastSent>=33||n-lastSent>1000)){dirty=false;lastSent=n;client.publish(base+"p/"+uid,JSON.stringify(Object.assign({},myPres,{t:n})),{qos:0})}
+      let gone=false;for(const [id,v] of table)if(n-v.t>4000){table.delete(id);gone=true}
+      if(gone)firePeers();
+    },25);
+    addEventListener("pagehide",()=>{try{client.publish(base+"x/"+uid,"1");client.end(true)}catch(e){}});
+  }
   const api={
     onConnection(f){connH.push(f);setTimeout(()=>f(isConnected),0);return()=>{}},
     onPeers(f){peersH.push(f);setTimeout(()=>f({peers:snapshot(),joined:[],left:[],updated:[]}),0);return()=>{}},
     on(topic,f){if(!topicH.has(topic))topicH.set(topic,[]);topicH.get(topic).push(f);return()=>{}},
-    emit(topic,data){if(isConnected)client.publish(base+"e",JSON.stringify({topic,data,from:uid}),{qos:0});return Promise.resolve()},
+    emit(topic,data){if(isConnected)sendEvent(topic,data);return Promise.resolve()},
     presence(p){myPres=Object.assign({},myPres,p);for(const k in p)if(p[k]===null)delete myPres[k];dirty=true;return Promise.resolve()},
     connected(){return isConnected},
     ping(){return ping}
