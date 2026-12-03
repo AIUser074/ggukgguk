@@ -233,7 +233,7 @@ function hitFx(kind,peer){
   const o=others.get(peer);if(!o)return;const x=o.dx+PW/2,y=o.dy-10;
   if(kind==="stomp"){popup(x,y,"꾹!","#ffcf3d");stars(x,o.dy)}
   else if(kind==="throw")popup(x,y,"슝~","#5ef0c0");
-  else if(kind==="shove")popup(x,y,"퍽","#ff5a7a");
+  else if(kind==="shove"){popup(x,y,"퍽","#ff5a7a");impact(x,o.dy+PH/2)}
   else if(kind==="grab")popup(x,y,"덥석","#c78bff");
 }
 function onHit(kind,m){
@@ -243,7 +243,7 @@ function onHit(kind,m){
     if(v){const x=v.x+PW/2,y=v.y-10;
       if(kind==="stomp"){popup(x,y,"꾹!","#ffcf3d");stars(x,v.y)}
       else if(kind==="throw")popup(x,y,"슝~","#5ef0c0");
-      else if(kind==="shove")popup(x,y,"퍽","#ff5a7a");
+      else if(kind==="shove"){popup(x,y,"퍽","#ff5a7a");impact(x,v.y+PH/2)}
       else if(kind==="grab")popup(x,y,"덥석","#c78bff");}
   }
   if(target!==myPeer||m.sameTab)return;
@@ -531,5 +531,6 @@ function popup(x,y,text,color){fx.push({kind:"text",x,y,vx:0,vy:-60,t:0,life:.9,
 function stars(x,y){for(let i=0;i<7;i++){const a=Math.random()*Math.PI*2;fx.push({kind:"spark",x,y,vx:Math.cos(a)*260,vy:Math.sin(a)*260-120,g:600,t:0,life:.6,color:i%2?"#ffcf3d":"#fff"})}}
 function confetti(x,y){const cs=["#ffcf3d","#ff5a7a","#5ef0c0","#6ea8ff","#c78bff"];for(let i=0;i<40;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=300+Math.random()*500;fx.push({kind:"spark",x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:900,t:0,life:1.4,color:cs[i%5]})}}
 let shakeUntil=0;
+function impact(x,y){for(let i=0;i<9;i++){const a=Math.random()*Math.PI*2,v=220+Math.random()*260;fx.push({kind:"spark",x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:0,t:0,life:.22+Math.random()*.12,color:i%3?"#ffffff":"#ffcf3d"})}}
 function boom(x,y){shakeUntil=performance.now()+350;const cs=["#ffcf3d","#ff9a4d","#ff5a6e","#ffffff"];for(let i=0;i<46;i++){const a=Math.random()*Math.PI*2,v=150+Math.random()*650;fx.push({kind:"spark",x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:500,t:0,life:.9,color:cs[i%4]})}popup(x,y-30,"펑!!","#ff9a4d")}
 function stepFx(dt){for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt;if(f.t>f.life)fx.splice(i,1)}}

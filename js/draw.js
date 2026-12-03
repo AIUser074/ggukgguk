@@ -180,30 +180,66 @@ function drawEyes(g,eye,f,state,t){
   if(eye===2){g.fillStyle="#fff";for(const o of[-9,9]){g.beginPath();g.arc(ex+o+f*2+1.5,-7,1.5,0,7);g.fill()}}
   if(eye===3){g.strokeStyle="#000";g.lineWidth=3;for(const o of[-9,9]){g.beginPath();g.moveTo(ex+o-6,-14+(o*f<0?-2:2));g.lineTo(ex+o+6,-14+(o*f<0?2:-2));g.stroke()}}
 }
+const INK="#1b1530";
+// remote shove pose: presence carries sh=1 for a moment; time it from when I first saw it
+function shoveAge(o,p){const now=performance.now();if(p.sh){if(!o.shT)o.shT=now;return now-o.shT}o.shT=0;return -1}
+function blobPath(g,w,h){const rt=Math.min(22,w/2),rb=13,x=-w/2,y=-h/2;g.beginPath();g.moveTo(x+rt,y);g.arcTo(x+w,y,x+w,y+h,rt);g.arcTo(x+w,y+h,x,y+h,rb);g.arcTo(x,y+h,x,y,rb);g.arcTo(x,y,x+w,y,rt);g.closePath()}
+function shade(hex,k){const n=parseInt(String(hex).slice(1,7),16);if(isNaN(n))return hex;const f=v=>clamp(Math.round(k>1?v+(255-v)*(k-1):v*k),0,255);return`rgb(${f(n>>16&255)},${f(n>>8&255)},${f(n&255)})`}
+function nameSeed(s){let h=7;for(const ch of String(s||""))h=(h*31+ch.charCodeAt(0))|0;return(h>>>0)%1000/1000}
 function drawChar(g,c,t){
-  const cx=c.x+PW/2,by=c.y+PH;
+  if(!c.color)c.color="#e9e4f5";
+  const cx=c.x+PW/2,by=c.y+PH,f=c.f||1,seed=nameSeed(c.name),ok=c.s==="ok";
   let alpha=1;if(c.ghost)alpha=.35;else if(c.im&&c.s!=="squash"&&Math.floor(t*10)%2)alpha=.4;
   g.globalAlpha=alpha;
   g.save();g.translate(cx,by+(c.ghost?Math.sin(t*3+cx)*4-6:0));
-  let sx=1,sy=1,rot=0;
+  const air=ok&&c.og===0,vy=c.vy||0,run=c.moving&&ok&&!air,ph=t*15+seed*6,step=Math.sin(ph);
+  const sp=c.sp>=0&&c.sp<260?c.sp:-1; // shove: ms since it started
+  let sx=1,sy=1,rot=0,lift=0,lean=0;
   if(c.s==="squash"){sx=1.5;sy=.42}
-  else if(c.s==="tumble"){rot=t*14*(c.f||1)}
+  else if(c.s==="tumble"){rot=t*14*f}
   else if(c.s==="held"){rot=Math.sin(t*20)*.25}
-  if(!c.ghost&&!c.noSh){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(0,0,PW*.55*sx,6,0,0,7);g.fill()}
-  g.translate(0,-PH/2*sy);g.rotate(rot);g.scale(sx,sy);
-  const legT=(c.moving&&c.s==="ok")?Math.sin(t*18)*5:0;
-  g.fillStyle="#000";
-  g.fillRect(-14,PH/2-8+legT*.3,10,10+(c.s==="held"?Math.sin(t*30)*4:0));g.fillRect(4,PH/2-8-legT*.3,10,10+(c.s==="held"?Math.cos(t*30)*4:0));
-  g.fillStyle="#000";roundRect(g,-PW/2-3,-PH/2-3,PW+6,PH+6,18);g.fill();
-  g.fillStyle=c.color;roundRect(g,-PW/2,-PH/2,PW,PH,16);g.fill();
-  g.fillStyle="rgba(255,255,255,.35)";roundRect(g,-PW/2+6,-PH/2+5,14,8,4);g.fill();
-  if(c.team!==undefined&&c.team!==null){g.fillStyle=TEAM[c.team];g.fillRect(-PW/2,-PH/2+14,PW,7);g.fillStyle="#000";g.fillRect(-PW/2,-PH/2+21,PW,2)}
-  const f=c.f||1;
-  drawEyes(g,c.eye|0,f,c.s,t);
-  g.fillStyle="#000";
-  if(c.s==="held"){g.beginPath();g.ellipse(f*6,10,5,6,0,0,7);g.fill()}
-  else{g.beginPath();g.arc(f*6,8,5,0,Math.PI);g.fill()}
-  if(c.shove){g.fillStyle="#000";roundRect(g,f*PW/2-2,-4,f*18,10,4);g.fill()}
+  else if(air){if(vy<-150){sx=.88;sy=1.14}else if(vy>250){sx=.95;sy=1.06}}
+  else if(run){const b=Math.abs(step);lift=b*4;sy=.97+b*.05;sx=1.02-b*.03;lean=f*.06}
+  else{sy=1+Math.sin(t*2.6+seed*9)*.022;sx=2-sy}
+  if(sp>=0){const k=sp<70?-sp/70:sp<170?1:1-(sp-170)/90;lean=f*.2*k;sx*=1+.08*Math.max(0,k);sy*=1-.05*Math.max(0,k)}
+  if(!c.ghost&&!c.noSh){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(0,0,PW*.55*sx*(1-lift*.03),6,0,0,7);g.fill()}
+  // feet: little shoes that step when running and tuck in the air
+  if(c.s!=="squash"){const fy=-2,sw=run?step*7:0,tuck=air?-5:0,kick=c.s==="held"?Math.sin(t*30)*5:0;
+    g.fillStyle="#2a2238";for(const k of [-1,1]){const lx=k*11+(run?(k<0?sw:-sw):0),ly=fy+tuck-(run&&((k<0)===(step>0))?Math.abs(step)*4:0)+(k<0?kick:-kick);
+      g.beginPath();g.ellipse(lx+f*2,ly,8,5,0,0,7);g.fill()}}
+  g.translate(0,-PH/2*sy-lift-(c.s==="squash"?0:4));g.rotate(rot+lean);g.scale(sx,sy);
+  const w=PW,h=PH;
+  // body: jelly blob with a soft top-down shade
+  const hr=5.5,swing=run?step*5:Math.sin(t*2.6+seed*9)*1.2,hands=c.s!=="squash";
+  const hand=(x,y,r)=>{g.fillStyle=INK;g.beginPath();g.arc(x,y,r+2.2,0,7);g.fill();g.fillStyle=shade(c.color,.9);g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+  const back={x:-f*(w/2-1),y:13-swing},front={x:f*(w/2-1),y:13+swing};
+  if(c.s==="held"){back.y=-6+Math.sin(t*25)*4;front.y=-6-Math.sin(t*25)*4;back.x*=1.15;front.x*=1.15}
+  if(air&&ok){back.y=2;front.y=0;back.x*=1.12;front.x*=1.12}
+  if(hands)hand(back.x,back.y,hr);
+  blobPath(g,w+6,h+6);g.fillStyle=INK;g.fill();
+  const gr=g.createLinearGradient(0,-h/2,0,h/2);gr.addColorStop(0,shade(c.color,1.12));gr.addColorStop(.55,c.color);gr.addColorStop(1,shade(c.color,.78));
+  blobPath(g,w,h);g.fillStyle=gr;g.fill();
+  g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=3;g.lineCap="round";g.beginPath();g.arc(-w*.12,-h*.08,h*.36,Math.PI*1.12,Math.PI*1.42);g.stroke();g.lineCap="butt";
+  if(c.team!==undefined&&c.team!==null){g.save();blobPath(g,w,h);g.clip();g.fillStyle=TEAM[c.team];g.fillRect(-w/2,-h/2+16,w,7);g.fillStyle=INK;g.fillRect(-w/2,-h/2+23,w,2);g.restore()}
+  // cheeks
+  if(ok||c.s==="held"){g.fillStyle="rgba(255,110,140,.38)";for(const k of [-1,1]){g.beginPath();g.ellipse(f*6+k*15,4,4.5,2.6,0,0,7);g.fill()}}
+  // eyes (with a blink now and then)
+  const blink=ok&&((t*.31+seed*3)%1)<.035;
+  if(blink){g.strokeStyle=INK;g.lineWidth=2.5;for(const o of[-9,9]){g.beginPath();g.moveTo(f*6+o-5,-5);g.lineTo(f*6+o+5,-5);g.stroke()}}
+  else drawEyes(g,c.eye|0,f,c.s,t);
+  // mouth
+  g.fillStyle=INK;g.strokeStyle=INK;g.lineWidth=2.5;g.lineCap="round";const mx=f*6;
+  if(c.s==="held"||sp>=0&&sp<170){g.beginPath();g.ellipse(mx,9,4.5,5.5,0,0,7);g.fill()}
+  else if(air&&vy<0||c.s==="tumble"){g.beginPath();g.ellipse(mx,9,3.5,3.2,0,0,7);g.fill()}
+  else if(run){g.beginPath();g.arc(mx,7,4.5,0,Math.PI);g.fill()}
+  else{g.beginPath();g.arc(mx,6,4,.25,Math.PI-.25);g.stroke()}
+  g.lineCap="butt";
+  // front hand: swings while running, punches forward on a shove (arm stretches out of the body)
+  if(hands){if(sp>=0){const k=sp<70?-.25*sp/70:sp<170?1:1-(sp-170)/90,reach=Math.max(0,k)*24,hx=f*(w/2+reach),hy=4;
+      if(reach>2){g.lineCap="round";g.strokeStyle=INK;g.lineWidth=12;g.beginPath();g.moveTo(f*(w/2-8),hy+2);g.lineTo(hx,hy);g.stroke();g.strokeStyle=shade(c.color,.9);g.lineWidth=7.5;g.stroke();
+        if(k>.5){g.strokeStyle="rgba(255,255,255,.9)";g.lineWidth=2.5;const a0=f>0?0:Math.PI;for(const a of [-.55,.55]){g.beginPath();g.arc(hx,hy,hr+7,a0+a-.3,a0+a+.3);g.stroke()}}g.lineCap="butt"}
+      hand(hx,hy,hr+2*Math.max(0,k))}
+    else hand(front.x,front.y,hr)}
   if(!c.crown)drawHat(g,c.hat|0,f);
   g.restore();
   if(c.crown)drawCrownShape(g,cx,c.y-6+(c.s==="squash"?PH*.55:0),1.1);
@@ -353,9 +389,9 @@ function render(t,now){
   const bombHd=G.m==="bomb"&&G.bomb&&playing()?G.bomb.hd:null,crownHd=G.m==="crown"&&G.crown?G.crown.hd:null;
   for(const [peer,o] of others){const p=o.p;const mine=me.holding===peer;
     list.push({x:mine?me.x:o.dx,y:mine?me.y-PH+6:o.dy,f:p.f,s:mine?"held":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
-      moving:Math.abs(p.x-o.dx)>2,im:p.im,team:team(peer),z:p.s==="held"||mine?1:0,ghost:isOut(peer),host:peer===hostPeer,bomb:bombHd===peer,crown:crownHd===peer})}
+      moving:Math.abs(p.x-o.dx)>2||Math.abs(+p.vx||0)>40,im:p.im,vy:+p.vy||0,og:p.og,sp:shoveAge(o,p),team:team(peer),z:p.s==="held"||mine?1:0,ghost:isOut(peer),host:peer===hostPeer,bomb:bombHd===peer,crown:crownHd===peer})}
   if(dummy)list.push({x:dummy.x,y:dummy.y,f:dummy.f,s:dummy.s,color:dummy.color,hat:0,eye:1,name:"허수아비",moving:Math.abs(dummy.vx)>20,im:now<(dummy.immune||0),z:dummy.s==="held"?1:0});
-  if(entered)list.push({x:me.x,y:me.y,f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.abs(me.vx)>20,
+  if(entered)list.push({x:me.x,y:me.y,f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.abs(me.vx)>20,vy:me.vy,og:me.onGround?1:0,sp:now-(me.shoveT||-1e9),
     shove:now-(me.shoveT||0)<160,im:now<(me.immune||0),team:team(myPeer),z:me.s==="held"?1:2,ghost:isOut(myPeer),host:isHost&&others.size>0,bomb:bombHd===myPeer,crown:crownHd===myPeer});
   list.sort((a,b)=>(a.ghost?-1:0)-(b.ghost?-1:0)||a.z-b.z);
   for(const c of list)drawChar(ctx,c,t);

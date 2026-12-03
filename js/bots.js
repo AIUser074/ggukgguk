@@ -23,7 +23,7 @@ const _hostGive=hostGive;hostGive=function(p){if(isBot(p)){toast("봇한테는 �
 
 // ---------- presence for a player object ----------
 function presenceOf(m){return{n:m.name,c:m.color,hat:m.hat,eye:m.eye,x:Math.round(m.x),y:Math.round(m.y),vx:Math.round(m.vx||0),vy:Math.round(m.vy||0),
-  og:m.onGround?1:0,f:m.f||1,s:m.s||"ok",h:m.heldBy||null,g:m.holding||null,e:m.emo||"",et:m.emoT||0,im:performance.now()<(m.immune||0)?1:0,z:m.z?Math.round(m.z):0,t:Date.now()}}
+  og:m.onGround?1:0,f:m.f||1,s:m.s||"ok",h:m.heldBy||null,g:m.holding||null,e:m.emo||"",et:m.emoT||0,im:performance.now()<(m.immune||0)?1:0,z:m.z?Math.round(m.z):0,sh:performance.now()-(m.shoveT||-1e9)<240?1:0,t:Date.now()}}
 
 // ---------- running a bot's frame as if it were me ----------
 const SWAP_LETS=()=>[jumpQueued,grabQueued,shoveQueued,lastReq,xtReq,camX,camY,charge,kickCd,tdJoy];
@@ -308,7 +308,7 @@ TB.bumper=b=>{const f=feet(me.x,me.y),r=bumpR(),dc=Math.hypot(f.x-BC.x,f.y-BC.y)
   // come at them from the centre side so the hit sends them outward
   const ox=g.x-BC.x,oy=g.y-BC.y,ol=Math.hypot(ox,oy)||1,ax=g.x-ox/ol*60,ay=g.y-oy/ol*60,d=Math.hypot(g.x-f.x,g.y-f.y);
   const lined=((g.x-f.x)*ox+(g.y-f.y)*oy)/(ol*(d||1))>.3;
-  if(d<190&&lined){tdSteer(b,g.x,g.y);me.dir={x:(g.x-f.x)/d,y:(g.y-f.y)/d};if(Math.random()<lastDt*(1.5+lvl()*2))grabQueued=true}else tdSteer(b,ax,ay);
+  if(d<190&&lined){tdSteer(b,g.x,g.y);me.dir={x:(g.x-f.x)/d,y:(g.y-f.y)/d};if(d<150&&Math.random()<lastDt*(.5+lvl()*.6))grabQueued=true}else tdSteer(b,ax,ay);
   if(lvl()>0){const o=others.get(t)||{p:{}};const vx=+o.p.vx||0,vy=+o.p.vy||0,app=-(vx*(g.x-f.x)+vy*(g.y-f.y))/(d||1);if(app>500&&d<130&&Math.random()<lastDt*6)jumpQueued=true}};
 TB.zombie=b=>{const br=b.br,f=feet(me.x,me.y),M=tdMap(),ps=allPeers();
   if(isZ(myPeer)){const hu=ps.filter(p=>!isZ(p));let best=null,bd=1e9;for(const p of hu){const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-f.x,g.y-f.y);if(d<bd){bd=d;best=g}}

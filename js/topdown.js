@@ -58,11 +58,11 @@ function tdCollide(M,R,ghost,bounce){
 function tdBodies(h,now){ // players don't overlap; bumper cars bounce off each other
   const cfg=h.cfg||{},R=cfg.r||FR;if((me.z||0)>16)return;
   const f=feet(me.x,me.y);
-  for(const [p,o] of others){if(isOut(p)||(+o.p.z||0)>16)continue;const g=feet(o.dx,o.dy);let dx=f.x-g.x,dy=f.y-g.y;const d=Math.hypot(dx,dy);if(d>=R*2||d<.01)continue;
+  for(const [p,o] of others){if(isOut(p)||(+o.p.z||0)>16)continue;const g=feet(o.dx,o.dy);let dx=f.x-g.x,dy=f.y-g.y;const d=Math.hypot(dx,dy);if(d>=R*2+12&&xtL.tc)xtL.tc[p]=0;if(d>=R*2||d<.01)continue;
     dx/=d;dy/=d;const push=(R*2-d)*.5;me.x+=dx*push;me.y+=dy*push;
     if(cfg.bump){ // the faster one (the rammer) decides the hit for both and tells the other: positions on the other screen lag, so it can't judge it itself
       const vo=(+o.p.vx||0)*dx+(+o.p.vy||0)*dy,vm=me.vx*dx+me.vy*dy,c=vo-vm; // closing speed (n points from them to me)
-      if(c>40&&-vm>=vo&&now>(xtL.bc?.[p]||0)){(xtL.bc||(xtL.bc={}))[p]=now+300;const J=.68*c+110;
+      const tc=xtL.tc||(xtL.tc={});if(c>80&&-vm>=vo&&!tc[p]&&now>(xtL.bc?.[p]||0)){(xtL.bc||(xtL.bc={}))[p]=now+300;tc[p]=1;const J=.42*Math.min(c,1100)+40;
         me.vx+=dx*c*.5;me.vy+=dy*c*.5;send("bump",{t:p,ix:Math.round(-dx*J),iy:Math.round(-dy*J),c:Math.round(c)});
         if(c>380){popup(f.x-dx*R,f.y-dy*R-30,"쾅!","#ffcf3d");if(typeof sfx==="function")sfx("stomp",.6);shakeUntil=Math.max(shakeUntil,now+120)}}}}
 }
@@ -84,7 +84,7 @@ function tdMove(dt,now,M,h){
   const spd=SPEED*(cfg.spd||.8)*(h.speed?h.speed(now):1);
   const dashing=now<(me.dashEnd||0);
   if(me.s==="tumble"||dashing){const k=Math.pow(dashing?.25:(cfg.slide?.15:.03),dt);me.vx*=k;me.vy*=k}
-  else{const a=Math.min(1,dt*(cfg.slide?(ix||iy?2.4:1.1):14));me.vx+=(ix*spd-me.vx)*a;me.vy+=(iy*spd-me.vy)*a}
+  else{const a=Math.min(1,dt*(cfg.slide?(ix||iy?3.2:1.8):14));me.vx+=(ix*spd-me.vx)*a;me.vy+=(iy*spd-me.vy)*a}
   if(jumpQueued&&!locked&&me.s==="ok"&&(me.z||0)<=0){me.vz=430;if(typeof sfx==="function")sfx("jump",.7)}
   me.vz=(me.vz||0)-TD_GRAV*dt;me.z=Math.max(0,(me.z||0)+me.vz*dt);if(me.z<=0)me.vz=0;
   me.x+=me.vx*dt;me.y+=me.vy*dt;
@@ -190,8 +190,8 @@ function tdRender(t,now){
     if(h.hidden&&h.hidden(c))c.hide=1;if(!c.hide)list.push({k:f.y,c})};
   for(const [peer,o] of others){const p=o.p;if(isOut(peer)&&!iAmOut)continue;
     add({f:p.f,s:p.s==="held"||p.s==="squash"?"ok":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
-      moving:Math.hypot(+p.vx||0,+p.vy||0)>30,im:p.im,ghost:isOut(peer),host:peer===hostPeer},peer,o.dx,o.dy,+p.z||0)}
-  if(entered)add({f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.hypot(me.vx,me.vy)>30,
+      moving:Math.hypot(+p.vx||0,+p.vy||0)>30,im:p.im,og:1,sp:shoveAge(o,p),ghost:isOut(peer),host:peer===hostPeer},peer,o.dx,o.dy,+p.z||0)}
+  if(entered)add({f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.hypot(me.vx,me.vy)>30,og:1,sp:now-(me.shoveT||-1e9),
     shove:now-(me.shoveT||0)<160,ghost:iAmOut,host:isHost&&others.size>0},myPeer,me.x,me.y,me.z||0);
   list.sort((a,b)=>a.k-b.k);
   for(const it of list){

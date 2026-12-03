@@ -107,7 +107,7 @@ let lastSent="";
 function pushPresence(force){
   if(!room||!entered)return;
   const pr={n:me.name,c:me.color,hat:me.hat,eye:me.eye,x:Math.round(me.x),y:Math.round(me.y),vx:Math.round(me.vx),vy:Math.round(me.vy),
-    og:me.onGround?1:0,f:me.f,s:me.s,h:me.heldBy,g:me.holding,e:me.emo,et:me.emoT,im:performance.now()<(me.immune||0)?1:0,z:me.z?Math.round(me.z):0,G:isHost?packG():null};
+    og:me.onGround?1:0,f:me.f,s:me.s,h:me.heldBy,g:me.holding,e:me.emo,et:me.emoT,im:performance.now()<(me.immune||0)?1:0,z:me.z?Math.round(me.z):0,sh:performance.now()-(me.shoveT||-1e9)<240?1:0,G:isHost?packG():null};
   const key=JSON.stringify(pr);if(!force&&key===lastSent)return;lastSent=key;
   pr.t=Date.now();
   room.presence(pr).catch(()=>{});
