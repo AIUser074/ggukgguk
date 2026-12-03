@@ -478,7 +478,8 @@ function poops(){
   const ww=worldW(),k=G.sd+":"+G.opt.dd+":"+ww;
   if(k!==poopKey){poopKey=k;POOPS=[];const R=rng(G.sd*7+3),d=G.opt.dd|0,dens=W/ww; // wide maps rain over the whole width
     const i0=[650,480,360][d],i1=[170,115,80][d],v0=[230,290,350][d],v1=[620,720,840][d];
-    let t=600;while(t<240000){const f=Math.min(1,t/90000);POOPS.push({t,x:20+R()*(ww-40),v:v0+(v1-v0)*f+R()*80,r:14+R()*8,w:(R()-.5)*1.2});t+=(i0+(i1-i0)*f)*(0.5+R())*dens}}
+    let t=600;while(t<240000){const f=Math.min(1,t/90000);const edge=R()<.14,side=R()<.5; // some poop hugs the walls so the corners aren't a safe spot
+      POOPS.push({t,x:edge?(side?12+R()*56:ww-12-R()*56):12+R()*(ww-24),v:v0+(v1-v0)*f+R()*80,r:14+R()*8,w:(R()-.5)*1.2});t+=(i0+(i1-i0)*f)*(0.5+R())*dens}}
   return POOPS;
 }
 function poopPos(p,e){const a=(e-p.t)/1000;return{x:p.x+Math.sin(a*3+p.w*5)*p.w*30,y:-40+p.v*a+120*a*a}}
