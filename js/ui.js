@@ -137,10 +137,10 @@ const TUT=[
   {id:"grab",t:"잡기",sub:"가까이 가서",keys:()=>[KEYS.grab[0]],mouse:"R",pad:["grab"]},
   {id:"throw",t:"던지기",sub:"잡은 채로 한 번 더",keys:()=>[KEYS.grab[0]],mouse:"R",pad:["grab"]},
 ];
-let tutStep=-1,tutMoved=0,tutBusy=false;
+let tutStep=-1,tutMoved=0,tutBusy=false,tutPaused=-1;
 function startTutorial(){if(!entered)return;closeModals();tutStep=0;tutMoved=0;renderTut()}
 function endTutorial(done){
-  tutStep=-1;store("kk-tut","1");$("coach").hidden=true;
+  tutStep=-1;tutPaused=-1;store("kk-tut","1");$("coach").hidden=true;
   document.querySelectorAll("#tpad .hl").forEach(b=>b.classList.remove("hl"));
   if(done){confetti(me.x+PW/2,me.y);toast("준비 끝! 🎮 메뉴에서 게임을 골라")}
 }
@@ -149,6 +149,11 @@ function tutEvent(id,amount){
   if(id==="move"){tutMoved+=amount;if(tutMoved<240)return}
   if(s.id!==id||tutBusy)return;tutBusy=true;
   $("coach").classList.add("ok");setTimeout(()=>{tutBusy=false;$("coach").classList.remove("ok");if(tutStep<0)return;tutStep++;if(tutStep>=TUT.length)endTutorial(true);else renderTut()},450);
+}
+// a game started mid-tutorial: step aside, pick up where we left off back in the lobby
+function tutWatch(){
+  if(tutStep>=0&&G.m!=="lobby"){tutPaused=tutStep;tutStep=-1;$("coach").hidden=true;document.querySelectorAll("#tpad .hl").forEach(b=>b.classList.remove("hl"))}
+  else if(tutPaused>=0&&tutStep<0&&G.m==="lobby"&&G.ph==="free"){tutStep=tutPaused;tutPaused=-1;tutMoved=0;renderTut()}
 }
 function renderTut(){
   const box=$("coach");box.hidden=false;box.textContent="";
@@ -313,5 +318,5 @@ function uiInit(){
   document.querySelectorAll("#settings .tabs button").forEach(b=>b.addEventListener("click",()=>renderSettings(b.dataset.tab)));
   $("chatForm").addEventListener("submit",e=>{e.preventDefault();say($("chatIn").value);closeChat()});
   $("chatIn").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeChat()}});
-  setInterval(()=>{if(dirty){dirty=false;renderPanel()}renderResults()},200);
+  setInterval(()=>{if(dirty){dirty=false;renderPanel()}renderResults();tutWatch()},200);
 }
