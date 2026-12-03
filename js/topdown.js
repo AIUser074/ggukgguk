@@ -352,7 +352,7 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼
   color(p){return isZ(p)?"#7cc860":null},
   above(c){if(!isZ(c.peer))return;const x=c.gx+PW/2,y=c.y;ctx.fillStyle="#000";for(const s of [-1,1]){ctx.fillRect(x+s*8-5+c.f*14,y+PH-38,22*1,9)}
     ctx.fillStyle="#7cc860";for(const s of [-1,1])ctx.fillRect(x+s*8-3+c.f*14,y+PH-36,18,5)},
-  dark(){return{r:isZ(myPeer)?340:310,a:.95}},
+  dark(){return{r:isZ(myPeer)?340:310,a:.985}},
   tick(dt,now){const s=G.zb;if(!s)return;
     if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.t);if(q){popup(q.x+PW/2,q.y-20,"으적!","#7cc860");stars(q.x+PW/2,q.y+20)}
       if(s.ev.t===myPeer)toast("🧟 물렸다! 이제 너도 좀비야");if(typeof sfx==="function")sfx("tag")}
