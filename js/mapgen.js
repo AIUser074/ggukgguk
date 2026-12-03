@@ -31,7 +31,11 @@ function genMap(R,themeId){
   // spanning tree (Prim) + a few extra links so there are loops to run around
   const inT=[0],out=rooms.map((_,i)=>i).slice(1),d2=(a,b)=>{const [ax,ay]=ctr(a),[bx,by]=ctr(b);return(ax-bx)**2+(ay-by)**2};
   while(out.length){let best=null,bd=1e9;for(const i of inT)for(const j of out){const d=d2(rooms[i],rooms[j]);if(d<bd){bd=d;best=[i,j]}}link(rooms[best[0]],rooms[best[1]]);inT.push(best[1]);out.splice(out.indexOf(best[1]),1)}
-  for(let k=0;k<Math.ceil(rooms.length*.35);k++){const a=rooms[Math.floor(R()*rooms.length)];let b=null,bd=1e9;for(const r of rooms){if(r===a)continue;const d=d2(a,r)*(.6+R());if(d<bd){bd=d;b=r}}if(b)link(a,b)}
+  // every room also links to its two nearest neighbours, so most rooms have 2-4 ways in and out
+  const done=new Set();for(const a of rooms){const near=rooms.filter(r=>r!==a).sort((x,y)=>d2(a,x)-d2(a,y)).slice(0,2);
+    for(const b of near){const key=[rooms.indexOf(a),rooms.indexOf(b)].sort().join();if(done.has(key))continue;done.add(key);link(a,b)}}
+  // plus a few long shortcuts across the map
+  for(let k=0;k<2;k++){const a=rooms[Math.floor(R()*rooms.length)],b=rooms[Math.floor(R()*rooms.length)];if(a!==b)link(a,b)}
   // walls: row runs of wall tiles, split where the tile above/below changes between wall and floor (so faces are drawn only where you can see them)
   const walls=[],fl=(x,y)=>at(x,y)===1;
   for(let y=0;y<GH;y++){let x=0;while(x<GW){if(g[y*GW+x]){x++;continue}const below=fl(x,y+1),above=fl(x,y-1);let e=x;
