@@ -210,7 +210,7 @@ function myKick(vx,vy,strong){
   const d={vx,vy,x:Math.round(ball.x),y:Math.round(ball.y)};
   applyKick(d);
   if(!isHost)send("ball",d);
-  if(strong)popup(ball.x,ball.y-30,"뻥!","#ffcf3d");
+  if(strong)popup(ball.x,ball.y-30,"뻑!","#ffcf3d");
   return true;
 }
 function playerBallTouch(){
@@ -267,8 +267,9 @@ function updateDummy(dt,now){
   if(d.s==="held"){if(me.holding!=="__dummy"||me.s==="squash"||me.s==="tumble"||me.s==="held"){d.s="ok";d.heldBy=null;if(me.holding==="__dummy")me.holding=null;d.vy=-400}
     else{d.x=me.x;d.y=me.y-PH+6;d.vx=d.vy=0;return}}
   if(d.s==="squash"&&now>d.until)d.s="ok";
-  if(d.s==="ok"&&d.onGround&&Math.random()<dt*0.6){d.vx=(Math.random()<.5?-1:1)*SPEED*0.5;d.f=Math.sign(d.vx)}
-  if(d.s==="ok"&&d.onGround&&Math.random()<dt*0.25)d.vy=-JUMP*0.8;
+  if(d.s==="ok"&&d.onGround&&tutStep<0&&Math.random()<dt*0.6){d.vx=(Math.random()<.5?-1:1)*SPEED*0.5;d.f=Math.sign(d.vx)}
+  if(d.s==="ok"&&d.onGround&&tutStep<0&&Math.random()<dt*0.25)d.vy=-JUMP*0.8;
+  if(d.s==="ok"&&tutStep>=0)d.vx=0;
   physics(d,dt,d.s==="ok"?d.vx:null);
   if(d.s==="tumble"&&d.onGround&&now>d.until-4500)d.s="ok";
 }
@@ -299,7 +300,7 @@ function doGrab(){
     if(Math.abs(dx)<PW/2+BR+30&&Math.abs(dy)<PH/2+BR+30){if(myKick(me.f*1150,-480-Math.random()*200,true))return}
   }
   if(me.holding){ // throw
-    const t=me.holding;me.holding=null;me.grabCd=performance.now()+1000;
+    const t=me.holding;me.holding=null;me.grabCd=performance.now()+1000;tutEvent("throw");
     const vx=me.f*(900+Math.random()*250),vy=-(720+Math.random()*200);
     if(t==="__dummy"&&dummy){dummy.s="tumble";dummy.until=performance.now()+5000;dummy.heldBy=null;dummy.vx=vx;dummy.vy=vy;dummy.onGround=false;popup(dummy.x+PW/2,dummy.y-10,"슝~","#5ef0c0")}
     else{send("throw",{t,vx,vy});hitFx("throw",t)}
@@ -309,14 +310,14 @@ function doGrab(){
   if(holdingBall())return;
   if(performance.now()<(me.grabCd||0))return;
   const c=nearest(78);if(!c)return;
-  me.holding=c.peer;me.grabT=performance.now();me.grabCd=me.grabT+1000;
+  me.holding=c.peer;me.grabT=performance.now();me.grabCd=me.grabT+1000;tutEvent("grab");
   if(c.peer==="__dummy"){dummy.s="held";dummy.heldBy="me";popup(dummy.x+PW/2,dummy.y-10,"덥석","#c78bff")}
   else{send("grab",{t:c.peer});hitFx("grab",c.peer)}
   pushPresence(true);
 }
 function doShove(){
   if(me.s!=="ok"||me.holding||isOut(myPeer)||frozen()||performance.now()<(me.shoveCd||0))return;
-  me.shoveT=performance.now();me.shoveCd=me.shoveT+1200;
+  me.shoveT=performance.now();me.shoveCd=me.shoveT+1200;tutEvent("shove");
   const c=nearest(70);if(!c)return;
   const vx=me.f*(650+Math.random()*200)*(G.m==="sumo"?1.3:1);
   if(c.peer==="__dummy"){dummy.vx=vx;dummy.vy=-340;dummy.s="tumble";dummy.until=performance.now()+5000;dummy.onGround=false;popup(dummy.x+PW/2,dummy.y-10,"퍽","#ff5a7a")}
@@ -330,7 +331,7 @@ function checkStomp(prevBottom){
     const top=c.y+6;
     if(me.x+PW>c.x+6&&me.x<c.x+PW-6&&prevBottom<=top+10&&me.y+PH>=top){
       if((me.lastStomp[c.peer]||0)>now-450)continue;
-      me.lastStomp[c.peer]=now;me.y=top-PH;me.vy=-BOUNCE;me.jumping=false;
+      me.lastStomp[c.peer]=now;me.y=top-PH;me.vy=-BOUNCE;me.jumping=false;tutEvent("stomp");
       if(c.peer==="__dummy"){dummy.s="squash";dummy.until=now+1300;dummy.immune=now+2800;popup(dummy.x+PW/2,dummy.y-10,"꾹!","#ffcf3d");stars(dummy.x+PW/2,dummy.y)}
       else{
         send("stomp",{t:c.peer});hitFx("stomp",c.peer);
@@ -384,10 +385,10 @@ function update(dt,now){
     let want=null;
     if(me.s==="ok"){
       want=frozen()?0:(keys.right?1:0)-(keys.left?1:0);
-      if(want)me.f=want;want*=SPEED*speedMul(now);
+      if(want){me.f=want;tutEvent("move",SPEED*dt)}want*=SPEED*speedMul(now);
       if(jumpQueued)me.jumpBuf=now;
       if(!frozen()&&now-(me.jumpBuf??-1e9)<130){
-        if(me.onGround||(!me.jumping&&now-(me.lastGround??-1e9)<110)){me.vy=-JUMP;me.onGround=false;me.jumping=true;me.jumpBuf=-1e9;me.lastGround=-1e9}
+        if(me.onGround||(!me.jumping&&now-(me.lastGround??-1e9)<110)){me.vy=-JUMP;me.onGround=false;me.jumping=true;me.jumpBuf=-1e9;me.lastGround=-1e9;tutEvent("jump")}
         else if(jumpQueued&&me.feather>0){me.vy=-JUMP*.92;me.feather--;me.jumping=true;me.jumpBuf=-1e9;popup(me.x+PW/2,me.y+PH,"휙","#ffffff")}
       }
     }
