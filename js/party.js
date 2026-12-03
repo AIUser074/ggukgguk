@@ -149,3 +149,15 @@ drawHud=function(t){_drawHud2(t);
         ctx.textAlign="right";outlined(ctx,`${pt.sc[p]|0}${pt.add[p]?` (+${pt.add[p]})`:""}`,W-26,y,"#5ef0c0",16,FONT_B,3);y+=28})}}
   const p=specTarget();if(p){const q=posOf(p);ctx.textAlign="center";outlined(ctx,`👀 ${peerName(p)} 관전 중${specList().length>1?" · 밀치기로 바꾸기":""}`,W/2,G.m==="race2"?96:70,"#a99cc8",20,FONT_D,5);
     if(q){const x=q.x+PW/2-camX,y=q.y-camY-78+Math.sin(t*6)*4;ctx.fillStyle="#a99cc8";ctx.beginPath();ctx.moveTo(x-10,y);ctx.lineTo(x+10,y);ctx.lineTo(x,y+12);ctx.fill()}}};
+
+// ================= room menu: modes grouped (platformer / team / not platformer) =================
+const MODE_GROUPS=[["🎉 파티",["party"]],["🏃 플랫포머 · 개인전",["race","race2","bomb","crown","sumo","dodge","tag","tail","hex","rope","meteor"]],
+  ["⚽ 플랫포머 · 팀전",["soccer","hoops","gems"]],["🧠 말·그림·퀴즈 (플랫포머 아님)",["ox","catch","liar","liar2"]]];
+document.head.append(el("style",{text:".mgh{font-family:var(--f-disp);font-weight:400;font-size:15px;color:var(--dim);margin:10px 0 6px}.mgh:first-child{margin-top:0}"}));
+const _renderPanel=renderPanel;
+renderPanel=function(){_renderPanel();const grid=$("panelBody").querySelector(".modes");if(!grid||grid.dataset.g)return;
+  const btns=[...grid.children],byId={};MODE_ORDER.forEach((m,i)=>{if(btns[i])byId[m]=btns[i]});
+  const box=el("div"),seen=new Set();
+  MODE_GROUPS.forEach(([title,ids],gi)=>{let list=ids.filter(m=>byId[m]);if(gi===MODE_GROUPS.length-1)list=list.concat(MODE_ORDER.filter(m=>byId[m]&&!MODE_GROUPS.some(g=>g[1].includes(m))));
+    if(!list.length)return;const g=el("div",{class:"modes"});g.dataset.g=1;for(const m of list){g.append(byId[m]);seen.add(m)}box.append(el("h4",{class:"mgh",text:title}),g)});
+  grid.replaceWith(box)};
