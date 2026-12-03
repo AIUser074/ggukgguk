@@ -8,7 +8,8 @@ const TEAM=["#ff5a6e","#4fa3ff"],TEAMNAME=["빨강","파랑"];
 const EMOTES=["ㅋㅋㅋㅋ","약오르지?","살려줘!!","가만 안 둬"];
 const NAMES=["말랑이","두부","찹쌀떡","젤리","콩떡","만두","호떡","쫀득이"];
 const BR=22,GOAL_TOP=470,GOAL_W=92,WIN_SCORE=5;
-const RH=3000; // race world height
+const RH=3600; // race world height
+const SPRING=1520;
 const MAPS={
   lobby:[
     {x:0,y:680,w:1280,h:40,ground:true},
@@ -22,21 +23,45 @@ const MAPS={
     {x:0,y:GOAL_TOP-14,w:GOAL_W+10,h:14,bar:true},{x:W-GOAL_W-10,y:GOAL_TOP-14,w:GOAL_W+10,h:14,bar:true},
     {x:550,y:560,w:180,h:18}
   ],
-  race:(()=>{
-    const a=[{x:0,y:RH-40,w:1280,h:40,ground:true}];
-    let y=RH-40;
-    for(let i=0;i<20;i++){
-      y-=128;
-      const w=i<6?240:i<13?190:150;
-      const cx=640+Math.sin(i*1.25)*300;
-      a.push({x:Math.round(cx-w/2),y,w,h:18});
-      if(i%4===2)a.push({x:Math.round(1280-cx-80),y:y-40,w:160,h:18}); // side route
-    }
-    a.push({x:390,y:y-140,w:500,h:22,finish:true});
-    return a;
-  })()
+  race:[{x:0,y:RH-40,w:1280,h:40,ground:true}]
 };
-const FINISH_Y=MAPS.race[MAPS.race.length-1].y;
+let FINISH_Y=200,ITEMS=[],courseSeed=-1;
+// seeded course so every player gets the same random map each round
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genRace(seed){
+  const Rn=rng(seed||1),P=[{x:0,y:RH-40,w:W,h:40,ground:true}],I=[];
+  let y=RH-40,cx=640,cp1=false,cp2=false,big=false;
+  while(y>420){
+    const prog=1-(y-400)/(RH-440);
+    y-=big?250+Rn()*40:112+Rn()*28;
+    cx=clamp(cx+(Rn()<.5?-1:1)*(big?Rn()*150:100+Rn()*150),130,W-130);
+    const wasBig=big;big=false;
+    let w=Math.round((prog<.3?230:prog<.65?170:135)+(Rn()-.5)*40);
+    const p={x:Math.round(cx-w/2),y:Math.round(y),w,h:18};
+    const r=Rn();
+    if(!cp1&&prog>.33||!cp2&&prog>.66){if(prog>.66)cp2=true;else cp1=true;p.cp=1;p.w=260;p.x=Math.round(clamp(cx-130,0,W-260))}
+    else if(!wasBig&&prog>.15&&r<.2){p.mv=1;p.ax=90+Rn()*110;p.sp=.9+Rn()*.9;p.ph=Rn()*6.28;p.bx=clamp(p.x,p.ax,W-w-p.ax-40)}
+    else if(!wasBig&&prog>.3&&r<.36){p.crumble=1}
+    else if(!wasBig&&prog>.2&&r<.46){p.spring=1;p.w=90;p.x=Math.round(cx-45);big=true}
+    P.push(p);
+    if(!p.spring&&Rn()<.22)I.push({x:cx,y:y-48,k:Rn()<.55?"f":"b",back:0});
+    if(!big&&Rn()<.15){const sx=clamp(W-cx,90,W-90);if(Math.abs(sx-cx)>300)P.push({x:Math.round(sx-70),y:Math.round(y-30),w:140,h:18,side:1})}
+  }
+  const fin={x:Math.round(clamp(cx-250,0,W-500)),y:Math.round(y-130),w:500,h:22,finish:true};P.push(fin);
+  return {P,I,fy:fin.y};
+}
+function ensureCourse(){
+  if(courseSeed===G.sd)return;courseSeed=G.sd;
+  const c=genRace(G.sd);MAPS.race=c.P;ITEMS=c.I;FINISH_Y=c.fy;
+}
+function updateCourse(now){
+  if(G.m!=="race")return;
+  const t=now/1000;
+  for(const p of MAPS.race){
+    if(p.mv){const nx=p.bx+Math.sin(t*p.sp+p.ph)*p.ax;p.dx=p.cx===undefined?0:nx-p.cx;p.cx=nx}
+    if(p.crumble&&p.cr){const e=now-p.cr;p.broken=e>650&&e<3600;if(e>=3600){p.cr=0;p.broken=false}}
+  }
+}
 
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d");
 const nick=document.getElementById("nick"),sw=document.getElementById("swatches");
@@ -92,7 +117,7 @@ const fx=[];
 let dummy=null;
 
 // game state (owned by host, mirrored to everyone via host presence)
-let G={m:"lobby",r:0,sc:[0,0],tm:{},st:0,fin:[],gl:-1,glT:0,win:-1,end:0,ball:null};
+let G={m:"lobby",sd:0,r:0,sc:[0,0],tm:{},st:0,fin:[],gl:-1,glT:0,win:-1,end:0,ball:null};
 let isHost=true,hostPeer="me",lastHostG=null,seenRound=-1;
 const ball={x:W/2,y:200,vx:0,vy:0}; // locally simulated; host's is authoritative
 
@@ -151,14 +176,14 @@ function pushPresence(force){
   room.presence(pr).catch(()=>{});
 }
 function packG(){
-  const g={m:G.m,r:G.r,sc:G.sc,tm:G.tm,st:G.st,fin:G.fin,gl:G.gl,glT:G.glT,win:G.win,end:G.end};
+  const g={m:G.m,sd:G.sd,r:G.r,sc:G.sc,tm:G.tm,st:G.st,fin:G.fin,gl:G.gl,glT:G.glT,win:G.win,end:G.end};
   if(G.m==="soccer")g.ball=[Math.round(ball.x),Math.round(ball.y),Math.round(ball.vx),Math.round(ball.vy)];
   return g;
 }
 // non-host: take the host's state
 function adoptG(hg){
   const m=["lobby","soccer","race"].includes(hg.m)?hg.m:"lobby";
-  G={m,r:+hg.r||0,sc:Array.isArray(hg.sc)?hg.sc.map(v=>+v||0).slice(0,2):[0,0],tm:(hg.tm&&typeof hg.tm==="object")?hg.tm:{},
+  G={m,sd:+hg.sd||0,r:+hg.r||0,sc:Array.isArray(hg.sc)?hg.sc.map(v=>+v||0).slice(0,2):[0,0],tm:(hg.tm&&typeof hg.tm==="object")?hg.tm:{},
      st:+hg.st||0,fin:Array.isArray(hg.fin)?hg.fin.slice(0,20):[],gl:+hg.gl,glT:+hg.glT||0,win:+hg.win,end:+hg.end||0,ball:Array.isArray(hg.ball)?hg.ball.map(v=>+v||0):null};
   if(G.ball){ // pull my local ball toward the host's
     const [bx,by,bvx,bvy]=G.ball;
@@ -187,7 +212,7 @@ function requestMode(m){
 }
 function hostSetMode(m){
   if(!["lobby","soccer","race"].includes(m))return;
-  G={m,r:G.r+1,sc:[0,0],tm:{},st:0,fin:[],gl:-1,glT:0,win:-1,end:0,ball:null};
+  G={m,sd:m==="race"?1+Math.floor(Math.random()*1e9):0,r:G.r+1,sc:[0,0],tm:{},st:0,fin:[],gl:-1,glT:0,win:-1,end:0,ball:null};
   if(m==="soccer"){assignTeams(true);resetBall()}
   if(m==="race")G.st=Date.now()+4000;
   pushPresence(true);
@@ -207,7 +232,8 @@ function hostFinish(peer,ms){
   pushPresence(true);
 }
 function onRound(){ // a new round began: put me where this mode starts
-  me.holding=null;me.heldBy=null;me.s="ok";me.vx=me.vy=0;me.finished=false;
+  me.holding=null;me.heldBy=null;me.s="ok";me.vx=me.vy=0;me.finished=false;me.feather=0;me.boostUntil=0;me.cp=null;me.plat=null;me.jumping=false;
+  ensureCourse();for(const p of MAPS.race){p.cr=0;p.broken=false}for(const it of ITEMS)it.back=0;
   if(G.m==="soccer"){const t=G.tm[myPeer]??0;me.x=t===0?200+Math.random()*250:W-450+Math.random()*250;me.y=600;resetBall()}
   else if(G.m==="race"){me.x=80+Math.random()*1100;me.y=RH-40-PH}
   else{me.x=200+Math.random()*880;me.y=100}
@@ -297,7 +323,7 @@ function receive(kind,from,d){
   else if(kind==="throw"){if(me.heldBy!==from)return;me.heldBy=null;me.s="tumble";me.until=now+5000;
     me.vx=clamp(+d.vx||0,-1400,1400);me.vy=clamp(+d.vy||0,-1400,200);me.onGround=false}
   else if(kind==="shove"){if(me.s==="held")return;me.holding=null;me.vx=clamp(+d.vx||0,-900,900);me.vy=-340;me.s="tumble";me.until=now+5000;me.onGround=false}
-  pushPresence(true);
+  me.jumping=false;pushPresence(true);
 }
 
 // ---------- dummy (solo practice in the lobby) ----------
@@ -319,6 +345,7 @@ function updateDummy(dt,now){
 // ---------- physics ----------
 function worldH(){return G.m==="race"?RH:H}
 function physics(b,dt,wantVx){
+  if(b.onGround&&b.plat&&b.plat.dx)b.x+=b.plat.dx;
   if(wantVx!==null&&wantVx!==undefined)b.vx=wantVx;
   else if(b.onGround)b.vx*=Math.pow(0.0008,dt);
   b.vy+=GRAV*dt;if(b.vy>1500)b.vy=1500;
@@ -330,8 +357,14 @@ function physics(b,dt,wantVx){
   b.onGround=false;
   if(b.vy>=0){
     for(const p of MAPS[G.m]){
-      if(b.x+PW>p.x+4&&b.x<p.x+p.w-4&&prevBottom<=p.y+2&&b.y+PH>=p.y){
-        b.y=p.y-PH;b.vy=0;b.onGround=true;b.onFinish=!!p.finish;break;
+      if(p.broken)continue;
+      const px=p.cx??p.x;
+      if(b.x+PW>px+4&&b.x<px+p.w-4&&prevBottom<=p.y+2&&b.y+PH>=p.y){
+        b.y=p.y-PH;b.vy=0;b.onGround=true;b.onFinish=!!p.finish;b.plat=p;
+        if(p.spring){b.vy=-SPRING;b.onGround=false;b.jumping=false;if(b===me){popup(b.x+PW/2,b.y,"뿅!","#ff9a4d");p.boing=performance.now()}}
+        if(b===me&&p.crumble&&!p.cr)p.cr=performance.now();
+        if(b===me&&p.cp&&me.cp!==p){me.cp=p;popup(b.x+PW/2,b.y-10,"체크포인트!","#5ef0c0")}
+        break;
       }
     }
   }
@@ -402,7 +435,7 @@ function checkStomp(prevBottom){
     const top=c.y+6;
     if(me.x+PW>c.x+6&&me.x<c.x+PW-6&&prevBottom<=top+10&&me.y+PH>=top){
       if((me.lastStomp[c.peer]||0)>now-450)continue;
-      me.lastStomp[c.peer]=now;me.y=top-PH;me.vy=-BOUNCE;
+      me.lastStomp[c.peer]=now;me.y=top-PH;me.vy=-BOUNCE;me.jumping=false;
       if(c.peer==="__dummy"){dummy.s="squash";dummy.until=now+1300;dummy.immune=now+2800;popup(dummy.x+PW/2,dummy.y-10,"꾹!","#ffcf3d");stars(dummy.x+PW/2,dummy.y)}
       else send("stomp",{t:c.peer});
       break;
@@ -415,7 +448,9 @@ let lastDt=1/60;
 function frozen(){return G.m==="race"&&Date.now()<G.st}
 function update(dt,now){
   lastDt=dt;
+  ensureCourse();
   if(G.r!==seenRound){seenRound=G.r;onRound()}
+  updateCourse(now);
   if(me.s==="held"){
     const g=others.get(me.heldBy);
     if(g&&g.p.g===myPeer)me.heldOk=true;
@@ -428,11 +463,17 @@ function update(dt,now){
     let want=null;
     if(me.s==="ok"){
       want=frozen()?0:(keys.right?1:0)-(keys.left?1:0);
-      if(want)me.f=want;want*=SPEED;
-      if(jumpQueued&&me.onGround&&!frozen()){me.vy=-JUMP;me.onGround=false}
+      if(want)me.f=want;want*=SPEED*(now<(me.boostUntil||0)?1.45:1);
+      if(jumpQueued)me.jumpBuf=now;
+      if(!frozen()&&now-(me.jumpBuf??-1e9)<130){
+        if(me.onGround||(!me.jumping&&now-(me.lastGround??-1e9)<110)){me.vy=-JUMP;me.onGround=false;me.jumping=true;me.jumpBuf=-1e9;me.lastGround=-1e9}
+        else if(jumpQueued&&me.feather>0){me.vy=-JUMP*.92;me.feather--;me.jumping=true;me.jumpBuf=-1e9;popup(me.x+PW/2,me.y+PH,"휙","#ffffff")}
+      }
     }
     const prevBottom=me.y+PH;
     physics(me,dt,want);
+    if(me.onGround){me.lastGround=now;me.jumping=false}
+    if(G.m==="race")raceExtras(now);
     if(me.s==="tumble"&&me.onGround&&Math.abs(me.vx)<120)me.s="ok";
     if(me.s==="tumble"&&now>me.until)me.s="ok";
     checkStomp(prevBottom);
@@ -451,7 +492,7 @@ function update(dt,now){
   if(G.m==="race"&&!me.finished&&me.onGround&&me.onFinish&&Date.now()>G.st){
     me.finished=true;const ms=Date.now()-G.st;
     if(isHost)hostFinish(myPeer,ms);else send("finish",{ms});
-    popup(me.x+PW/2,me.y-20,"도착!","#5ef0c0");
+    popup(me.x+PW/2,me.y-20,"도착!","#5ef0c0");confetti(me.x+PW/2,me.y);
   }
   if(G.m==="soccer"){
     if(!isHost)stepBall(dt);
@@ -463,6 +504,22 @@ function update(dt,now){
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt;if(f.t>f.life)fx.splice(i,1)}
   pushPresence(false);
 }
+function raceExtras(now){
+  for(const it of ITEMS){
+    if(now<it.back)continue;
+    if(Math.abs(me.x+PW/2-it.x)<34&&Math.abs(me.y+PH/2-it.y)<44){
+      it.back=now+10000;
+      if(it.k==="f"){me.feather=Math.min(2,(me.feather||0)+1);popup(it.x,it.y-20,"더블점프!","#ffffff")}
+      else{me.boostUntil=now+4000;popup(it.x,it.y-20,"부스트!","#ff9a4d")}
+    }
+  }
+  if(now<(me.boostUntil||0)&&Math.random()<.5)fx.push({kind:"spark",x:me.x+PW/2-me.f*20,y:me.y+PH-8,vx:-me.f*80,vy:-20,g:0,t:0,life:.35,color:"#ff9a4d"});
+  if(me.cp&&me.y>me.cp.y+650){
+    me.x=clamp((me.cp.cx??me.cp.x)+me.cp.w/2-PW/2,0,W-PW);me.y=me.cp.y-PH;me.vx=me.vy=0;
+    popup(me.x+PW/2,me.y-10,"체크포인트로 복귀","#5ef0c0");
+  }
+}
+function confetti(x,y){const cs=["#ffcf3d","#ff5a7a","#5ef0c0","#6ea8ff","#c78bff"];for(let i=0;i<40;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=300+Math.random()*500;fx.push({kind:"spark",x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:900,t:0,life:1.4,color:cs[i%5]})}}
 function release(vy){me.s="ok";me.heldBy=null;me.heldOk=false;me.vy=vy;me.vx=(Math.random()<.5?-1:1)*200;me.mash=0;me.onGround=false;pushPresence(true)}
 
 // ---------- fx ----------
@@ -481,8 +538,9 @@ function drawBg(t){
   ctx.globalAlpha=1;
 }
 function drawPlatforms(t){
+  const now=performance.now();
   for(const p of MAPS[G.m]){
-    if(p.y-camY>H+40||p.y+p.h-camY<-40)continue;
+    if(p.y-camY>H+40||p.y+p.h-camY<-160)continue;
     if(p.ground){ctx.fillStyle=G.m==="soccer"?"#1f4a2e":"#1c1538";ctx.fillRect(p.x,p.y,p.w,p.h+400);ctx.fillStyle=G.m==="soccer"?"#7be07a":"#5ef0c0";ctx.fillRect(p.x,p.y,p.w,6);continue}
     if(p.finish){
       ctx.fillStyle="#000";roundRect(p.x,p.y+4,p.w,p.h,8);ctx.fill();
@@ -493,9 +551,34 @@ function drawPlatforms(t){
       continue;
     }
     if(p.bar){ctx.fillStyle="#fff";ctx.fillRect(p.x,p.y,p.w,p.h);continue}
-    ctx.fillStyle="#000";roundRect(p.x,p.y+4,p.w,p.h,8);ctx.fill();
-    ctx.fillStyle=G.m==="race"?"#5ef0c0":"#ffcf3d";roundRect(p.x,p.y,p.w,p.h,8);ctx.fill();
-    ctx.fillStyle="rgba(0,0,0,.18)";for(let i=p.x+14;i<p.x+p.w-10;i+=28)ctx.fillRect(i,p.y+5,12,8);
+    let x=p.cx??p.x,y=p.y;
+    if(p.broken){ctx.strokeStyle="rgba(201,181,138,.35)";ctx.setLineDash([6,6]);ctx.lineWidth=2;roundRect(x,y,p.w,p.h,8);ctx.stroke();ctx.setLineDash([]);continue}
+    if(p.cr)x+=Math.sin(now/18)*3;
+    let top=G.m==="race"?"#5ef0c0":"#ffcf3d";
+    if(p.mv)top="#6ea8ff";else if(p.crumble)top="#c9b58a";else if(p.cp)top="#ffcf3d";else if(p.spring)top="#ff9a4d";
+    if(p.spring){ // coil + pad
+      const sq=now-(p.boing||0)<150?6:0;
+      ctx.strokeStyle="#000";ctx.lineWidth=4;ctx.beginPath();
+      for(let i=0;i<=6;i++){const yy=y+p.h-2-i*((14-sq)/6);ctx.lineTo(x+p.w/2+(i%2?-14:14),yy)}ctx.stroke();
+      y-=14-sq;
+    }
+    ctx.fillStyle="#000";roundRect(x,y+4,p.w,p.h,8);ctx.fill();
+    ctx.fillStyle=top;roundRect(x,y,p.w,p.h,8);ctx.fill();
+    ctx.fillStyle="rgba(0,0,0,.18)";
+    if(p.crumble){ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=2;ctx.beginPath();for(let i=x+18;i<x+p.w-12;i+=30){ctx.moveTo(i,y+2);ctx.lineTo(i+6,y+9);ctx.lineTo(i-2,y+p.h-2)}ctx.stroke()}
+    else if(p.mv){ctx.font="14px Jua, sans-serif";ctx.textAlign="center";ctx.fillText("◀ ▶",x+p.w/2,y+14)}
+    else for(let i=x+14;i<x+p.w-10;i+=28)ctx.fillRect(i,y+5,12,8);
+    if(p.cp){
+      const on=me.cp===p;ctx.fillStyle="#fff";ctx.fillRect(x+20,y-56,4,56);
+      ctx.fillStyle=on?"#5ef0c0":"#a99cc8";ctx.beginPath();ctx.moveTo(x+24,y-56);ctx.lineTo(x+58,y-46);ctx.lineTo(x+24,y-36);ctx.fill();
+    }
+  }
+  if(G.m==="race")for(const it of ITEMS){
+    if(now<it.back||it.y-camY>H+40||it.y-camY<-40)continue;
+    const yy=it.y+Math.sin(t*3+it.x)*5;
+    ctx.fillStyle="#000";ctx.beginPath();ctx.arc(it.x,yy,17,0,7);ctx.fill();
+    ctx.fillStyle=it.k==="f"?"#ffffff":"#ff9a4d";ctx.beginPath();ctx.arc(it.x,yy,14,0,7);ctx.fill();
+    ctx.fillStyle="#1b1530";ctx.font="16px 'Black Han Sans', Jua, sans-serif";ctx.textAlign="center";ctx.fillText(it.k==="f"?"↑↑":"≫",it.x,yy+6);
   }
   if(G.m==="soccer"){ // goal nets and posts
     for(const [gx,team] of [[0,0],[W-GOAL_W,1]]){
@@ -557,7 +640,7 @@ function drawChar(c,t){
 function bigText(text,y,color,size){ctx.font=`${size||64}px 'Black Han Sans', Jua, sans-serif`;ctx.textAlign="center";ctx.lineWidth=8;ctx.strokeStyle="#000";ctx.strokeText(text,W/2,y);ctx.fillStyle=color;ctx.fillText(text,W/2,y)}
 function fmtMs(ms){return (ms/1000).toFixed(2)+"초"}
 function drawHud(t){
-  const wall=Date.now();
+  const wall=Date.now(),now=()=>performance.now();
   if(G.m==="soccer"){
     ctx.fillStyle="rgba(18,13,34,.85)";roundRect(W/2-150,10,300,52,14);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#000";ctx.stroke();
     ctx.font="34px 'Black Han Sans', Jua, sans-serif";ctx.textAlign="center";
@@ -572,6 +655,15 @@ function drawHud(t){
     const el=me.finished?(G.fin.find(f=>f[2]===myPeer)||[0,0])[1]:Math.max(0,wall-G.st);
     ctx.font="22px 'Black Han Sans', Jua, sans-serif";ctx.textAlign="left";ctx.lineWidth=4;ctx.strokeStyle="#000";
     const tt="기록 "+fmtMs(el);ctx.strokeText(tt,16,36);ctx.fillStyle="#f4eefc";ctx.fillText(tt,16,36);
+    // live rank by height
+    const finIdx=G.fin.findIndex(f=>f[2]===myPeer);
+    let rank;if(finIdx>=0)rank=finIdx+1;else{rank=G.fin.length+1;for(const [peer,o] of others)if(!G.fin.some(f=>f[2]===peer)&&o.dy<me.y)rank++}
+    const total=others.size+1,hm=Math.max(0,Math.round((RH-40-PH-me.y)/40)),hmax=Math.round((RH-40-FINISH_Y)/40);
+    ctx.font="20px 'Black Han Sans', Jua, sans-serif";ctx.textAlign="center";
+    const rt=`${rank}등 / ${total}명 · ${hm}m / ${hmax}m`;ctx.strokeText(rt,W/2,36);ctx.fillStyle=rank===1?"#ffcf3d":"#f4eefc";ctx.fillText(rt,W/2,36);
+    const inv=[];if(me.feather)inv.push(`더블점프 ×${me.feather}`);if(now()<(me.boostUntil||0))inv.push(`부스트 ${((me.boostUntil-now())/1000).toFixed(1)}초`);
+    if(inv.length){ctx.font="17px Jua, sans-serif";const s2=inv.join("  ·  ");ctx.strokeText(s2,W/2,62);ctx.fillStyle="#ff9a4d";ctx.fillText(s2,W/2,62)}
+    ctx.textAlign="left";ctx.font="22px 'Black Han Sans', Jua, sans-serif";
     // height meter
     const mx=W-28,top=110,bot=H-30;
     ctx.fillStyle="rgba(18,13,34,.8)";roundRect(mx-10,top-10,20,bot-top+20,10);ctx.fill();
@@ -580,7 +672,7 @@ function drawHud(t){
     for(const [peer,o] of others){ctx.fillStyle=safeColor(o.p.c);ctx.beginPath();ctx.arc(mx,toY(o.dy),6,0,7);ctx.fill()}
     ctx.fillStyle=me.color;ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,toY(me.y),8,0,7);ctx.fill();ctx.stroke();
     if(G.fin.length){
-      const x=16;let y=70;ctx.font="17px Jua, sans-serif";
+      const x=16;let y=70;ctx.font="17px Jua, sans-serif";ctx.textAlign="left";
       G.fin.slice(0,8).forEach((f,i)=>{const s=`${i+1}등 ${clean(f[0])} ${fmtMs(+f[1]||0)}`;ctx.strokeText(s,x,y);ctx.fillStyle=i===0?"#ffcf3d":"#f4eefc";ctx.fillText(s,x,y);y+=24});
     }
     if(G.end){const left=Math.max(0,Math.ceil((G.end-wall)/1000));bigText(G.fin.length?`1등 ${clean(G.fin[0][0])}!`:"시간 종료",260,"#ffcf3d",72);ctx.font="18px Jua, sans-serif";ctx.textAlign="center";ctx.fillStyle="#f4eefc";ctx.fillText(`${left}초 뒤 대기실로`,W/2,300)}
