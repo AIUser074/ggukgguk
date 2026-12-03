@@ -66,7 +66,7 @@ function tdBodies(h,now){ // players don't overlap; bumper cars bounce off each 
         me.vx+=dx*c*.5;me.vy+=dy*c*.5;send("bump",{t:p,ix:Math.round(-dx*J),iy:Math.round(-dy*J),c:Math.round(c)});
         if(c>380){popup(f.x-dx*R,f.y-dy*R-30,"쾅!","#ffcf3d");if(typeof sfx==="function")sfx("stomp",.6);shakeUntil=Math.max(shakeUntil,now+120)}}}}
 }
-function tdBumped(d){if(!tdOn()||isOut(myPeer))return;const now=performance.now();
+function tdBumped(d){if(!tdOn()||isOut(myPeer))return;const now=performance.now();if((+d.c||0)>250)hitMark(myPeer,!BOT);
   me.vx=clamp(me.vx+(+d.ix||0),-1300,1300);me.vy=clamp(me.vy+(+d.iy||0),-1300,1300);me.s="tumble";me.until=now+280;me.dashEnd=0;
   if((+d.c||0)>380){popup(me.x+PW/2,me.y-20,"쾅!","#ffcf3d");if(typeof sfx==="function")sfx("stomp",.6);shakeUntil=Math.max(shakeUntil,now+160)}pushPresence(true)}
 let tdBound=false;
@@ -149,7 +149,7 @@ function drawWall(w){const z=w.z??30;const sh=w.sk!==undefined?spotShake(w.sk):0
   ctx.fillStyle=w.top||"#8a78a8";ctx.fillRect(w.x,w.y-z,w.w,w.h);
   if(w.deco)w.deco(w,z);if(sh)ctx.restore()}
 function drawRock(k){
-  if(k.pot||k.bin)return drawSpotRock(k);
+  if(k.pot||k.bin||k.barrel||k.pod)return drawSpotRock(k);
   if(k.tree){ctx.fillStyle="#000";ctx.fillRect(k.x-7,k.y-26,14,30);ctx.fillStyle="#6a4422";ctx.fillRect(k.x-5,k.y-24,10,26);
     for(const [dx,dy,r,c] of [[0,-58,k.r+12,"#2d7a3a"],[-12,-48,k.r,"#38904a"],[12,-46,k.r-2,"#38904a"],[-4,-66,k.r-6,"#4aa85a"]]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(k.x+dx,k.y+dy,r+3,0,7);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(k.x+dx,k.y+dy,r,0,7);ctx.fill()}return}
   ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(k.x,k.y-8,k.r+3,k.r*.8+3,0,0,7);ctx.fill();
@@ -174,6 +174,8 @@ function tdDark(M,vx,vy,R,alpha){
   dkx.globalCompositeOperation="destination-out";const sx=vx-camX,sy=vy-camY,g=dkx.createRadialGradient(sx,sy,R*.25,sx,sy,R);
   g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(.7,"rgba(0,0,0,.92)");g.addColorStop(1,"rgba(0,0,0,0)");dkx.fillStyle=g;
   dkx.beginPath();dkx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)dkx.lineTo(pts[i],pts[i+1]);dkx.closePath();dkx.fill();
+  for(const L of M.lights||[]){const lx=L.x-camX,ly=L.y+30-camY;if(lx<-300||lx>W+300||ly<-300||ly>H+300)continue;
+    const lg=dkx.createRadialGradient(lx,ly,10,lx,ly,L.r);lg.addColorStop(0,"rgba(0,0,0,.85)");lg.addColorStop(1,"rgba(0,0,0,0)");dkx.fillStyle=lg;dkx.fillRect(lx-L.r,ly-L.r,L.r*2,L.r*2)}
   dkx.globalCompositeOperation="source-over";ctx.drawImage(dk,0,0,W,H)}
 function tdRender(t,now){
   ctx.setTransform(RS,0,0,RS,0,0);
@@ -197,6 +199,7 @@ function tdRender(t,now){
   if(entered)add({f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.hypot(me.vx,me.vy)>30,og:1,sp:now-(me.shoveT||-1e9),
     shove:now-(me.shoveT||0)<160,ghost:iAmOut,host:isHost&&others.size>0},myPeer,me.x,me.y,me.z||0);
   list.sort((a,b)=>a.k-b.k);
+  spreadLabels(list.filter(it=>it.c).map(it=>it.c));
   for(const it of list){
     if(it.w)drawWall(it.w);else if(it.r)drawRock(it.r);else if(it.b)drawBush(it.b,t);
     else{const c=it.c;
@@ -329,7 +332,7 @@ function hideOver(s,alive,hiders){const ps=allPeers(),sks=s.sk.filter(p=>ps.incl
   hostEnd(L,won?"🔦 술래 승리! 다 찾았다":`🙈 숨은 사람 승리! (${alive.length}명)`)}
 function hidePinging(s){const e=Date.now()-s.he;return e>0&&e%HIDE_PING<1600&&e>=HIDE_PING}
 addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고 찾기 (탑다운)",min:2,elim:true,
-  opts:[{k:"ht",label:"찾는 시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🔦 WASD 이동 · 옷장·화분 앞에서 ",{k:"grab"}," 숨기 / 열어보기"]},{key:"hd",td:true,
+  opts:[{k:"ht",label:"찾는 시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🔦 WASD 이동 · 숨을 곳 앞에서 ",{k:"grab"}," 숨기 / 열어보기"]},{key:"hd",td:true,
   spot:{st:()=>G.hd,canHide:p=>{const s=G.hd;return!!s&&!s.sk.includes(p)&&!G.out.includes(p)},canSearch:p=>{const s=G.hd;return!!s&&s.sk.includes(p)&&Date.now()>=s.he},
     found(t,by,now){const s=G.hd;if(G.out.includes(t))return;G.out.push(t);G.ot[t]=now-G.st;G.ex={p:t,at:now,k:"fall"};s.n[by]=(s.n[by]|0)+1;s.ev={by,t,at:now}},maxIn:0},
   make:makeHouse,arena(){return tdMap()},
@@ -358,7 +361,7 @@ addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고
   overlay(){const s=G.hd;if(!s)return;const now=Date.now(),sk=s.sk.includes(myPeer),ps=allPeers(),left=ps.filter(p=>!s.sk.includes(p)&&!G.out.includes(p)).length;
     if(now<s.he){if(sk){ctx.fillStyle="#05030c";ctx.fillRect(0,0,W,H);ctx.textAlign="center";outlined(ctx,"🙈 눈 감고 기다리는 중...",W/2,H/2-40,"#f4eefc",44,FONT_D,8);
         outlined(ctx,String(secs(s.he-now)),W/2,H/2+60,"#ffcf3d",90,FONT_D,10)}
-      else{ctx.textAlign="center";outlined(ctx,`🙈 숨어! ${secs(s.he-now)}`,W/2,52,"#5ef0c0",34,FONT_D,7);hidingView();hint(["옷장이나 화분 앞에서 ",{k:"grab"}," 눌러서 숨기"])}
+      else{ctx.textAlign="center";outlined(ctx,`🙈 숨어! ${secs(s.he-now)}`,W/2,52,"#5ef0c0",34,FONT_D,7);hidingView();hint(["숨을 곳(옷장·상자·통...) 앞에서 ",{k:"grab"}," 눌러서 숨기"])}
       return}
     timerText(s.end);ctx.textAlign="left";outlined(ctx,`🙈 남은 사람 ${left}명`,16,36,"#f4eefc",22);
     hidingView();
@@ -418,7 +421,7 @@ function zbOver(s,humans){const ps=allPeers(),zs=ps.filter(p=>p in s.z).sort((a,
   const L=humans.map(p=>({n:peerName(p),v:"🏃 끝까지 생존!"})).concat(zs.map(p=>({n:peerName(p),v:s.z0.includes(p)?"🧟 최초 좀비":`🧟 ${secs(s.z[p])}초 버팀`})));
   hostEnd(L,humans.length?`🏃 생존자 승리! (${humans.length}명)`:`🧟 좀비 승리! 마지막 생존: ${peerName(zs[0])}`)}
 addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼! 끝까지 살아남기 (탑다운)",min:2,
-  opts:[{k:"zt",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🧟 WASD 이동 · ",{k:"grab"}," 대시 · 쓰레기통에 숨기(8초) · ",{k:"shove"}," 밀치기"]},{key:"zb",td:true,
+  opts:[{k:"zt",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🧟 WASD 이동 · ",{k:"grab"}," 대시 · 숨을 곳에 숨기(8초) · ",{k:"shove"}," 밀치기"]},{key:"zb",td:true,
   spot:{st:()=>G.zb,canHide:p=>!!G.zb&&!isZ(p),canSearch:p=>!!G.zb&&isZ(p)&&Date.now()>=G.st+Z_LEAD,
     found(t,by,now){const s=G.zb;if(t in s.z)return;s.z[t]=now-G.st;s.bt[t]=now+1500;s.ev={by,t,at:now}},maxIn:8000},
   cfg:{dcd:()=>isZ(myPeer)?2600:1500},
@@ -444,8 +447,8 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼
   overlay(){const s=G.zb;if(!s)return;const ps=allPeers(),hu=ps.filter(p=>!isZ(p)).length,now=Date.now();timerText(s.end);
     ctx.textAlign="left";outlined(ctx,`🏃 사람 ${hu}명 · 🧟 좀비 ${ps.length-hu}명`,16,36,"#f4eefc",22);hidingView();
     if(isZ(myPeer)){if(s.z0.includes(myPeer)&&now<G.st+Z_LEAD){ctx.textAlign="center";outlined(ctx,`🧟 ${secs(G.st+Z_LEAD-now)}초 뒤 출발`,W/2,110,"#7cc860",40,FONT_D,8)}
-      hint(["🧟 몸으로 물어! 쓰레기통은 ",{k:"grab"}," 열어보기"],"#7cc860")}
-    else hint(["🏃 좀비 피해! ",{k:"grab"}," 대시 · 쓰레기통에 숨기"])}
+      hint(["🧟 몸으로 물어! 숨을 곳은 ",{k:"grab"}," 열어보기"],"#7cc860")}
+    else hint(["🏃 좀비 피해! ",{k:"grab"}," 대시 · 숨을 곳에 숨기(8초)"])}
 });
 
 // ================= 🎨 땅따먹기 =================

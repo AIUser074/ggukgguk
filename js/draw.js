@@ -181,6 +181,12 @@ function drawEyes(g,eye,f,state,t){
   if(eye===3){g.strokeStyle="#000";g.lineWidth=3;for(const o of[-9,9]){g.beginPath();g.moveTo(ex+o-6,-14+(o*f<0?-2:2));g.lineTo(ex+o+6,-14+(o*f<0?2:-2));g.stroke()}}
 }
 const INK="#1b1530";
+// hit reactions: a white flash + squish on whoever got hit, and a short hit-stop when I'm involved
+const HITT=new Map();let hitStopUntil=0;
+function hitMark(peer,mine){const now=performance.now();if(peer)HITT.set(peer,now);if(mine)hitStopUntil=Math.max(hitStopUntil,now+70)}
+// name tags of players standing close together step apart vertically so they stay readable
+function spreadLabels(list){const L=list.filter(c=>!c.noLabel&&!c.hide).sort((a,b)=>a.x-b.x);for(const c of L)c.lo=0;
+  for(let i=0;i<L.length;i++)for(let j=0;j<i;j++){const a=L[j],b=L[i];if(Math.abs(a.x-b.x)<84&&Math.abs((a.y-a.lo)-(b.y-b.lo))<20)b.lo=a.lo+20}}
 // remote shove pose: presence carries sh=1 for a moment; time it from when I first saw it
 function shoveAge(o,p){const now=performance.now();if(p.sh){if(!o.shT)o.shT=now;return now-o.shT}o.shT=0;return -1}
 function blobPath(g,w,h){const rt=Math.min(22,w/2),rb=13,x=-w/2,y=-h/2;g.beginPath();g.moveTo(x+rt,y);g.arcTo(x+w,y,x+w,y+h,rt);g.arcTo(x+w,y+h,x,y+h,rb);g.arcTo(x,y+h,x,y,rb);g.arcTo(x,y,x+w,y,rt);g.closePath()}
@@ -202,6 +208,7 @@ function drawChar(g,c,t){
   else if(run){const b=Math.abs(step);lift=b*4;sy=.97+b*.05;sx=1.02-b*.03;lean=f*.06}
   else{sy=1+Math.sin(t*2.6+seed*9)*.022;sx=2-sy}
   if(sp>=0){const k=sp<70?-sp/70:sp<170?1:1-(sp-170)/90;lean=f*.2*k;sx*=1+.08*Math.max(0,k);sy*=1-.05*Math.max(0,k)}
+  const hk=c.peer||(c.isMe?myPeer:null),fl=hk&&HITT.has(hk)?1-(performance.now()-HITT.get(hk))/160:0;if(fl>0){sx*=1+.22*fl;sy*=1-.18*fl}
   if(!c.ghost&&!c.noSh){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(0,0,PW*.55*sx*(1-lift*.03),6,0,0,7);g.fill()}
   // feet: little shoes that step when running and tuck in the air
   if(c.s!=="squash"){const fy=-2,sw=run?step*7:0,tuck=air?-5:0,kick=c.s==="held"?Math.sin(t*30)*5:0;
@@ -219,6 +226,7 @@ function drawChar(g,c,t){
   blobPath(g,w+6,h+6);g.fillStyle=INK;g.fill();
   const gr=g.createLinearGradient(0,-h/2,0,h/2);gr.addColorStop(0,shade(c.color,1.12));gr.addColorStop(.55,c.color);gr.addColorStop(1,shade(c.color,.78));
   blobPath(g,w,h);g.fillStyle=gr;g.fill();
+  if(fl>0){blobPath(g,w,h);g.fillStyle=`rgba(255,255,255,${.85*fl})`;g.fill()}
   g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=3;g.lineCap="round";g.beginPath();g.arc(-w*.12,-h*.08,h*.36,Math.PI*1.12,Math.PI*1.42);g.stroke();g.lineCap="butt";
   if(c.team!==undefined&&c.team!==null){g.save();blobPath(g,w,h);g.clip();g.fillStyle=TEAM[c.team];g.fillRect(-w/2,-h/2+16,w,7);g.fillStyle=INK;g.fillRect(-w/2,-h/2+23,w,2);g.restore()}
   // cheeks
@@ -247,7 +255,7 @@ function drawChar(g,c,t){
   if(c.s==="squash"){for(let i=0;i<3;i++){const a=t*5+i*2.1;g.fillStyle="#ffcf3d";g.font=`18px ${FONT_B}`;g.textAlign="center";g.fillText("★",cx+Math.cos(a)*24,c.y+PH-34+Math.sin(a)*6)}}
   if(c.noLabel)return;
   g.textAlign="center";
-  const label=(c.host?"👑 ":"")+c.name+(c.isMe?" (나)":"");const ny=c.y-(c.s==="squash"?-PH*.4:14)-(c.hat&&!c.crown?14:0)-(c.crown?14:0);
+  const label=(c.host?"👑 ":"")+c.name+(c.isMe?" (나)":"");const ny=c.y-(c.s==="squash"?-PH*.4:14)-(c.hat&&!c.crown?14:0)-(c.crown?14:0)-(c.lo||0);
   g.globalAlpha=c.ghost?.5:1;outlined(g,label,cx,ny,c.isMe?"#ffcf3d":"#f4eefc",17,FONT_B,4);g.globalAlpha=1;
   if(c.s==="held")outlined(g,"연타해서 탈출!",cx,ny-20,"#ff5a7a",15,FONT_B,4);
   if(c.bomb)drawBomb(g,cx,ny-34,t,G.bomb.fz);
@@ -390,11 +398,12 @@ function render(t,now){
   const bombHd=G.m==="bomb"&&G.bomb&&playing()?G.bomb.hd:null,crownHd=G.m==="crown"&&G.crown?G.crown.hd:null;
   for(const [peer,o] of others){const p=o.p;const mine=me.holding===peer;
     list.push({x:mine?me.x:o.dx,y:mine?me.y-PH+6:o.dy,f:p.f,s:mine?"held":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
-      moving:Math.abs(p.x-o.dx)>2||Math.abs(+p.vx||0)>40,im:p.im,vy:+p.vy||0,og:p.og,sp:shoveAge(o,p),team:team(peer),z:p.s==="held"||mine?1:0,ghost:isOut(peer),host:peer===hostPeer,bomb:bombHd===peer,crown:crownHd===peer})}
+      moving:Math.abs(p.x-o.dx)>2||Math.abs(+p.vx||0)>40,im:p.im,vy:+p.vy||0,og:p.og,sp:shoveAge(o,p),team:team(peer),z:p.s==="held"||mine?1:0,ghost:isOut(peer),host:peer===hostPeer,bomb:bombHd===peer,crown:crownHd===peer,peer})}
   if(dummy)list.push({x:dummy.x,y:dummy.y,f:dummy.f,s:dummy.s,color:dummy.color,hat:0,eye:1,name:"허수아비",moving:Math.abs(dummy.vx)>20,im:now<(dummy.immune||0),z:dummy.s==="held"?1:0});
   if(entered)list.push({x:me.x,y:me.y,f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.abs(me.vx)>20,vy:me.vy,og:me.onGround?1:0,sp:now-(me.shoveT||-1e9),
     shove:now-(me.shoveT||0)<160,im:now<(me.immune||0),team:team(myPeer),z:me.s==="held"?1:2,ghost:isOut(myPeer),host:isHost&&others.size>0,bomb:bombHd===myPeer,crown:crownHd===myPeer});
   list.sort((a,b)=>(a.ghost?-1:0)-(b.ghost?-1:0)||a.z-b.z);
+  spreadLabels(list);
   for(const c of list)drawChar(ctx,c,t);
   if(G.m==="soccer"||G.m==="hoops")drawBall(t);
   if(G.m==="hoops")drawAim();

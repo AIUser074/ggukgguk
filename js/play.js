@@ -229,7 +229,7 @@ function playerBallTouch(){
 }
 
 // ---------- hits between players ----------
-function hitFx(kind,peer){
+function hitFx(kind,peer){if(kind!=="grab")hitMark(peer,!BOT);
   const o=others.get(peer);if(!o)return;const x=o.dx+PW/2,y=o.dy-10;
   if(kind==="stomp"){popup(x,y,"꾹!","#ffcf3d");stars(x,o.dy)}
   else if(kind==="throw")popup(x,y,"슝~","#5ef0c0");
@@ -240,7 +240,7 @@ function onHit(kind,m){
   const d=m.data||{};const target=d.t;
   if(!m.sameTab){
     const v=target===myPeer?{x:me.x,y:me.y}:others.has(target)?{x:others.get(target).dx,y:others.get(target).dy}:null;
-    if(v){const x=v.x+PW/2,y=v.y-10;
+    if(v){const x=v.x+PW/2,y=v.y-10;if(kind!=="grab"&&target!==myPeer)hitMark(target,false);
       if(kind==="stomp"){popup(x,y,"꾹!","#ffcf3d");stars(x,v.y)}
       else if(kind==="throw")popup(x,y,"슝~","#5ef0c0");
       else if(kind==="shove"){popup(x,y,"퍽","#ff5a7a");impact(x,v.y+PH/2)}
@@ -249,7 +249,7 @@ function onHit(kind,m){
   if(target!==myPeer||m.sameTab)return;
   receive(kind,String(m.peer),d);
 }
-function receive(kind,from,d){
+function receive(kind,from,d){if(kind!=="grab"&&kind!=="throw")hitMark(myPeer,!BOT);
   const now=performance.now();
   if(isOut(myPeer))return;
   if(kind==="stomp"){if(me.s==="squash"||now<(me.immune||0))return;me.heldBy=null;me.s="squash";me.until=now+1300;me.immune=now+2800;me.vx=0;if(me.vy<0)me.vy=0}
