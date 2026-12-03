@@ -34,7 +34,7 @@ window.createNetRoom = function(code){
   });
   setInterval(()=>{
     const n=Date.now();
-    if(isConnected&&(dirty&&n-lastSent>=50||n-lastSent>1000)){dirty=false;lastSent=n;client.publish(base+"p/"+uid,JSON.stringify(myPres),{qos:0})}
+    if(isConnected&&(dirty&&n-lastSent>=33||n-lastSent>1000)){dirty=false;lastSent=n;client.publish(base+"p/"+uid,JSON.stringify(myPres),{qos:0})}
     let gone=false;for(const [id,v] of table)if(n-v.t>4000){table.delete(id);gone=true}
     if(gone)firePeers();
   },25);
