@@ -268,7 +268,7 @@ function hint(parts,color){hintBar(typeof parts==="string"?[parts]:parts,H-34,co
 function drawHud(t){
   const wall=Date.now();
   if(G.m==="lobby"){
-    if(tutStep<0)hint(touchMode()?["🎮 위쪽 버튼으로 게임 고르기"]:[{k:"panel"}," 🎮 게임 고르기"]);
+    if(tutStep<0)hint(touchMode()?["🎮 버튼 눌러서 게임 고르기"]:[{k:"panel"}," 🎮 게임 고르기"]);
     return;
   }
   if(G.ph==="play"&&wall<G.st){const s=Math.ceil((G.st-wall)/1000),M=MODES[G.m];ctx.font=`64px ${FONT_D}`;const nw=ctx.measureText(M.name).width;ctx.textAlign="center";ctx.fillText(M.icon,W/2-nw/2-30,200);ctx.textAlign="left";outlined(ctx,M.name,W/2-nw/2+30,200,"#f4eefc",64,FONT_D,8);ctx.textAlign="center";outlined(ctx,M.desc,W/2,250,"#a99cc8",24,FONT_B,5);bigText(s>3?"…":String(s),370,"#ffcf3d",110);if(MODE_KEYS[G.m])hintBar(MODE_KEYS[G.m],450,"#f4eefc")}
@@ -300,7 +300,7 @@ function drawHud(t){
       ctx.fillStyle="rgba(18,13,34,.8)";roundRect(ctx,14,y-14,260,22,8);ctx.fill();
       ctx.fillStyle=peerColor(p);roundRect(ctx,16,y-12,256*frac,18,7);ctx.fill();
       ctx.textAlign="left";outlined(ctx,`${c.hd===p?"👑 ":""}${peerName(p)} ${v.toFixed(1)}초`,22,y+3,"#fff",14,FONT_B,3);y+=26}
-    if(c.hd===myPeer)hint("👑 도망쳤! 밟히면 뺏겨","#ffcf3d");
+    if(c.hd===myPeer)hint("👑 도망쳐! 밟히면 뺏겨","#ffcf3d");
     else if(c.hd)hint([{k:"jump"},` ${peerName(c.hd)} 머리 밟기`]);else hint("👑 먼저 줍기!");
   }else if(G.m==="sumo"||G.m==="dodge"){
     const alive=allPeers().filter(p=>!isOut(p)).length,e=Math.max(0,(wall-G.st)/1000);
@@ -328,7 +328,16 @@ function drawRaceHud(wall){
   if(G.fin.length){let y=70;ctx.textAlign="left";G.fin.slice(0,8).forEach((f,i)=>{outlined(ctx,`${i+1}등 ${clean(f[0])} ${fmtMs(+f[1]||0)}`,16,y,i===0?"#ffcf3d":"#f4eefc",17,FONT_B,4);y+=24})}
 }
 
+// crisp on hi-dpi phones/tablets: the backing store follows the on-screen size (game coords stay 1280x720)
+let RS=1;
+function fitCanvas(){
+  const r=cv.getBoundingClientRect();if(!r.width)return;
+  const k=clamp(Math.round(r.width*(devicePixelRatio||1)/W*4)/4,1,2);
+  if(k!==RS||cv.width!==Math.round(W*k)){RS=k;cv.width=Math.round(W*k);cv.height=Math.round(H*k)}
+}
+if(window.ResizeObserver)new ResizeObserver(()=>fitCanvas()).observe(cv);else addEventListener("resize",fitCanvas);
 function render(t,now){
+  ctx.setTransform(RS,0,0,RS,0,0);
   camY=G.m==="race"?clamp(me.y-H*0.55,0,RH-H):0;
   ctx.save();
   if(now<shakeUntil)ctx.translate((Math.random()-.5)*12,(Math.random()-.5)*12);
