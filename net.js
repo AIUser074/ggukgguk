@@ -7,7 +7,7 @@ window.createNetRoom = function(code){
   const base="ggukgguk/v2/"+code+"/";
   const uid=Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
   const table=new Map(); // uid -> {p, t}
-  let myPres={}, dirty=true, lastSent=0, isConnected=false;
+  let myPres={}, dirty=true, lastSent=0, isConnected=false, ping=0;
   const topicH=new Map(), peersH=[], connH=[];
   const setConn=c=>{if(c!==isConnected){isConnected=c;connH.forEach(f=>{try{f(c)}catch(e){}})}};
   function snapshot(){
@@ -29,12 +29,12 @@ window.createNetRoom = function(code){
     if(rest.startsWith("x/")){if(table.delete(rest.slice(2)))firePeers();return}
     let d;try{d=JSON.parse(buf.toString())}catch(e){return}
     if(!d||typeof d!=="object")return;
-    if(rest.startsWith("p/")){const id=rest.slice(2,24);if(id===uid)return;table.set(id,{p:d,t:Date.now()});firePeers()}
+    if(rest.startsWith("p/")){const id=rest.slice(2,24);if(id===uid){if(d.t)ping=Math.round(ping?ping*.8+(Date.now()-d.t)*.2:Date.now()-d.t);return}table.set(id,{p:d,t:Date.now()});firePeers()}
     else if(rest==="e"){dispatch(String(d.topic),d.data,String(d.from||""))}
   });
   setInterval(()=>{
     const n=Date.now();
-    if(isConnected&&(dirty&&n-lastSent>=33||n-lastSent>1000)){dirty=false;lastSent=n;client.publish(base+"p/"+uid,JSON.stringify(myPres),{qos:0})}
+    if(isConnected&&(dirty&&n-lastSent>=33||n-lastSent>1000)){dirty=false;lastSent=n;client.publish(base+"p/"+uid,JSON.stringify(Object.assign({},myPres,{t:n})),{qos:0})}
     let gone=false;for(const [id,v] of table)if(n-v.t>4000){table.delete(id);gone=true}
     if(gone)firePeers();
   },25);
@@ -45,7 +45,8 @@ window.createNetRoom = function(code){
     on(topic,f){if(!topicH.has(topic))topicH.set(topic,[]);topicH.get(topic).push(f);return()=>{}},
     emit(topic,data){if(isConnected)client.publish(base+"e",JSON.stringify({topic,data,from:uid}),{qos:0});return Promise.resolve()},
     presence(p){myPres=Object.assign({},myPres,p);for(const k in p)if(p[k]===null)delete myPres[k];dirty=true;return Promise.resolve()},
-    connected(){return isConnected}
+    connected(){return isConnected},
+    ping(){return ping}
   };
   return Promise.resolve(api);
 };
