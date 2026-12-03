@@ -159,27 +159,32 @@ const RTHEMES={
 };
 let courseCache={k:"",a:null};
 function genCourse(seed,L,dif){
-  const R=rng(seed||7),keys=Object.keys(RTHEMES),th=RTHEMES[keys[Math.floor(R()*keys.length)]],k=[.85,1,1.12][dif]||1;
-  const P=[],hz=[],cps=[0];let x=0,nextCp=1400,last="";
+  dif=dif|0;const R=rng(seed||7),keys=Object.keys(RTHEMES),th=RTHEMES[keys[Math.floor(R()*keys.length)]],k=[.95,1.08,1.2][dif],hs=[.9,1.15,1.4][dif],gapCap=[240,270,300][dif],cpGap=[1200,1600,2100][dif];
+  const P=[],hz=[],cps=[0];let x=0,nextCp=cpGap,last="";
   const ground=(w,ex)=>{P.push(Object.assign({x:Math.round(x),y:680,w:Math.round(w),h:40,ground:true},th.cloud?{cloud:1}:null,ex||{}));x+=w};
-  const pool=[];for(const s in th.w)for(let i=0;i<th.w[s];i++)pool.push(s);
+  const extra=[{},{sawgap:1,hamgap:1,combo:1},{sawgap:2,hamgap:2,combo:2,laserrun:1}][dif],wts=Object.assign({},th.w);for(const s in extra)wts[s]=(wts[s]||0)+extra[s];
+  const pool=[];for(const s in wts)for(let i=0;i<wts[s];i++)pool.push(s);
   ground(700);
   while(x<L-700){
     let s=pool[Math.floor(R()*pool.length)];if(s===last)s=pool[Math.floor(R()*pool.length)];last=s;const gx=x;
-    if(s==="gap"){x+=Math.min(275,(120+R()*120)*k);ground(220+R()*220)}
+    if(s==="gap"){x+=Math.min(gapCap,(130+R()*120)*k);ground(200+R()*200)}
     else if(s==="steps"){x+=60;for(let i=0;i<3;i++)P.push({x:Math.round(x+i*170),y:560-i*105,w:140,h:18});x+=3*170+90;ground(260)}
     else if(s==="spring"){P.push({x:Math.round(x),y:680,w:90,h:18,spring:1});x+=90+330+R()*80;ground(300)}
-    else if(s==="mover"){for(let i=0;i<(dif>=2?2:1);i++){const bx=x+140;P.push({x:Math.round(bx),y:600,w:150,h:18,mv:1,bx:Math.round(bx),ax:110,sp:(.7+R()*.5)*k,ph:R()*6});x+=400}x+=30;ground(260)}
-    else if(s==="ice"){ground(480+R()*200,{ice:1});if(dif>=1)hz.push({k:"spike",x:Math.round(gx+220+R()*120),y:662,w:70,h:18})}
+    else if(s==="mover"){for(let i=0;i<(dif>=2?2:1);i++){const bx=x+140;P.push({x:Math.round(bx),y:600,w:150,h:18,mv:1,bx:Math.round(bx),ax:110,sp:(.7+R()*.5)*hs,ph:R()*6});x+=400}x+=30;ground(260)}
+    else if(s==="ice"){ground(480+R()*200,{ice:1});hz.push({k:"spike",x:Math.round(gx+200+R()*120),y:662,w:70+dif*15,h:18})}
     else if(s==="conv"){ground(380+R()*160,{cv:Math.round(-150*k)})}
     else if(s==="high"){x+=40;P.push({x:Math.round(x),y:580,w:150,h:18});P.push({x:Math.round(x+210),y:470,w:150,h:18});P.push({x:Math.round(x+420),y:580,w:150,h:18});x+=640;ground(260)}
-    else if(s==="crumble"){x+=30;for(let i=0;i<4;i++)P.push({x:Math.round(x+i*120),y:650,w:105,h:18,crumble:1});x+=4*120+30;ground(260)}
-    else if(s==="pillars"){x+=60;const n=3+Math.floor(R()*2+dif*.5);for(let i=0;i<n;i++){const w=90-dif*10;P.push({x:Math.round(x),y:600-Math.round(R()*90),w,h:18});x+=w+Math.round((130+R()*60)*k)}ground(260)}
-    else if(s==="spike"){const w=520+R()*120;ground(w);const n=1+(R()<.4+dif*.25?1:0);for(let i=0;i<n;i++)hz.push({k:"spike",x:Math.round(gx+150+i*230+R()*40),y:662,w:Math.round((60+R()*40)*k),h:18})}
-    else if(s==="saw"){ground(560);hz.push({k:"saw",x:Math.round(gx+280),y:R()<.5?640:598,r:30,ax:Math.round(140+R()*60),sp:(1.6+R()*.8)*k,ph:R()*6})}
-    else if(s==="ham"){ground(460);hz.push({k:"ham",px:Math.round(gx+230),py:380,len:230,r:34,sp:(1.8+R()*.6)*k,ph:R()*6,amp:1.05})}
-    else if(s==="laser"){ground(480);for(let i=0;i<(dif>=1?2:1);i++)hz.push({k:"laser",x:Math.round(gx+160+i*180),cyc:2.4/k,on:.45+.1*dif,ph:R()})}
-    if(x>=nextCp){const g=P[P.length-1];if(g.ground){g.cpf=1;cps.push(g.x+20)}nextCp+=1400}
+    else if(s==="crumble"){x+=30;for(let i=0;i<4+dif;i++)P.push({x:Math.round(x+i*120),y:650,w:105-dif*12,h:18,crumble:1});x+=(4+dif)*120+30;ground(260)}
+    else if(s==="pillars"){x+=60;const n=3+dif+Math.floor(R()*2);for(let i=0;i<n;i++){const w=[90,75,62][dif];P.push({x:Math.round(x),y:600-Math.round(R()*90),w,h:18});x+=w+Math.round((130+R()*60)*k)}ground(260)}
+    else if(s==="spike"){const w=520+R()*120;ground(w);const n=1+dif;for(let i=0;i<n;i++)hz.push({k:"spike",x:Math.round(gx+130+i*(dif>=2?150:220)+R()*30),y:662,w:Math.round((60+R()*40)*k),h:18})}
+    else if(s==="saw"){ground(560);hz.push({k:"saw",x:Math.round(gx+280),y:R()<.5?640:598,r:30,ax:Math.round(140+R()*60),sp:(1.6+R()*.8)*hs,ph:R()*6})}
+    else if(s==="ham"){ground(460);hz.push({k:"ham",px:Math.round(gx+230),py:380,len:230,r:34,sp:(1.8+R()*.6)*hs,ph:R()*6,amp:1.05})}
+    else if(s==="laser"){ground(480);for(let i=0;i<1+dif;i++)hz.push({k:"laser",x:Math.round(gx+130+i*150),cyc:2.4/hs,on:.45+.08*dif,ph:R()})}
+    else if(s==="laserrun"){ground(620);for(let i=0;i<3;i++)hz.push({k:"laser",x:Math.round(gx+140+i*170),cyc:2.2/hs,on:.5,ph:i*.3})} // a wave you have to ride
+    else if(s==="sawgap"){x+=Math.min(gapCap,170*k);hz.push({k:"saw",x:Math.round(gx+(x-gx)/2),y:560,r:30,ax:0,ay:95,sp:(1.7+R()*.6)*hs,ph:R()*6});ground(260)} // saw bobbing over a pit: time the jump
+    else if(s==="hamgap"){x+=Math.min(gapCap,190*k);hz.push({k:"ham",px:Math.round(gx+(x-gx)/2),py:300,len:230,r:34,sp:(1.7+R()*.5)*hs,ph:R()*6,amp:1.1});ground(260)} // a hammer that swats you into the pit
+    else if(s==="combo"){ground(640);hz.push({k:"spike",x:Math.round(gx+140),y:662,w:80,h:18});hz.push({k:"saw",x:Math.round(gx+380),y:640,r:30,ax:90,sp:2*hs,ph:R()*6});if(dif>=2)hz.push({k:"spike",x:Math.round(gx+540),y:662,w:70,h:18})}
+    if(x>=nextCp){const g=P[P.length-1];if(g.ground){g.cpf=1;cps.push(g.x+20)}nextCp+=cpGap}
   }
   const fin=x+120;ground(900);
   return{id:"course",theme:th,w:Math.round(x),sky:th.sky,top:th.top,gnd:th.gnd,pit:1,plats:P,hz,cps,fin,
@@ -194,7 +199,7 @@ function genCourse(seed,L,dif){
 }
 const hzTime=()=>(Date.now()-G.st)/1000;
 function hzPos(h,t){
-  if(h.k==="saw")return{x:h.x+Math.sin(t*h.sp+h.ph)*h.ax,y:h.y};
+  if(h.k==="saw")return{x:h.x+Math.sin(t*h.sp+h.ph)*h.ax,y:h.y+(h.ay?Math.cos(t*h.sp+h.ph)*h.ay:0)};
   if(h.k==="ham"){const a=Math.sin(t*h.sp+h.ph)*h.amp;return{x:h.px+Math.sin(a)*h.len,y:h.py+Math.cos(a)*h.len,a,v:Math.cos(t*h.sp+h.ph)}}
   if(h.k==="laser"){const ph=(t/h.cyc+h.ph)%1;return{on:ph<h.on,warn:ph>.82}}
   return h;
@@ -205,7 +210,7 @@ addMode("race2",{name:"장애물 레이스",icon:"🏎️",desc:"매 판 다른 
   arena(){const k=G.sd+":"+(G.opt.rl|0)+":"+(G.opt.rh??1);if(courseCache.k!==k)courseCache={k,a:genCourse(G.sd,[4500,6500,8500][G.opt.rl|0]||6500,G.opt.rh??1)};return courseCache.a},
   start(){G.rc={fin:[]}},
   host(){const r=G.rc;if(!r)return;const now=Date.now(),n=allPeers().length,first=r.fin.length?G.st+r.fin[0][1]:0;
-    if(r.fin.length>=n||(first&&now-first>30000)||now-G.st>300000){const done=new Set(r.fin.map(f=>f[2]));
+    if(r.fin.length>=n||(first&&now-first>FIN_WAIT)||now-G.st>300000){const done=new Set(r.fin.map(f=>f[2]));
       const res=r.fin.map(f=>({n:f[0],v:fmtMs(f[1])}));for(const p of allPeers())if(!done.has(p))res.push({n:peerName(p),v:"완주 실패"});
       hostEnd(res,r.fin.length?`🏎️ 1등 ${clean(r.fin[0][0])}!`:"🏎️ 시간 종료")}},
   on(topic,from,d){const r=G.rc;if(topic!=="rfin"||!r||r.fin.some(f=>f[2]===from))return;r.fin.push([peerName(from),Math.max(0,Math.round(+d.ms||0)),from])},
@@ -215,7 +220,7 @@ addMode("race2",{name:"장애물 레이스",icon:"🏎️",desc:"매 판 다른 
     if(!xtL.fin&&me.x+PW/2>=a.fin){xtL.fin=1;toHost("rfin",{ms:Date.now()-G.st});popup(me.x+PW/2,me.y-20,"도착!","#5ef0c0");confetti(me.x+PW/2,me.y)}
     if(xtL.fin||now<(xtL.inv||0)||me.s==="held")return;
     const t=hzTime();
-    for(const h of a.hz){if(Math.abs((h.x??h.px)-me.x)>320)continue;const q=hzPos(h,t);let hit=false;
+    for(const h of a.hz){if(Math.abs((h.x??h.px)-me.x)>360)continue;const q=hzPos(h,t);let hit=false;
       if(h.k==="spike")hit=me.x+PW-6>h.x&&me.x+6<h.x+h.w&&me.y+PH>h.y+6;
       else if(h.k==="saw")hit=circleHitsMe(q.x,q.y,h.r-4);
       else if(h.k==="laser")hit=q.on&&me.x+PW-6>h.x-5&&me.x+6<h.x+5;
@@ -225,7 +230,7 @@ addMode("race2",{name:"장애물 레이스",icon:"🏎️",desc:"매 판 다른 
     for(const h of a.hz){const hx=h.x??h.px;if(hx<camX-400||hx>camX+W+400)continue;const q=hzPos(h,ht);
       if(h.k==="spike"){for(let sx=h.x;sx<h.x+h.w-4;sx+=18){ctx.fillStyle="#000";ctx.beginPath();ctx.moveTo(sx-2,h.y+h.h+1);ctx.lineTo(sx+9,h.y-4);ctx.lineTo(sx+20,h.y+h.h+1);ctx.fill();
         ctx.fillStyle="#d8d8e8";ctx.beginPath();ctx.moveTo(sx+1,h.y+h.h);ctx.lineTo(sx+9,h.y);ctx.lineTo(sx+17,h.y+h.h);ctx.fill()}}
-      else if(h.k==="saw"){ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(h.x-h.ax,h.y);ctx.lineTo(h.x+h.ax,h.y);ctx.stroke();
+      else if(h.k==="saw"){ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=6;ctx.beginPath();if(h.ay){ctx.moveTo(h.x,h.y-h.ay);ctx.lineTo(h.x,h.y+h.ay)}else{ctx.moveTo(h.x-h.ax,h.y);ctx.lineTo(h.x+h.ax,h.y)}ctx.stroke();
         ctx.save();ctx.translate(q.x,q.y);ctx.rotate(ht*12);ctx.fillStyle="#000";ctx.beginPath();for(let i=0;i<20;i++){const r=i%2?h.r+3:h.r-6,an=i/20*Math.PI*2;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.fill();
         ctx.fillStyle="#cfd3e0";ctx.beginPath();for(let i=0;i<20;i++){const r=i%2?h.r:h.r-8,an=i/20*Math.PI*2;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.fill();ctx.fillStyle="#555";ctx.beginPath();ctx.arc(0,0,7,0,7);ctx.fill();ctx.restore()}
       else if(h.k==="ham"){ctx.strokeStyle="#000";ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(h.px,h.py);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.strokeStyle="#8a6a4a";ctx.lineWidth=6;ctx.stroke();
@@ -360,3 +365,50 @@ adoptG=function(hg){
   if(Math.hypot(t.x-ball.x,t.y-ball.y)>150)Object.assign(ball,t);
   else{ball.x+=(t.x-ball.x)*.25;ball.y+=(t.y-ball.y)*.25;ball.vx=t.vx;ball.vy=t.vy}
 };
+
+// ================= races: 10 seconds left once someone finishes =================
+const FIN_WAIT=10000;
+function firstFinish(){ // [name, ms since start] of the winner, or null
+  if(G.ph!=="play")return null;
+  if(G.m==="race")return G.fin&&G.fin[0]||null;
+  if(G.m==="race2")return G.rc&&G.rc.fin&&G.rc.fin[0]||null;
+  return null;
+}
+let fcd={r:-1,s:-1};
+function finishCountdown(){
+  const f=firstFinish();if(!f)return;
+  const left=G.st+f[1]+FIN_WAIT-Date.now();if(left<=0)return;
+  const done=G.m==="race"?me.finished:xtL.fin,sec=Math.ceil(left/1000),frac=left/1000%1,u=1-left/FIN_WAIT; // u: 0 → 1 as time runs out
+  if(fcd.r!==G.r){fcd={r:G.r,s:-1};if(typeof mus!=="undefined"&&mus.tr&&!mus.fast){mus.tr=Object.assign({},mus.tr,{bpm:mus.tr.bpm*1.3});mus.fast=1}} // music speeds up
+  if(sec!==fcd.s){fcd.s=sec;if(typeof blipOut==="function"){blipOut("beep");if(sec<=3)setTimeout(()=>blipOut("beep"),120)}}
+  // red pulse creeping in from the edges, stronger every second
+  const beat=Math.pow(1-frac,3),a=(.25+.45*u)*(.5+.5*beat);
+  for(const [x,y,w,h,gx0,gy0,gx1,gy1] of [[0,0,W,140,0,0,0,140],[0,H-140,W,140,0,H,0,H-140],[0,0,160,H,0,0,160,0],[W-160,0,160,H,W,0,W-160,0]]){
+    const g=ctx.createLinearGradient(gx0,gy0,gx1,gy1);g.addColorStop(0,`rgba(255,20,50,${a})`);g.addColorStop(1,"rgba(255,20,50,0)");ctx.fillStyle=g;ctx.fillRect(x,y,w,h)}
+  const sc=1+.35*beat,sh=u>.6?(Math.random()-.5)*10*u:0;
+  ctx.save();ctx.translate(W/2+sh,250+sh);ctx.scale(sc,sc);ctx.textAlign="center";
+  outlined(ctx,String(sec),0,40,sec<=3?"#ff2a4a":"#ffcf3d",110,FONT_D,12);ctx.restore();
+  ctx.textAlign="center";outlined(ctx,`🏁 ${clean(f[0])} 도착! ${done?"다른 사람 기다리는 중":"빨리 들어와!!"}`,W/2,150,"#fff",26,FONT_D,6);
+  ctx.fillStyle="#000";roundRect(ctx,W/2-200,330,400,16,8);ctx.fill();ctx.fillStyle=sec<=3?"#ff2a4a":"#ffcf3d";roundRect(ctx,W/2-198,332,396*(left/FIN_WAIT),12,6);ctx.fill();
+}
+const _drawHud=drawHud;
+drawHud=function(t){_drawHud(t);finishCountdown()};
+// 빨리 오르기 (core mode): the host ends it 10s after the winner, before the core's own longer wait
+const _xtTickRace=xtTick;
+xtTick=function(dt){_xtTickRace(dt);
+  if(!isHost||G.m!=="race"||G.ph!=="play"||!G.fin.length||Date.now()<G.st+G.fin[0][1]+FIN_WAIT)return;
+  const done=new Set(G.fin.map(f=>f[2])),res=G.fin.map(f=>({n:f[0],v:fmtMs(f[1])}));
+  for(const p of allPeers())if(!done.has(p))res.push({n:peerName(p),v:"완주 실패"});
+  hostEnd(res,`🏁 1등 ${clean(G.fin[0][0])}!`)};
+// 빨리 오르기 harder: narrower steps, more moving and crumbling ones (same layout, so every step stays reachable)
+const _genRace=genRace;
+genRace=function(seed,rh){const c=_genRace(seed,rh),R=rng((seed||1)*7+3);let prev=null;
+  for(const p of c.P){
+    if(!p.ground&&!p.cp&&!p.finish&&!p.spring&&!p.side&&!(prev&&prev.spring)){
+      if(!p.mv){const w=Math.max(90,Math.round(p.w*.75));p.x+=Math.round((p.w-w)/2);p.w=w}
+      const r=R();
+      if(!p.mv&&!p.crumble&&p.y<rh-300&&r<.22){p.mv=1;p.ax=80+R()*90;p.sp=1.1+R()*.9;p.ph=R()*6.28;p.bx=clamp(p.x,p.ax,W-p.w-p.ax-40)}
+      else if(!p.mv&&!p.crumble&&p.y<rh-300&&r<.38)p.crumble=1;
+      else if(p.mv)p.sp*=1.3}
+    prev=p}
+  return c};
