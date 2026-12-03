@@ -252,11 +252,11 @@ function onHit(kind,m){
 function receive(kind,from,d){
   const now=performance.now();
   if(isOut(myPeer))return;
-  if(kind==="stomp"){if(me.s==="held"||me.s==="squash"||now<(me.immune||0))return;me.s="squash";me.until=now+1300;me.immune=now+2800;me.vx=0;if(me.vy<0)me.vy=0}
+  if(kind==="stomp"){if(me.s==="squash"||now<(me.immune||0))return;me.heldBy=null;me.s="squash";me.until=now+1300;me.immune=now+2800;me.vx=0;if(me.vy<0)me.vy=0}
   else if(kind==="grab"){if(me.s==="held"&&me.heldBy!==from)return;me.s="held";me.heldBy=from;me.heldOk=false;me.until=now+6000;me.mash=0;me.vx=me.vy=0}
   else if(kind==="throw"){if(me.heldBy!==from)return;me.heldBy=null;me.s="tumble";me.until=now+5000;
     me.vx=clamp(+d.vx||0,-1400,1400);me.vy=clamp(+d.vy||0,-1400,200);me.onGround=false}
-  else if(kind==="shove"){if(me.s==="held")return;me.holding=null;me.vx=clamp(+d.vx||0,-900,900);me.vy=-340;me.s="tumble";me.until=now+5000;me.onGround=false}
+  else if(kind==="shove"){me.heldBy=null;me.holding=null;me.vx=clamp(+d.vx||0,-900,900);me.vy=-340;me.s="tumble";me.until=now+5000;me.onGround=false}
   if((kind==="shove"||kind==="throw")&&G.m==="crown"&&G.crown&&G.crown.hd===myPeer)toHost("drop",{x:Math.round(me.x+PW/2),y:Math.round(me.y)});
   if((kind==="shove"||kind==="throw")&&holdingBall()){charge=0;toHost("bdrop",{x:Math.round(me.x+PW/2),y:Math.round(me.y),vx:Math.round(me.vx*.6)})}
   me.jumping=false;pushPresence(true);
@@ -290,7 +290,6 @@ function targets(){
 function nearest(range){
   let best=null,bd=range;
   for(const c of targets()){
-    if(c.s==="held")continue;
     const dx=c.x-me.x,dy=Math.abs(c.y-me.y);
     if(dy>60)continue;
     const facingOk=Math.sign(dx)===me.f||Math.abs(dx)<24;
@@ -332,7 +331,7 @@ function checkStomp(prevBottom){
   if(me.vy<=0||me.s==="held"||isOut(myPeer))return;
   const now=performance.now();
   for(const c of targets()){
-    if(c.s==="held"||c.s==="squash"||c.im)continue;
+    if(c.s==="squash"||c.im)continue;
     const top=c.y+6;
     if(me.x+PW>c.x+6&&me.x<c.x+PW-6&&prevBottom<=top+10&&me.y+PH>=top){
       if((me.lastStomp[c.peer]||0)>now-450)continue;
@@ -400,7 +399,7 @@ function playerStep(dt,now){
     let want=null;
     if(me.s==="ok"){
       want=frozen()?0:(keys.right?1:0)-(keys.left?1:0);
-      if(want){me.f=want;tutEvent("move",SPEED*dt)}want*=SPEED*speedMul(now);
+      if(want){me.f=want;tutEvent("move",SPEED*dt)}want*=SPEED*speedMul(now)*(me.bspd??1);
       if(jumpQueued)me.jumpBuf=now;
       if(!frozen()&&now-(me.jumpBuf??-1e9)<130){
         if(me.onGround||(!me.jumping&&now-(me.lastGround??-1e9)<110)){me.vy=-JUMP;me.onGround=false;me.jumping=true;me.jumpBuf=-1e9;me.lastGround=-1e9;tutEvent("jump")}

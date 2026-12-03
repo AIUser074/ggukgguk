@@ -14,7 +14,7 @@ const me={x:640,y:100,vx:0,vy:0,f:1,s:"ok",until:0,heldBy:null,holding:null,
   emo:"",emoT:0,onGround:false,mash:0,lastStomp:{}};
 
 // G is the room's shared game state. Only the host writes it; it travels inside the host's presence.
-function newG(){return{h:null,m:"lobby",sel:"soccer",opt:{win:5,len:1,fuse:1,goal:45,pts:11,shr:1,dd:1,map:"rnd"},ph:"free",r:0,tm:{},lk:0,sd:0,st:0,end:0,
+function newG(){return{h:null,m:"lobby",sel:"soccer",opt:{win:3,len:1,fuse:1,goal:20,pts:5,shr:1,dd:1,map:"rnd"},ph:"free",r:0,tm:{},lk:0,sd:0,st:0,end:0,
   sc:[0,0],gl:-1,glT:0,win:-1,fin:[],out:[],ot:{},bk:null,sh:null,bomb:null,crown:null,res:null}}
 const ELIM={bomb:1,sumo:1,dodge:1};
 let G=newG();
@@ -200,6 +200,7 @@ function hostTick(){
   if(fixTeams())uiDirty();
   if(G.ph==="end"){if(wall>G.end)hostToLobby();return}
   if(G.ph!=="play")return;
+  const cap=TIME_CAP[G.m];if(cap&&wall>=G.st+cap*1000&&G.win<0){capEnd();return}
   if(G.m==="soccer"){
     if(G.win>=0)return;
     stepBall(lastDt);
@@ -266,6 +267,14 @@ function hostTick(){
     }
   }
 }
+// casual games stop at a time limit even if nobody reached the goal
+const TIME_CAP={soccer:90,hoops:90,crown:60};
+function capEnd(){
+  if(G.m==="crown"){const c=G.crown||{sc:{}},ids=[...new Set([...allPeers(),...Object.keys(c.sc)])].sort((a,b)=>(c.sc[b]||0)-(c.sc[a]||0));
+    hostEnd(ids.map(p=>({n:peerName(p),v:((c.sc[p]||0)/1000).toFixed(1)+"초"})),`👑 시간 끝! ${peerName(ids[0])} 승리!`);return}
+  const [a,b]=G.sc,icon=G.m==="soccer"?"⚽":"🏀";
+  if(a===b){G.win=2;hostEnd([{n:"무승부!",v:`${a} : ${b}`}],`${icon} 시간 끝! 무승부`);return}
+  const t=a>b?0:1;G.win=t;hostEnd([{n:`${TEAMNAME[t]}팀 승리!`,v:`${a} : ${b}`}],`${icon} 시간 끝! ${TEAMNAME[t]}팀 승리!`)}
 function elimOver(left,icon){
   const order=[...left,...G.out.slice().reverse()];
   const v=p=>left.includes(p)?"생존!":G.m==="bomb"?`${G.out.indexOf(p)+1}번째 탈락`:`${((G.ot[p]||0)/1000).toFixed(1)}초 버틴`;

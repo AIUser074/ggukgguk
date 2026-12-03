@@ -101,7 +101,7 @@ const cxOf=m=>m.x+PW/2;
 function press3(b,dir,jump){keys.left=dir<0;keys.right=dir>0;if(jump)jumpQueued=true}
 function botThink(b,dt,now){
   const br=b.br;br.t=(br.t||0)+dt;
-  keys.left=keys.right=false;
+  keys.left=keys.right=false;me.bspd=1;
   if(tdOn()){tdBrain(b,dt,now);tdBotStep(dt,now);return}
   const h=XT[G.m],play=G.ph==="play";
   if(play&&h&&h.social){socialBrain(b,dt,now)}
@@ -114,7 +114,7 @@ function botThink(b,dt,now){
 }
 function tdBotStep(dt,now){const h=XT[G.m],M=tdMap();
   tdMove(dt,now,M,h);jumpQueued=false;
-  if(grabQueued){grabQueued=false;tdDash(now,h)}
+  if(grabQueued){grabQueued=false;tdAct(now,h)}
   if(shoveQueued){shoveQueued=false;tdShove(now)}
   if(G.ph==="play"&&h.tick)h.tick(dt,now)}
 function stuckCheck(b,dt){const br=b.br;if(!br.want){br.st=0;return}
@@ -127,7 +127,7 @@ function plats(){return curMap().filter(p=>!p.broken)}
 function platBelow(x,y,L){let best=null;for(const p of L||plats()){const px=pxOf(p);if(x>=px-4&&x<=px+p.w+4&&p.y>=y-6&&(!best||p.y<best.y))best=p}return best}
 function jumpH(p){return(p&&p.spring?SPRING*SPRING:JUMP*JUMP)/(2*GRAV*gravMul())}
 function canHop(p,q){const up=p.y-q.y,hg=Math.max(0,pxOf(q)-(pxOf(p)+p.w),pxOf(p)-(pxOf(q)+q.w)),jh=jumpH(p)-3;
-  if(up>jh)return false;if(p.spring)return hg<=520;if(up>0)return hg<=Math.max(40,230-up*.55);return hg<=250+Math.min(-up,400)*.45}
+  if(up>jh)return false;if(p.spring)return hg<=520;if(up>0)return hg<=Math.max(40,230-up*.55);return hg<=300+Math.min(-up,400)*.45}
 function route(from,to,L){ // Dijkstra over platforms
   if(!from||!to)return null;if(from===to)return[from];const n=L.length,ix=new Map(L.map((p,i)=>[p,i]));if(!ix.has(from)||!ix.has(to))return null;
   const d=new Float64Array(n).fill(1e18),pv=new Int32Array(n).fill(-1),done=new Uint8Array(n);d[ix.get(from)]=0;
@@ -143,13 +143,15 @@ function goTo(b,tx,ty,opt){opt=opt||{};const br=b.br,L=plats(),cx=cxOf(me),feet=
   const goal=opt.plat||platBelow(tx,ty-2,L);
   if(!br.rt||br.rtT<=0||br.goal!==goal||br.from!==cur){br.rtT=.25;br.goal=goal;br.from=cur;br.path=cur&&goal?route(cur,goal,L):null}else br.rtT-=lastDt;
   let ax=tx,next=null;
+  if(br.path&&br.path.length>2&&br.path[1].spring&&(me.vy<-300||Math.abs(cx-(pxOf(br.path[1])+br.path[1].w/2))<br.path[1].w/2+10)){br.path=br.path.slice(1);br.cur=br.path[0]} // on the spring: aim past it
   if(br.path&&br.path.length>1){next=br.path[1];const nx=pxOf(next),m=Math.min(30,next.w/2-4);ax=clamp(tx,nx+m,nx+next.w-m);if(Math.abs(ax-cx)<8&&next.w>80)ax=nx+next.w/2}
+  if(next&&next.spring&&br.path[2]){const n2=br.path[2],d2=Math.sign(pxOf(n2)+n2.w/2-(pxOf(next)+next.w/2))||1;ax=pxOf(next)+next.w/2+d2*(next.w/2+40)} // hit the spring running
   if(br.wigT>0){br.wigT-=lastDt;press3(b,br.wig,false);return}
   let dir=Math.abs(ax-cx)<(opt.near??10)?0:Math.sign(ax-cx);
   if(next&&me.onGround&&cur){
     const up=cur.y-next.y,cxP=pxOf(cur),nx=pxOf(next),gap=Math.max(nx-(cxP+cur.w),cxP-(nx+next.w)),gdir=nx>cxP?1:-1;
     if(gap>6){ // a gap to cross: run to the edge and jump there
-      dir=gdir;const edge=gdir>0?cxP+cur.w-cx:cx-cxP;if(edge<(up>60?14:26))jumpQueued=true}
+      dir=gdir;const edge=gdir>0?cxP+cur.w-cx:cx-cxP;if(edge<(up>60?14:gap>230?-6:gap>150?8:22))jumpQueued=true}
     else if(up>8){const reach=up>140?60:120;if(Math.abs(ax-cx)<reach+Math.max(0,next.w/2-40)&&Math.random()>BL().err*lastDt*8)jumpQueued=true}
   }
   if(!next&&me.onGround&&cur&&opt.safe!==false&&dir){ // don't run off into a pit
@@ -257,14 +259,14 @@ function hazardGuard(a){ // look ~0.7s ahead along a few options and take the fi
       else if(h.k==="saw"){const cx=clamp(q.x,x+4,x+PW-4),cy=clamp(q.y,y+4,y+PH);if((q.x-cx)**2+(q.y-cy)**2<(h.r+6)**2)return true}
       else if(h.k==="laser"){if(q.on&&x+PW-6>h.x-9&&x+6<h.x+9)return true}
       else if(h.k==="ham"){const cx=clamp(q.x,x+4,x+PW-4),cy=clamp(q.y,y+4,y+PH);if((q.x-cx)**2+(q.y-cy)**2<(h.r+8)**2)return true}}return false};
-  const dir=keys.right?1:keys.left?-1:0,under=platBelow(cxOf(me),me.y+PH-2),gy=under?under.y-PH:null;
+  const LP=plats(),dir=keys.right?1:keys.left?-1:0,under=platBelow(cxOf(me),me.y+PH-2,LP),gy=under?under.y-PH:null;
   const sim=(vx,jt)=>{let x=me.x,y=me.y,vy=me.vy,og=me.onGround;
-    for(let k=1;k<=22;k++){const dt=.05,tt=k*dt;if(og&&jt!==null&&jt<tt&&jt>=tt-dt-1e-6){vy=-JUMP;og=false}x+=vx*dt;
-      if(!og){vy+=GRAV*dt;y+=vy*dt;if(gy!==null&&y>=gy&&vy>0){y=gy;vy=0;og=true;if(hitAt(x,y,t0+tt))return false;if(jt!==null)return true}}if(hitAt(x,y,t0+tt))return false;if(jt===null&&tt>=.7)return true}return true};
+    for(let k=1;k<=22;k++){const dt=.05,tt=k*dt;if(og&&jt!==null&&jt<tt&&jt>=tt-dt-1e-6){vy=-JUMP;og=false}x+=vx*dt;if(og){const q=platBelow(x+PW/2,y+PH-2,LP);if(q&&q.cv)x+=q.cv*dt}
+      if(!og){const pf=y+PH;vy+=GRAV*dt;y+=vy*dt;const land=vy>0?LP.find(q=>{const qx=pxOf(q);return x+PW/2>=qx-4&&x+PW/2<=qx+q.w+4&&q.y>=pf-2&&q.y<=y+PH}):null;if(land){y=land.y-PH;vy=0;og=true;if(hitAt(x,y,t0+tt))return tt;return 99}if(y>H+40)return tt}else if(!platBelow(x+PW/2,y+PH-4,LP)||platBelow(x+PW/2,y+PH-4,LP).y>y+PH+6){og=false}if(hitAt(x,y,t0+tt))return tt;if(jt===null&&tt>=.7)return 99}return 99};
   const want=jumpQueued,v=dir*SPEED;
-  const opts=me.onGround?[[v,want?0:null],[v,0],[v,.1],[v,.2],[v,.35],[0,null],[-SPEED*(dir||1),null]]:[[v,null],[0,null],[-SPEED*(dir||1),null]];
-  for(const [vx,j] of opts)if(sim(vx,j)){keys.right=vx>0;keys.left=vx<0;jumpQueued=j===0;return}
-  keys.right=keys.left=false;jumpQueued=false}
+  const opts=me.onGround?[[v,want?0:null],...[1,.75,.55,.4].flatMap(k=>[0,.1,.2,.3].map(j=>[v*k,j])),[v*.5,null],[0,null],[-SPEED*(dir||1),null]]:[[v,null],[v*.6,null],[0,null],[-SPEED*(dir||1),null]];
+  let best=null,bt=-1;for(const o of opts){if(o[1]!==null&&o[1]>0&&!me.onGround)continue;const r=sim(o[0],o[1]);if(r>=99){best=o;break}if(r>bt){bt=r;best=o}}
+  const [vx,j]=best;keys.right=vx>0;keys.left=vx<0;me.bspd=Math.abs(vx)/SPEED||1;jumpQueued=j===0}
 
 // ---------- top-down ----------
 function tdGrid(M){if(M.grid)return M.grid;const C=32,cw=Math.ceil(M.w/C),ch=Math.ceil(M.h/C),g=new Uint8Array(cw*ch);
@@ -310,31 +312,47 @@ TB.bumper=b=>{const f=feet(me.x,me.y),r=bumpR(),dc=Math.hypot(f.x-BC.x,f.y-BC.y)
   const lined=((g.x-f.x)*ox+(g.y-f.y)*oy)/(ol*(d||1))>.3;
   if(d<190&&lined){tdSteer(b,g.x,g.y);me.dir={x:(g.x-f.x)/d,y:(g.y-f.y)/d};if(d<150&&Math.random()<lastDt*(.5+lvl()*.6))grabQueued=true}else tdSteer(b,ax,ay);
   if(lvl()>0){const o=others.get(t)||{p:{}};const vx=+o.p.vx||0,vy=+o.p.vy||0,app=-(vx*(g.x-f.x)+vy*(g.y-f.y))/(d||1);if(app>500&&d<130&&Math.random()<lastDt*6)jumpQueued=true}};
+// hiding spots: bots claim one so two bots don't head for the same cabinet
+function freeSpots(b,M){const s=spotSt(),occ=s&&s.occ?Object.keys(s.occ).map(Number):[],claimed=[...BOTS.values()].filter(x=>x!==b&&x.br.spk!==undefined).map(x=>x.br.spk);
+  return(M.spots||[]).filter(sp=>!occ.includes(sp.k)&&!claimed.includes(sp.k))}
+function goHide(b,sp){const f=feet(me.x,me.y);b.br.spk=sp.k;tdSteer(b,sp.x,sp.y,{near:6});if(Math.hypot(f.x-sp.ix,f.y-sp.iy)<sp.r-8&&Math.random()<lastDt*6)grabQueued=true}
+function searchAt(b,sp){const f=feet(me.x,me.y);tdSteer(b,sp.x,sp.y,{near:6});if(Math.hypot(f.x-sp.ix,f.y-sp.iy)<sp.r-10){grabQueued=true;(b.br.seen||(b.br.seen={}))[sp.k]=Date.now();return true}return false}
+function spotNear(M,pt,maxd){let best=null,bd=maxd||1e9;for(const sp of M.spots||[]){const d=Math.hypot(sp.ix-pt.x,sp.iy-pt.y);if(d<bd){bd=d;best=sp}}return best}
 TB.zombie=b=>{const br=b.br,f=feet(me.x,me.y),M=tdMap(),ps=allPeers();
-  if(isZ(myPeer)){const hu=ps.filter(p=>!isZ(p));let best=null,bd=1e9;for(const p of hu){const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-f.x,g.y-f.y);if(d<bd){bd=d;best=g}}
-    if(!best)return;tdSteer(b,best.x,best.y,{near:0});if(bd<150&&losClear(M,f.x,f.y,best.x,best.y)){me.dir={x:(best.x-f.x)/bd,y:(best.y-f.y)/bd};if(Math.random()<lastDt*(1+lvl()))grabQueued=true}return}
-  const zs=ps.filter(p=>isZ(p)).map(fOf).filter(Boolean);let nd=1e9;for(const z of zs)nd=Math.min(nd,Math.hypot(z.x-f.x,z.y-f.y));
+  if(isZ(myPeer)){const hu=ps.filter(p=>!isZ(p)&&!isHid(p));let best=null,bd=1e9;for(const p of hu){const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-f.x,g.y-f.y);if(d<bd){bd=d;best=g}}
+    if(best&&bd<300)br.lastH={x:best.x,y:best.y,t:Date.now()};
+    // someone vanished near here: check the bin they probably jumped into
+    if(br.lastH&&Date.now()-br.lastH.t<6000&&(!best||bd>300)){const sp=spotNear(M,br.lastH,170);if(sp&&Date.now()-((br.seen||{})[sp.k]||0)>3000){if(searchAt(b,sp))br.lastH=null;return}}
+    if(!best){const sp=(M.spots||[]).filter(q=>Date.now()-((br.seen||{})[q.k]||0)>6000).sort((x,y)=>Math.hypot(x.ix-f.x,x.iy-f.y)-Math.hypot(y.ix-f.x,y.iy-f.y))[0];if(sp)searchAt(b,sp);return}
+    tdSteer(b,best.x,best.y,{near:0});if(bd<150&&losClear(M,f.x,f.y,best.x,best.y)){me.dir={x:(best.x-f.x)/bd,y:(best.y-f.y)/bd};if(Math.random()<lastDt*(1+lvl()))grabQueued=true}return}
+  if(isHid(myPeer)){br.spk=undefined;return} // sit tight until thrown out
+  const zs=ps.filter(p=>isZ(p)).map(fOf).filter(Boolean);let nd=1e9,nz=null;for(const z of zs){const d=Math.hypot(z.x-f.x,z.y-f.y);if(d<nd){nd=d;nz=z}}
+  if(nd<300&&lvl()>0){const sp=freeSpots(b,M).filter(q=>Math.hypot(q.ix-f.x,q.iy-f.y)<150&&Math.hypot(q.ix-nz.x,q.iy-nz.y)>Math.hypot(q.ix-f.x,q.iy-f.y)+60)[0];
+    if(sp&&Date.now()>((G.zb.hcd||{})[myPeer]||0)){goHide(b,sp);return}}
+  br.spk=undefined;
   if(nd<480){if(!br.fl||br.flT<=0){br.flT=.7;let best=null,bs=-1e9;for(let k=0;k<16;k++){const a=k/16*Math.PI*2,rr=180+Math.random()*160,x=f.x+Math.cos(a)*rr,y=f.y+Math.sin(a)*rr;
         if(!tdFree(M,x,y,FR+6))continue;let s=0;for(const z of zs){const d=Math.hypot(z.x-x,z.y-y);s+=Math.min(d,700)-(d<200?400:0)}s-=Math.abs(x-M.w/2)*.05+Math.abs(y-M.h/2)*.05;if(s>bs){bs=s;best=[x,y]}}
-      br.fl=best}else br.flT-=lastDt;if(br.fl)tdSteer(b,br.fl[0],br.fl[1]);if(nd<120&&Math.random()<lastDt*(2+lvl()*2)){const z=zs[0];me.dir=me.dir||{x:1,y:0};grabQueued=true}}
+      br.fl=best}else br.flT-=lastDt;if(br.fl)tdSteer(b,br.fl[0],br.fl[1]);if(nd<120&&Math.random()<lastDt*(2+lvl()*2)&&!nearSpot(M,f)){me.dir=me.dir||{x:1,y:0};grabQueued=true}}
   else{if(!br.wp||Math.random()<lastDt*.2){const sp=tdSpawn(M);br.wp=feet(sp.x,sp.y)}tdSteer(b,br.wp.x,br.wp.y,{near:30})}};
 TB.hide=b=>{const s=G.hd,br=b.br,M=tdMap(),f=feet(me.x,me.y);if(!s)return;const now=Date.now();
   if(s.sk.includes(myPeer)){if(now<s.he)return;
-    let tgt=null,bd=1e9;for(const p of allPeers()){if(s.sk.includes(p)||isOut(p))continue;const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-f.x,g.y-f.y);
-      const seen=d<240&&losClear(M,f.x,f.y-14,g.x,g.y-14)&&!(inBush(M,g)&&d>90);if((seen||(hidePinging(s)&&lvl()>0))&&d<bd){bd=d;tgt=g}}
-    if(tgt){br.last=tgt;tdSteer(b,tgt.x,tgt.y,{near:0});if(bd<120&&Math.random()<lastDt*2){me.dir={x:(tgt.x-f.x)/bd,y:(tgt.y-f.y)/bd};grabQueued=true}return}
-    if(br.last){if(tdSteer(b,br.last.x,br.last.y,{near:20})<30)br.last=null;return}
-    if(!br.wp||Math.hypot(br.wp.x-f.x,br.wp.y-f.y)<50||br.wpT<=0){br.wpT=8;const opts=[];for(const k of M.bush)opts.push({x:k.x,y:k.y});for(let i=0;i<4;i++){const sp=tdSpawn(M);opts.push(feet(sp.x,sp.y))}
-      br.vis=br.vis||[];const pick=opts.filter(o=>!br.vis.some(v=>Math.hypot(v.x-o.x,v.y-o.y)<150));const o=(pick.length?pick:opts)[Math.floor(Math.random()*(pick.length||opts.length))];br.wp=o;br.vis.push(o);if(br.vis.length>8)br.vis.shift()}
-    else br.wpT-=lastDt;tdSteer(b,br.wp.x,br.wp.y,{near:10});return}
-  // hider: pick a spot (a plant if one's free), far from where the seeker starts, and keep still
-  const seekers=s.sk.map(fOf).filter(Boolean);let threat=null,td=1e9;for(const g of seekers){const d=Math.hypot(g.x-f.x,g.y-f.y);if(d<td&&(d<260&&losClear(M,f.x,f.y,g.x,g.y)||d<110)){td=d;threat=g}}
-  const choose=avoid=>{const taken=[...BOTS.values()].filter(x=>x!==b&&x.br.hs).map(x=>x.br.hs);const opts=M.bush.map(k=>({x:k.x,y:k.y,bush:1}));for(let i=0;i<6;i++){const sp=tdSpawn(M);opts.push(feet(sp.x,sp.y))}
-    let best=null,bs=-1e9;for(const o of opts){if(taken.some(t=>Math.hypot(t.x-o.x,t.y-o.y)<80))continue;let sc=Math.hypot(o.x-M.w/2,o.y-M.h/2)*.4+(o.bush?400:0)+Math.random()*200;if(avoid)sc+=Math.min(1200,Math.hypot(o.x-avoid.x,o.y-avoid.y))*1.5-Math.hypot(o.x-f.x,o.y-f.y)*.3;if(sc>bs){bs=sc;best=o}}return best};
-  if(!br.hs)br.hs=choose(null);
-  if(threat&&(!br.runT||br.runT<=0)){br.hs=choose(threat);br.runT=2.5;grabQueued=Math.random()<.5+lvl()*.2}if(br.runT>0)br.runT-=lastDt;
-  if(hidePinging(s)&&!br.pg&&lvl()>0&&Math.random()<.5){br.hs=choose(f)}br.pg=hidePinging(s);
-  if(br.hs)tdSteer(b,br.hs.x,br.hs.y,{near:6})};
+    let tgt=null,bd=1e9;for(const p of allPeers()){if(s.sk.includes(p)||isOut(p)||isHid(p))continue;const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-f.x,g.y-f.y);
+      if(d<240&&losClear(M,f.x,f.y-14,g.x,g.y-14)&&d<bd){bd=d;tgt=g}}
+    if(tgt){br.last={x:tgt.x,y:tgt.y};tdSteer(b,tgt.x,tgt.y,{near:0});if(bd<120&&Math.random()<lastDt*2&&!nearSpot(M,f)){me.dir={x:(tgt.x-f.x)/bd,y:(tgt.y-f.y)/bd};grabQueued=true}return}
+    // a ping or a last sighting: open the closest hiding spot to it
+    if(hidePinging(s)&&lvl()>0){let best=null,bdd=1e9;for(const p of allPeers()){if(s.sk.includes(p)||isOut(p))continue;const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-f.x,g.y-f.y);if(d<bdd){bdd=d;best=g}}if(best)br.last={x:best.x,y:best.y}}
+    if(br.last){const sp=spotNear(M,br.last,200);if(sp&&now-((br.seen||{})[sp.k]||0)>4000){if(searchAt(b,sp))br.last=null;return}if(tdSteer(b,br.last.x,br.last.y,{near:20})<30)br.last=null;return}
+    const left=(M.spots||[]).filter(q=>now-((br.seen||{})[q.k]||0)>15000).sort((x,y)=>Math.hypot(x.ix-f.x,x.iy-f.y)-Math.hypot(y.ix-f.x,y.iy-f.y));
+    if(left.length&&Math.random()<.995){searchAt(b,left[Math.min(left.length-1,lvl()===0?1:0)]);return}
+    if(!br.wp||Math.hypot(br.wp.x-f.x,br.wp.y-f.y)<50){const sp=tdSpawn(M);br.wp=feet(sp.x,sp.y)}tdSteer(b,br.wp.x,br.wp.y,{near:10});return}
+  // hider: claim a cabinet/pot far from where the seeker starts, get in, sit still; move house after a ping sometimes
+  if(isHid(myPeer)){if(hidePinging(s)&&!br.pg&&lvl()>0&&Math.random()<.4){grabQueued=true;br.spk=undefined;br.mv=1}br.pg=hidePinging(s);return}
+  br.pg=hidePinging(s);
+  const seekers=s.sk.map(fOf).filter(Boolean);
+  let sp=br.spk!==undefined?(M.spots||[])[br.spk]:null;if(sp&&s.occ&&s.occ[sp.k]&&s.occ[sp.k]!==myPeer)sp=null;
+  if(!sp){const L=freeSpots(b,M);let best=null,bs=-1e9;for(const q of L){let sc=Math.random()*300-Math.hypot(q.ix-f.x,q.iy-f.y)*.25;
+      for(const g of seekers)sc+=Math.min(900,Math.hypot(q.ix-g.x,q.iy-g.y))*(now<s.he?.2:.8);if(sc>bs){bs=sc;best=q}}sp=best}
+  if(sp)goHide(b,sp);else{if(!br.wp){const q=tdSpawn(M);br.wp=feet(q.x,q.y)}tdSteer(b,br.wp.x,br.wp.y,{near:10})}};
 
 // ---------- word & drawing games ----------
 const LIAR_HINTS={"음식":["맛있지","자주 먹어","배달로도 시켜","친구랑 먹으면 좋아","가끔 생각나","호불호 있을걸","한국에서 흔해"],"동물":["귀여워","동물원에 있어","사진 많이 찍혀","생각보다 무서워","다리가 있어","TV에 자주 나와"],
@@ -378,3 +396,18 @@ renderPanel=function(){_renderPanelB();const body=$("panelBody");if($("panel").h
     sec.append(row,el("div",{class:"optrow"},el("span",{text:"실력"}),seg))}
   else sec.append(el("p",{class:"muted",text:n?"방장이 봇을 넣었어":"방장만 봇을 넣을 수 있어"}));
   const ppl=[...body.querySelectorAll(".psec")].find(s=>s.querySelector(".pl"));if(ppl)ppl.before(sec);else body.append(sec)};
+
+// ---------- room menu: leave / new room / go to another room ----------
+function gotoRoom(code){try{if(code)sessionStorage.setItem("kk-auto",code)}catch(e){}
+  history.replaceState(null,"",location.pathname+location.search+(code?"#"+code:""));location.reload()}
+const _renderPanelR=renderPanel;
+renderPanel=function(){_renderPanelR();const body=$("panelBody");if($("panel").hidden||body.querySelector(".roomsec"))return;
+  const inp=el("input",{class:"code-in",placeholder:"방 코드",maxlength:24,autocomplete:"off","aria-label":"방 코드"}),go=()=>{const c=roomCode(inp.value);if(c&&c!==ROOM)gotoRoom(c)};
+  inp.addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter")go()});
+  const codeRow=el("div",{class:"row",hidden:true},inp,el("button",{class:"btn sm",onclick:go},"이동"));
+  const sec=el("section",{class:"psec roomsec"},el("h3",{text:`🚪 방 · ${ROOM}`}),
+    el("div",{class:"row"},el("button",{class:"btn sm",onclick:()=>gotoRoom(Math.random().toString(36).slice(2,7))},"＋ 새 방 만들기"),
+      el("button",{class:"btn sm",onclick:()=>{codeRow.hidden=!codeRow.hidden;if(!codeRow.hidden)inp.focus()}},"# 다른 방으로"),
+      el("button",{class:"btn sm",onclick:()=>gotoRoom("")},"🚪 나가기")),codeRow);
+  body.prepend(sec)};
+setTimeout(()=>{let a=null;try{a=sessionStorage.getItem("kk-auto");sessionStorage.removeItem("kk-auto")}catch(e){}if(a&&!entered)enterRoom(roomCode(a))},400);

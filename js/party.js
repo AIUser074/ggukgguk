@@ -1,7 +1,7 @@
 "use strict";
 // ---------- more platformer modes (꼬리잡기, 줄넘기, 운석 생존), spectating, party mode ----------
 XKEYS.push("tl");XTOPICS.push("tsteal");
-Object.assign(XOPT,{tt2:60,pr:5});G.opt=Object.assign({},XOPT,G.opt);
+Object.assign(XOPT,{tt2:45,pr:5});G.opt=Object.assign({},XOPT,G.opt);
 
 // ================= 🦊 꼬리잡기 =================
 function drawTail(p,t,blink){const q=posOf(p);if(!q)return;const f=p===myPeer?me.f:(others.get(p)?.p?.f||1),bx=q.x+PW/2-f*(PW/2-4),by=q.y+PH-18;
@@ -9,9 +9,9 @@ function drawTail(p,t,blink){const q=posOf(p);if(!q)return;const f=p===myPeer?me
   for(let i=6;i>=0;i--){const x=bx-f*i*8,y=by+Math.sin(t*12+i*.9)*4-i*1.5,r=9-i*.6;
     ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.fill();ctx.fillStyle=i>=5?"#fff":"#ff8a2a";ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}}
 addMode("tail",{name:"꼬리잡기",icon:"🦊",desc:"꼬리 뺏고 끝까지 지키기",min:2,maps:true,
-  opts:[{k:"tt2",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🦊 꼬리 단 사람한테 몸으로 부딪혀서 뺏어!"]},{key:"tl",
+  opts:[{k:"tt2",label:"시간",vals:[30,45,60],fmt:v=>v+"초"}],keys:["🦊 꼬리 단 사람한테 몸으로 부딪혀서 뺏어!"]},{key:"tl",
   start(){const ps=shuffled(allPeers()),h={};ps.slice(0,Math.max(1,Math.floor(ps.length/2))).forEach(p=>h[p]=1);
-    G.tl={h,cd:{},t:{},end:G.st+([45,60,90].includes(G.opt.tt2)?G.opt.tt2:60)*1000,ev:null}},
+    G.tl={h,cd:{},t:{},end:G.st+([30,45,60].includes(G.opt.tt2)?G.opt.tt2:45)*1000,ev:null}},
   host(){const s=G.tl;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers();
     for(const p of Object.keys(s.h))if(!ps.includes(p)){delete s.h[p];const free=ps.filter(q=>!s.h[q]);if(free.length)s.h[free[Math.floor(Math.random()*free.length)]]=1}
     for(const p in s.h)s.t[p]=Math.round((s.t[p]||0)+lastDt*1000);

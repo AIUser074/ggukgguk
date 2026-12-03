@@ -317,7 +317,7 @@ function drawHud(t){
     ctx.fillStyle="rgba(18,13,34,.85)";roundRect(ctx,W/2-150,10,300,52,14);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#000";ctx.stroke();
     ctx.font=`34px ${FONT_D}`;ctx.textAlign="center";
     ctx.fillStyle=TEAM[0];ctx.fillText(String(G.sc[0]),W/2-60,48);ctx.fillStyle="#f4eefc";ctx.fillText(":",W/2,46);ctx.fillStyle=TEAM[1];ctx.fillText(String(G.sc[1]),W/2+60,48);
-    ctx.font=`14px ${FONT_B}`;ctx.fillStyle="#a99cc8";ctx.fillText(`${G.m==="soccer"?G.opt.win:G.opt.pts}점 먼저 내면 승리`,W/2,78);
+    ctx.font=`14px ${FONT_B}`;ctx.fillStyle="#a99cc8";ctx.fillText(`${G.m==="soccer"?G.opt.win:G.opt.pts}점 먼저 · 남은 시간 ${Math.max(0,Math.ceil((G.st+TIME_CAP[G.m]*1000-Math.max(wall,G.st))/1000))}초`,W/2,78);
     if(myTeam!==undefined){ctx.textAlign="left";outlined(ctx,myTeam===0?`${TEAMNAME[0]} → 골대`:`골대 ← ${TEAMNAME[1]}`,16,30,TEAM[myTeam],18,FONT_B,4)}
     if(G.gl>=0&&G.win<0&&wall-G.glT<(G.m==="soccer"?2200:1600))bigText(G.m==="soccer"?`골!! ${TEAMNAME[G.gl]}팀 득점`:`${TEAMNAME[G.gl]}팀 ${G.lp||2}점!`,280,TEAM[G.gl]);
     if(G.m==="hoops"&&G.ph==="play"&&wall>=G.st){
@@ -339,6 +339,7 @@ function drawHud(t){
       ctx.fillStyle="rgba(18,13,34,.8)";roundRect(ctx,14,y-14,260,22,8);ctx.fill();
       ctx.fillStyle=peerColor(p);roundRect(ctx,16,y-12,256*frac,18,7);ctx.fill();
       ctx.textAlign="left";outlined(ctx,`${c.hd===p?"👑 ":""}${peerName(p)} ${v.toFixed(1)}초`,22,y+3,"#fff",14,FONT_B,3);y+=26}
+    if(G.ph==="play"&&wall>=G.st)timerText(G.st+TIME_CAP.crown*1000);
     if(c.hd===myPeer)hint("👑 도망쳐! 밟히면 뺏겨","#ffcf3d");
     else if(c.hd)hint([{k:"jump"},` ${peerName(c.hd)} 머리 밟기`]);else hint("👑 먼저 줍기!");
   }else if(G.m==="sumo"||G.m==="dodge"){

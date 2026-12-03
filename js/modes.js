@@ -7,7 +7,7 @@
 //   deco(t)  world-space drawing                    overlay()  screen-space HUD
 //   arena()  a custom map (otherwise the shared arena maps are used when the mode has maps:true)
 const XT={},XKEYS=["tg","gm","rc","hx","ox"],XTOPICS=["tag","gkick","tile","rfin"];
-const XOPT={tt:20,gt:90,rl:1,rh:1};
+const XOPT={tt:10,gt:60,rl:1,rh:1};
 function addMode(id,def,hooks){MODES[id]=def;MODE_ORDER.push(id);XT[id]=hooks;if(def.keys)MODE_KEYS[id]=def.keys;if(def.elim)ELIM[id]=1}
 // option defaults for the new modes
 const _newG=newG;newG=function(){const g=_newG();Object.assign(g.opt,XOPT,g.opt);return g};
@@ -49,9 +49,9 @@ function touching(p){const o=others.get(p);return o&&Math.abs(o.dx-me.x)<PW+4&&M
 
 // ================= 🏃 술래잡기 (countdown tag) =================
 const secs1=ms=>(Math.max(0,ms)/1000).toFixed(1);
-const tagT=()=>[15,20,30].includes(G.opt.tt)?G.opt.tt:20;
+const tagT=()=>[7,10,15].includes(G.opt.tt)?G.opt.tt:10;
 addMode("tag",{name:"술래잡기",icon:"🏃",desc:"술래인 동안 내 시간이 줄어, 0초면 탈락",min:2,maps:true,elim:true,
-  opts:[{k:"tt",label:"내 시간",vals:[15,20,30],fmt:v=>v+"초"}],keys:["🏃 도망쳐! 술래면 ",{k:"right"}," 몸으로 터치"]},{key:"tg",
+  opts:[{k:"tt",label:"내 시간",vals:[7,10,15],fmt:v=>v+"초"}],keys:["🏃 도망쳐! 술래면 ",{k:"right"}," 몸으로 터치"]},{key:"tg",
   start(){const tl={};for(const p of allPeers())tl[p]=tagT()*1000;G.tg={it:null,cd:0,tl,ev:null}},
   host(){const t=G.tg;if(!t)return;const now=Date.now();if(now<G.st)return;
     const alive=allPeers().filter(p=>!G.out.includes(p));
@@ -115,9 +115,9 @@ function reconcileGems(s,L){
   for(let k=L.length-1;k>=0;k--)if(!ids.has(L[k].i))L.splice(k,1);
 }
 addMode("gems",{name:"보석 쟁탈전",icon:"💎",desc:"보석을 굴려서 우리 금고로! 끝날 때 많은 팀 승리",min:2,team:true,
-  opts:[{k:"gt",label:"시간",vals:[60,90,120],fmt:v=>v+"초"}],keys:["💎 몸으로 밀어서 ",{k:"left"},{k:"right"}," 우리 금고로"]},{key:"gm",
+  opts:[{k:"gt",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["💎 몸으로 밀어서 ",{k:"left"},{k:"right"}," 우리 금고로"]},{key:"gm",
   arena(){return hoardArena},
-  start(){G.gm={b:[],n:1,q:{},nx:G.st,t:0,end:G.st+(G.opt.gt||90)*1000};xtL.gems=[]},
+  start(){G.gm={b:[],n:1,q:{},nx:G.st,t:0,end:G.st+(G.opt.gt||60)*1000};xtL.gems=[]},
   host(){const s=G.gm;if(!s)return;const now=Date.now(),L=xtL.gems||(xtL.gems=[]);
     if(now>=s.nx&&L.length<GEM_MAX){L.push({i:s.n++,x:W/2+(Math.random()-.5)*320,y:40,vx:(Math.random()-.5)*240,vy:0});s.nx=now+(L.length<7?500:5000)}
     s.b=L.map(g=>[g.i,Math.round(g.x),Math.round(g.y),Math.round(g.vx),Math.round(g.vy)]);s.t=now;
@@ -218,14 +218,14 @@ addMode("race2",{name:"장애물 레이스",icon:"🏎️",desc:"매 판 다른 
   tick(dt,now){const a=arena();if(!a||!playing())return;
     for(const c of a.cps)if(me.x>c&&c>(xtL.cp||0)&&me.onGround){xtL.cp=c;popup(me.x+PW/2,me.y-20,"체크포인트!","#5ef0c0")}
     if(!xtL.fin&&me.x+PW/2>=a.fin){xtL.fin=1;toHost("rfin",{ms:Date.now()-G.st});popup(me.x+PW/2,me.y-20,"도착!","#5ef0c0");confetti(me.x+PW/2,me.y)}
-    if(xtL.fin||now<(xtL.inv||0)||me.s==="held")return;
+    if(xtL.fin||now<(xtL.inv||0))return;
     const t=hzTime();
     for(const h of a.hz){if(Math.abs((h.x??h.px)-me.x)>360)continue;const q=hzPos(h,t);let hit=false;
       if(h.k==="spike")hit=me.x+PW-6>h.x&&me.x+6<h.x+h.w&&me.y+PH>h.y+6;
       else if(h.k==="saw")hit=circleHitsMe(q.x,q.y,h.r-4);
       else if(h.k==="laser")hit=q.on&&me.x+PW-6>h.x-5&&me.x+6<h.x+5;
-      else if(h.k==="ham"&&circleHitsMe(q.x,q.y,h.r-2)){xtL.inv=now+700;me.vx=(q.v>=0?1:-1)*820;me.vy=-480;me.s="tumble";me.until=performance.now()+5000;me.onGround=false;popup(me.x+PW/2,me.y-20,"쾅!","#ff9a4d");if(typeof sfx==="function")sfx("shove");return}
-      if(hit){xtL.inv=now+900;stars(me.x+PW/2,me.y+PH/2);placeMe(a.spawn());popup(me.x+PW/2,me.y-20,"아야! 체크포인트로","#ff5a6e");if(typeof sfx==="function")sfx("wrong");return}}},
+      else if(h.k==="ham"&&circleHitsMe(q.x,q.y,h.r-2)){xtL.inv=now+700;me.heldBy=null;me.vx=(q.v>=0?1:-1)*820;me.vy=-480;me.s="tumble";me.until=performance.now()+5000;me.onGround=false;popup(me.x+PW/2,me.y-20,"쾅!","#ff9a4d");if(typeof sfx==="function")sfx("shove");return}
+      if(hit){xtL.inv=now+900;if(me.s==="held"){me.s="ok";me.heldBy=null}stars(me.x+PW/2,me.y+PH/2);placeMe(a.spawn());popup(me.x+PW/2,me.y-20,"아야! 체크포인트로","#ff5a6e");if(typeof sfx==="function")sfx("wrong");return}}},
   deco(t){const a=arena();if(!a)return;const ht=hzTime();
     for(const h of a.hz){const hx=h.x??h.px;if(hx<camX-400||hx>camX+W+400)continue;const q=hzPos(h,ht);
       if(h.k==="spike"){for(let sx=h.x;sx<h.x+h.w-4;sx+=18){ctx.fillStyle="#000";ctx.beginPath();ctx.moveTo(sx-2,h.y+h.h+1);ctx.lineTo(sx+9,h.y-4);ctx.lineTo(sx+20,h.y+h.h+1);ctx.fill();
