@@ -70,6 +70,7 @@ function syncBots(){
 function botsFrame(dt,now){
   if(!isHost||!entered){BOTS.clear();return}
   syncBots();if(!BOTS.size)return;
+  deliverHits(); // my throw/shove from this frame lands before the bot moves
   botHostEntry={p:presenceOf(me),dx:me.x,dy:me.y,buf:[],offs:[]};
   for(const b of BOTS.values()){
     if(b.r!==G.r){b.r=G.r;b.xt=Object.create(xtL);b.br={};

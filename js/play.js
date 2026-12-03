@@ -254,7 +254,7 @@ function receive(kind,from,d){
   if(isOut(myPeer))return;
   if(kind==="stomp"){if(me.s==="squash"||now<(me.immune||0))return;me.heldBy=null;me.s="squash";me.until=now+1300;me.immune=now+2800;me.vx=0;if(me.vy<0)me.vy=0}
   else if(kind==="grab"){if(me.s==="held"&&me.heldBy!==from)return;me.s="held";me.heldBy=from;me.heldOk=false;me.until=now+6000;me.mash=0;me.vx=me.vy=0}
-  else if(kind==="throw"){if(me.heldBy!==from)return;me.heldBy=null;me.s="tumble";me.until=now+5000;
+  else if(kind==="throw"){if(me.heldBy!==from&&!(me.relBy===from&&now-(me.relT||0)<600))return;me.heldBy=null;me.s="tumble";me.until=now+5000;
     me.vx=clamp(+d.vx||0,-1400,1400);me.vy=clamp(+d.vy||0,-1400,200);me.onGround=false}
   else if(kind==="shove"){me.heldBy=null;me.holding=null;me.vx=clamp(+d.vx||0,-900,900);me.vy=-340;me.s="tumble";me.until=now+5000;me.onGround=false}
   if((kind==="shove"||kind==="throw")&&G.m==="crown"&&G.crown&&G.crown.hd===myPeer)toHost("drop",{x:Math.round(me.x+PW/2),y:Math.round(me.y)});
@@ -458,7 +458,7 @@ function modeEffects(){
   const c=G.crown;
   if(G.m==="crown"&&c&&c.sl&&c.sl.at!==seenSteal){seenSteal=c.sl.at;toast(c.sl.by===myPeer?"👑 왕관 뺏었다!":`👑 ${peerName(c.sl.by)}가 왕관을 뺏었어`)}
 }
-function release(vy){me.s="ok";me.heldBy=null;me.heldOk=false;me.vy=vy;me.vx=(Math.random()<.5?-1:1)*200;me.mash=0;me.onGround=false;pushPresence(true)}
+function release(vy){me.relBy=me.heldBy;me.relT=performance.now();me.s="ok";me.heldBy=null;me.heldOk=false;me.vy=vy;me.vx=(Math.random()<.5?-1:1)*200;me.mash=0;me.onGround=false;pushPresence(true)}
 function raceExtras(now){
   for(const it of ITEMS){
     if(now<it.back)continue;
