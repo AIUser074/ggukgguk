@@ -124,7 +124,8 @@ const ball={x:W/2,y:200,vx:0,vy:0}; // locally simulated; host's is authoritativ
 function setStatus(){
   const n=others.size;
   dot.classList.toggle("on",connected);
-  statusText.textContent=`방 ${ROOM} · `+(!room?"연결 실패 — 새로고침해봐":!connected?"재연결 중…":n?`${n+1}명 접속 중`+(isHost?" · 내가 방장":""):"아직 혼자야 — 링크를 공유해봐");
+  const ping=room&&room.ping?room.ping():0;
+  statusText.textContent=`방 ${ROOM} · `+(!room?"연결 실패 — 새로고침해봐":!connected?"재연결 중…":(n?`${n+1}명 접속 중`+(isHost?" · 내가 방장":""):"아직 혼자야 — 링크를 공유해봐")+(ping?` · 핑 ${ping}ms`:""));
 }
 function electHost(){
   const labels=[myPeer,...others.keys()].sort();
@@ -148,9 +149,9 @@ async function initRoom(){
       const o=others.get(p.peer);
       if(o){
         if(pr.e&&pr.et&&pr.et!==o.lastEt){o.lastEt=pr.et;addLog(clean(pr.n)||"누군가",safeColor(pr.c),clean(pr.e,30))}
-        if(o.p!==pr)o.rt=performance.now();
+        if(o.p!==pr)addSample(o,pr);
         o.p=pr;
-      }else others.set(p.peer,{p:pr,dx:pr.x,dy:pr.y,guest:p.guest,lastEt:pr.et,rt:performance.now()});
+      }else{const o2={p:pr,dx:pr.x,dy:pr.y,guest:p.guest,lastEt:pr.et,buf:[],offs:[]};addSample(o2,pr);others.set(p.peer,o2)}
     }
     for(const k of [...others.keys()])if(!live.has(k))others.delete(k);
     if(me.holding&&me.holding!=="__dummy"&&!others.has(me.holding))me.holding=null;
@@ -158,6 +159,7 @@ async function initRoom(){
     if(!isHost){const hg=others.get(hostPeer)?.p?.G;if(hg&&typeof hg==="object"){lastHostG=hg;adoptG(hg)}}
     renderRoster();setStatus();
   });
+  setInterval(setStatus,1000);
   room.on("stomp",m=>onHit("stomp",m));
   room.on("grab",m=>onHit("grab",m));
   room.on("throw",m=>onHit("throw",m));
@@ -171,9 +173,9 @@ function send(topic,data){if(room&&connected)room.emit(topic,data).catch(()=>{})
 let lastSent="";
 function pushPresence(force){
   if(!room)return;
-  const pr={n:me.name,c:me.color,x:Math.round(me.x),y:Math.round(me.y),vx:Math.round(me.vx),vy:Math.round(me.vy),og:me.onGround?1:0,f:me.f,s:me.s,h:me.heldBy,g:me.holding,e:me.emo,et:me.emoT,
+  const pr={t:Date.now(),n:me.name,c:me.color,x:Math.round(me.x),y:Math.round(me.y),vx:Math.round(me.vx),vy:Math.round(me.vy),og:me.onGround?1:0,f:me.f,s:me.s,h:me.heldBy,g:me.holding,e:me.emo,et:me.emoT,
     im:performance.now()<(me.immune||0)?1:0,G:isHost?packG():null};
-  const key=JSON.stringify(pr);if(!force&&key===lastSent)return;lastSent=key;
+  const key=JSON.stringify({...pr,t:0});if(!force&&key===lastSent)return;lastSent=key;
   room.presence(pr).catch(()=>{});
 }
 function packG(){
@@ -193,7 +195,10 @@ function adoptG(hg){
     ball.vx=bvx;ball.vy=bvy;
   }
 }
+let rosterKey="";
 function renderRoster(){
+  const rk=G.m+"|"+me.name+me.color+"|"+[...others].map(([k,o])=>k+(o.p.n||"")+(o.p.c||"")+(G.tm[k]??"")).join(",")+(dummy?"d":"")+(G.tm[myPeer]??"");
+  if(rk===rosterKey)return;rosterKey=rk;
   rosterEl.textContent="";
   rosterTitle.textContent=G.m==="soccer"?"축구":G.m==="race"?"빨리 오르기":"대기실";
   const add=(name,color,tag)=>{const li=document.createElement("li");const i=document.createElement("i");i.style.background=color;li.append(i,document.createTextNode(name+(tag?" "+tag:"")));rosterEl.appendChild(li)};
@@ -501,15 +506,37 @@ function update(dt,now){
   }
   hostTick(now);
   updateDummy(dt,now);
-  // remote players: predict where they are now from their last position + velocity, then ease toward it
-  for(const [,o] of others){
-    const p=o.p,a=Math.min(.2,(now-(o.rt||now))/1000);let tx=p.x,ty=p.y;
-    if(p.s!=="held"&&typeof p.vx==="number"){tx=clamp(p.x+p.vx*a,0,W-PW);if(!p.og)ty=p.y+(p.vy||0)*a+GRAV*a*a/2}
-    const k=1-Math.pow(0.00002,dt);o.dx+=(tx-o.dx)*k;o.dy+=(ty-o.dy)*k;
-    if(Math.abs(tx-o.dx)>300)o.dx=tx;if(Math.abs(ty-o.dy)>300)o.dy=ty;
-  }
+  for(const [,o] of others)interp(o);
   for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=(f.g||0)*dt;if(f.t>f.life)fx.splice(i,1)}
   pushPresence(false);
+}
+// ---------- remote smoothing ----------
+// Each presence carries the sender's clock time. We keep a short buffer and draw every remote player
+// a little in the past (delay adapts to how bumpy the connection is), interpolating between real samples,
+// so bursts and gaps from the relay don't show up as teleporting or floating.
+function addSample(o,pr){
+  const rx=Date.now(),t=+pr.t||rx;
+  o.offs.push(rx-t);if(o.offs.length>90)o.offs.shift();
+  o.off=Math.min(...o.offs);
+  const late=rx-t-o.off;o.jit=o.jit===undefined?late:o.jit*.9+late*.1;
+  if(o.buf.length&&t<=o.buf[o.buf.length-1].t)return;
+  o.buf.push({t,x:pr.x,y:pr.y,vx:+pr.vx||0,vy:+pr.vy||0,og:pr.og});
+  if(o.buf.length>40)o.buf.shift();
+}
+function interp(o){
+  const b=o.buf;if(!b.length)return;
+  const delay=clamp(60+(o.jit||0)*1.6,60,320);
+  const rt=Date.now()-(o.off||0)-delay;
+  let i=b.length-1;while(i>0&&b[i-1].t>rt)i--;
+  const s1=b[i],s0=i>0?b[i-1]:null;
+  if(s0&&rt>=s0.t&&rt<=s1.t){
+    const u=(rt-s0.t)/Math.max(1,s1.t-s0.t);
+    if(Math.abs(s1.x-s0.x)>300||Math.abs(s1.y-s0.y)>300){o.dx=s1.x;o.dy=s1.y;return}
+    o.dx=s0.x+(s1.x-s0.x)*u;o.dy=s0.y+(s1.y-s0.y)*u;
+  }else if(rt>s1.t){ // ran past the newest sample: coast briefly on its velocity
+    const a=Math.min(.12,(rt-s1.t)/1000);
+    o.dx=clamp(s1.x+s1.vx*a,0,W-PW);o.dy=s1.og?s1.y:s1.y+s1.vy*a+GRAV*a*a/2;
+  }else{o.dx=s1.x;o.dy=s1.y}
 }
 function raceExtras(now){
   for(const it of ITEMS){
