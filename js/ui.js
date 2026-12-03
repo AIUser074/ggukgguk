@@ -1,22 +1,23 @@
 "use strict";
-// ---------- DOM: title screen, room menu, settings, toasts, chat, touch pad ----------
+// ---------- DOM: title, game menu, settings, keyboard map, tutorial, toasts, chat, touch pad ----------
 const $=id=>document.getElementById(id);
 function el(tag,props,...kids){const e=document.createElement(tag);if(props)for(const k in props){if(k==="class")e.className=props[k];else if(k==="text")e.textContent=props[k];else if(k.startsWith("on"))e.addEventListener(k.slice(2),props[k]);else if(props[k]!==false&&props[k]!=null)e.setAttribute(k,props[k]===true?"":props[k])}for(const c of kids)if(c!=null)e.append(c);return e}
+const isTouch=()=>document.documentElement.classList.contains("touch");
 
-// ---- status line / toasts / chat log ----
+// ---- status chip / toasts / chat log ----
 function uiStatus(){
-  const dot=$("dot"),st=$("statusText");if(!dot)return;
-  dot.classList.toggle("on",connected);
-  if(!entered){st.textContent="입장 전";return}
+  const st=$("statusText"),dot=$("dot");if(!st)return;
+  if(!entered)return;
   const ping=room&&room.ping?room.ping():0;
-  const mode=G.m==="lobby"?"대기실":`${MODES[G.m].icon} ${MODES[G.m].name}`;
-  st.textContent=!room?"연결 실패 — 새로고침해봐":!connected?"연결 중…":`${others.size+1}명 · ${mode}`+(ping?` · 핑 ${ping}ms`:"");
+  dot.className="dot "+(!connected?"bad":ping>160?"bad":ping>80?"mid":"ok");
+  $("stat").title=connected?`연결됨 · 핑 ${ping||"?"}ms`:"연결 중…";
+  st.textContent=!room?"연결 실패":!connected?"연결 중…":`👥 ${others.size+1}`+(G.m!=="lobby"?`  ${MODES[G.m].icon}`:"");
 }
 function toast(msg){
   const box=$("toasts");if(!box)return;
   const t=el("div",{class:"toast",text:msg});box.append(t);
-  setTimeout(()=>t.classList.add("bye"),2600);setTimeout(()=>t.remove(),3000);
-  while(box.children.length>4)box.firstChild.remove();
+  setTimeout(()=>t.classList.add("bye"),2400);setTimeout(()=>t.remove(),2800);
+  while(box.children.length>3)box.firstChild.remove();
 }
 function addLog(name,color,text){
   const log=$("log");const b=el("b",{text:name});b.style.color=color;
@@ -37,27 +38,67 @@ function uiEscape(){
 function uiTogglePanel(){if(!$("panel").hidden){closeModals();return}closeModals();$("panel").hidden=false;panelKey="";renderPanel()}
 function openSettings(tab){closeModals();$("settings").hidden=false;renderSettings(tab||setTab)}
 
-// ---- character editor (title screen + settings) ----
+// ---- keycaps, mouse icon, keyboard map ----
+function kc(code){return el("kbd",{class:"kc",text:keyLabel(code)})}
+function mouseIcon(btn){ // a little mouse with the left or right button lit
+  return el("span",{class:"mi-mouse "+(btn==="L"?"l":"r"),title:btn==="L"?"마우스 왼쪽":"마우스 오른쪽"},el("i"),el("i"));
+}
+const KB_ROWS=[
+  ["Escape","Digit1","Digit2","Digit3","Digit4","Digit5","Digit6","Digit7","Digit8","Digit9","Digit0"],
+  ["Tab","KeyQ","KeyW","KeyE","KeyR","KeyT","KeyY","KeyU","KeyI","KeyO","KeyP"],
+  ["KeyA","KeyS","KeyD","KeyF","KeyG","KeyH","KeyJ","KeyK","KeyL","Enter"],
+  ["ShiftLeft","KeyZ","KeyX","KeyC","KeyV","KeyB","KeyN","KeyM"],
+  ["Space"]];
+const KB_ARROWS=[["","ArrowUp",""],["ArrowLeft","ArrowDown","ArrowRight"]];
+function keyEl(code){
+  const w=code==="Space"?"space":["Tab","Enter","ShiftLeft","Escape"].includes(code)?"wide":"";
+  return el("span",{class:"kk"+(w?" "+w:""),"data-code":code},el("b",{text:keyLabel(code)}),el("i"));
+}
+function keyboardEl(compact){
+  const main=el("div",{class:"kb-main"});
+  for(const row of KB_ROWS){const r=el("div",{class:"kb-row"});for(const c of row)r.append(keyEl(c));main.append(r)}
+  const arr=el("div",{class:"kb-arrows"});
+  for(const row of KB_ARROWS){const r=el("div",{class:"kb-row"});for(const c of row)r.append(c?keyEl(c):el("span",{class:"kk gap"}));arr.append(r)}
+  const mouse=el("div",{class:"kb-mouse"},el("span",{class:"mb","data-btn":"L"},el("i",{text:ACTION_ICONS.shove})),el("span",{class:"mb","data-btn":"R"},el("i",{text:ACTION_ICONS.grab})));
+  const k=el("div",{class:"kb"+(compact?" compact":"")},main,el("div",{class:"kb-side"},arr,mouse));
+  paintKeyboard(k);return k;
+}
+// colour every key by the action bound to it; `lit` = keys/mouse buttons to make glow (others dim)
+function paintKeyboard(k,lit){
+  for(const e of k.querySelectorAll(".kk[data-code]")){
+    const a=e.dataset.code==="Escape"?"esc":actionFor(e.dataset.code);
+    e.dataset.a=a||"";e.querySelector("i").textContent=a?ACTION_ICONS[a]:"";
+    e.classList.toggle("glow",!!lit&&lit.has(e.dataset.code));e.classList.toggle("dim",!!lit&&!lit.has(e.dataset.code));
+  }
+  for(const b of k.querySelectorAll(".mb")){b.classList.toggle("glow",!!lit&&lit.has("Mouse"+b.dataset.btn));b.classList.toggle("dim",!!lit&&!lit.has("Mouse"+b.dataset.btn))}
+}
+// pressed keys light up on any keyboard map on screen
+addEventListener("keydown",e=>{for(const k of document.querySelectorAll(`.kk[data-code="${e.code}"]`))k.classList.add("down")},true);
+addEventListener("keyup",e=>{for(const k of document.querySelectorAll(`.kk[data-code="${e.code}"]`))k.classList.remove("down")},true);
+addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")for(const b of document.querySelectorAll(`.mb[data-btn="${e.button===2?"R":"L"}"]`))b.classList.add("down")},true);
+addEventListener("pointerup",e=>{if(e.pointerType==="mouse")for(const b of document.querySelectorAll(".mb.down"))b.classList.remove("down")},true);
+
+// ---- character editor: pick by looking, not by reading ----
+function thumb(draw){const c=el("canvas",{width:56,height:56});draw(c.getContext("2d"));return c}
 function charEditor(){
-  const pv=el("canvas",{width:160,height:150,class:"preview","aria-label":"캐릭터 미리보기"});
-  const name=el("input",{class:"name-in",maxlength:10,autocomplete:"off",spellcheck:"false","aria-label":"닉네임",value:me.name});
+  const pv=el("canvas",{width:170,height:160,class:"preview","aria-label":"내 캐릭터"});
+  const name=el("input",{class:"name-in",maxlength:10,autocomplete:"off",spellcheck:"false","aria-label":"닉네임",placeholder:"닉네임",value:me.name});
   name.addEventListener("input",()=>{me.name=clean(name.value)||"익명";store("kk-name",me.name);pushPresence(true);uiDirty()});
   name.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();name.blur()}});
-  const sw=el("div",{class:"swatches",role:"group","aria-label":"몸 색"});
-  COLORS.forEach(c=>{const b=el("button",{class:"swatch","aria-label":"색 "+c,"aria-pressed":String(c===me.color),onclick:()=>{me.color=c;store("kk-color",c);[...sw.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));pushPresence(true)}});b.style.background=c;sw.append(b)});
-  const picker=(label,list,get,set)=>{
-    const v=el("span",{class:"pick-v",text:list[get()]});
-    const step=d=>{set((get()+d+list.length)%list.length);v.textContent=list[get()];pushPresence(true)};
-    return el("div",{class:"pick"},el("span",{class:"pick-l",text:label}),el("button",{class:"btn sm",onclick:()=>step(-1),"aria-label":label+" 이전"},"◀"),v,el("button",{class:"btn sm",onclick:()=>step(1),"aria-label":label+" 다음"},"▶"));
+  const sw=el("div",{class:"swatches",role:"group","aria-label":"색"});
+  const hats=el("div",{class:"picks",role:"group","aria-label":"모자"}),eyes=el("div",{class:"picks",role:"group","aria-label":"눈"});
+  const mini=(g,hat,eye)=>{g.clearRect(0,0,56,56);g.save();g.translate(28-PW/2*.82,54-PH*.82);g.scale(.82,.82);drawChar(g,{x:0,y:0,f:1,s:"ok",color:me.color,hat,eye,noLabel:true},1);g.restore()};
+  const fill=()=>{
+    hats.textContent="";HATS.forEach((h,i)=>hats.append(el("button",{class:"pk","aria-label":h,title:h,"aria-pressed":String(me.hat===i),onclick:()=>{me.hat=i;store("kk-hat",i);pushPresence(true);fill()}},thumb(g=>mini(g,i,me.eye)))));
+    eyes.textContent="";EYES.forEach((n,i)=>eyes.append(el("button",{class:"pk","aria-label":n,title:n,"aria-pressed":String(me.eye===i),onclick:()=>{me.eye=i;store("kk-eye",i);pushPresence(true);fill()}},thumb(g=>{g.clearRect(0,0,56,56);g.save();g.translate(28-6*2.2,30);g.scale(2.2,2.2);g.fillStyle=me.color;roundRect(g,-14,-14,44,26,8);g.fill();drawEyes(g,i,1,"ok",0);g.restore()}))));
+    sw.textContent="";COLORS.forEach(c=>{const b=el("button",{class:"swatch","aria-label":"색","aria-pressed":String(c===me.color),onclick:()=>{me.color=c;store("kk-color",c);pushPresence(true);fill()}});b.style.background=c;sw.append(b)});
   };
-  const hat=picker("모자",HATS,()=>me.hat,v=>{me.hat=v;store("kk-hat",v)});
-  const eye=picker("눈",EYES,()=>me.eye,v=>{me.eye=v;store("kk-eye",v)});
-  const g=pv.getContext("2d");
-  let started=false;
-  (function loop(){if(!pv.isConnected){if(started)return;requestAnimationFrame(loop);return}started=true;const t=performance.now()/1000;g.clearRect(0,0,160,150);
-    g.save();g.translate(80-PW/2*1.6,138-PH*1.6);g.scale(1.6,1.6);
-    drawChar(g,{x:0,y:Math.sin(t*3)*2,f:Math.sin(t*.8)>0?1:-1,s:"ok",color:me.color,hat:me.hat,eye:me.eye,name:"",noLabel:true,moving:false},t);g.restore();requestAnimationFrame(loop)})();
-  return el("div",{class:"editor"},pv,el("div",{class:"editor-r"},el("label",{class:"lbl",text:"닉네임"}),name,el("label",{class:"lbl",text:"몸 색"}),sw,hat,eye));
+  fill();
+  const g=pv.getContext("2d");let started=false;
+  (function loop(){if(!pv.isConnected){if(started)return;requestAnimationFrame(loop);return}started=true;const t=performance.now()/1000;g.clearRect(0,0,170,160);
+    g.save();g.translate(85-PW/2*1.7,150-PH*1.7);g.scale(1.7,1.7);
+    drawChar(g,{x:0,y:Math.sin(t*3)*2,f:Math.sin(t*.8)>0?1:-1,s:"ok",color:me.color,hat:me.hat,eye:me.eye,noLabel:true},t);g.restore();requestAnimationFrame(loop)})();
+  return el("div",{class:"editor"},el("div",{class:"ed-l"},pv,name),el("div",{class:"ed-r"},sw,hats,eyes));
 }
 
 // ---- title screen ----
@@ -68,80 +109,113 @@ function buildTitle(){
   if(msg)j.append(el("p",{class:"warn",text:msg}));
   const code=roomCode(decodeURIComponent(location.hash.slice(1)));
   const go=c=>enterRoom(roomCode(c)||"main");
-  if(code){
-    j.append(el("button",{class:"btn big primary",onclick:()=>go(code)},`🚪 「${code}」 방 입장`));
-    j.append(el("button",{class:"btn ghost",onclick:()=>{history.replaceState(null,"",location.pathname+location.search);buildTitle()}},"다른 방으로"));
-  }else{
-    j.append(el("button",{class:"btn big primary",onclick:()=>go("main")},"⚡ 빠른 입장 (기본방)"));
-    j.append(el("button",{class:"btn big",onclick:()=>go(Math.random().toString(36).slice(2,7))},"✨ 새 방 만들기"));
-    const inp=el("input",{class:"code-in",placeholder:"방 코드",maxlength:24,autocomplete:"off","aria-label":"방 코드"});
-    inp.addEventListener("keydown",e=>{if(e.key==="Enter")go(inp.value)});
-    j.append(el("div",{class:"row"},inp,el("button",{class:"btn",onclick:()=>go(inp.value)},"입장")));
-  }
+  j.append(el("button",{class:"btn big primary",onclick:()=>go(code||"main")},code?`▶ ${code} 방 들어가기`:"▶ 시작"));
+  const inp=el("input",{class:"code-in",placeholder:"방 코드",maxlength:24,autocomplete:"off","aria-label":"방 코드"});
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter")go(inp.value)});
+  const codeRow=el("div",{class:"row",hidden:true},inp,el("button",{class:"btn",onclick:()=>go(inp.value)},"→"));
+  j.append(el("div",{class:"row center"},
+    el("button",{class:"btn ghost",onclick:()=>go(Math.random().toString(36).slice(2,7))},"＋ 새 방"),
+    el("button",{class:"btn ghost",onclick:()=>{codeRow.hidden=false;inp.focus()}},"# 코드로 입장"),
+    code?el("button",{class:"btn ghost",onclick:()=>{history.replaceState(null,"",location.pathname+location.search);buildTitle()}},"⌂ 기본방"):null),codeRow);
 }
 function enterRoom(code){
   ROOM=code;history.replaceState(null,"","#"+code);
-  entered=true;$("title").hidden=true;$("roomCode").textContent=code;$("roomChip").hidden=false;$("tools").hidden=false;
+  entered=true;$("title").hidden=true;$("roomCode").textContent=code;
+  for(const id of ["roomChip","stat","tools"])$(id).hidden=false;
   me.x=200+Math.random()*880;me.y=100;
-  uiStatus();renderHelp();cv.focus();
+  uiStatus();cv.focus();
   initRoom();
+  if(!store("kk-tut"))setTimeout(startTutorial,600);
 }
 
-// ---- room menu ----
-let panelKey="",dirty=true;
+// ---- tutorial: one action at a time, the keys to press glow, doing it ticks it off ----
+const TUT=[
+  {id:"move",t:"움직여 봐",keys:()=>[KEYS.left[0],KEYS.right[0],KEYS.left[1],KEYS.right[1]],pad:["left","right"]},
+  {id:"jump",t:"점프",keys:()=>[KEYS.jump[0],KEYS.jump[1]],pad:["jump"]},
+  {id:"stomp",t:"머리 밟기",sub:"허수아비 위로 떨어져",keys:()=>[KEYS.jump[0]],pad:["jump"]},
+  {id:"shove",t:"밀치기",keys:()=>[KEYS.shove[0]],mouse:"L",pad:["shove"]},
+  {id:"grab",t:"잡기",sub:"가까이 가서",keys:()=>[KEYS.grab[0]],mouse:"R",pad:["grab"]},
+  {id:"throw",t:"던지기",sub:"잡은 채로 한 번 더",keys:()=>[KEYS.grab[0]],mouse:"R",pad:["grab"]},
+];
+let tutStep=-1,tutMoved=0,tutBusy=false;
+function startTutorial(){if(!entered)return;closeModals();tutStep=0;tutMoved=0;renderTut()}
+function endTutorial(done){
+  tutStep=-1;store("kk-tut","1");$("coach").hidden=true;
+  document.querySelectorAll("#tpad .hl").forEach(b=>b.classList.remove("hl"));
+  if(done){confetti(me.x+PW/2,me.y);toast("준비 끝! 🎮 메뉴에서 게임을 골라")}
+}
+function tutEvent(id,amount){
+  if(tutStep<0)return;const s=TUT[tutStep];
+  if(id==="move"){tutMoved+=amount;if(tutMoved<240)return}
+  if(s.id!==id||tutBusy)return;tutBusy=true;
+  $("coach").classList.add("ok");setTimeout(()=>{tutBusy=false;$("coach").classList.remove("ok");if(tutStep<0)return;tutStep++;if(tutStep>=TUT.length)endTutorial(true);else renderTut()},450);
+}
+function renderTut(){
+  const box=$("coach");box.hidden=false;box.textContent="";
+  const s=TUT[tutStep];
+  const dots=el("div",{class:"dots"});TUT.forEach((_,i)=>dots.append(el("i",{class:i<tutStep?"done":i===tutStep?"now":""})));
+  const head=el("div",{class:"coach-h"},el("b",{text:s.t}),s.sub?el("small",{text:s.sub}):null);
+  box.append(dots,head);
+  document.querySelectorAll("#tpad .hl").forEach(b=>b.classList.remove("hl"));
+  if(isTouch()){for(const a of s.pad)document.querySelector(`#tpad [data-a="${a}"]`)?.classList.add("hl");box.append(el("p",{class:"muted",text:"반짝이는 버튼을 눌러 봐"}))}
+  else{
+    const lit=new Set(s.keys().filter(Boolean));if(s.mouse)lit.add("Mouse"+s.mouse);
+    const kb=keyboardEl(true);paintKeyboard(kb,lit);box.append(kb);
+  }
+  box.append(el("button",{class:"btn ghost sm skip",onclick:()=>endTutorial(false)},"건너뛰기"));
+}
+
+// ---- game menu ----
+let panelKey="",dirty=true,confirmKick=null;
 function uiDirty(){dirty=true}
+function avatar(p){const c=el("canvas",{width:30,height:30,class:"av"});const g=c.getContext("2d");const o=p===myPeer?{c:me.color,hat:me.hat,eye:me.eye}:{c:peerColor(p),hat:others.get(p)?.p?.hat|0,eye:others.get(p)?.p?.eye|0};
+  g.save();g.translate(15-PW/2*.42,28-PH*.42);g.scale(.42,.42);drawChar(g,{x:0,y:0,f:1,s:"ok",color:o.c,hat:o.hat,eye:o.eye,noLabel:true},1);g.restore();return c}
 function renderPanel(){
   const body=$("panelBody");if($("panel").hidden)return;
-  const key=JSON.stringify([isHost,hostPeer,G.m,G.ph,G.sel,G.opt,G.tm,G.lk,allPeers().map(p=>[p,peerName(p),peerColor(p)])]);
+  const key=JSON.stringify([isHost,hostPeer,G.m,G.ph,G.sel,G.opt,G.tm,G.lk,confirmKick,allPeers().map(p=>[p,peerName(p),peerColor(p)])]);
   if(key===panelKey)return;panelKey=key;
   body.textContent="";
   // game
-  const sec1=el("section",{class:"psec"},el("h3",{text:"게임"}));
   if(G.ph!=="free"){
-    sec1.append(el("p",{class:"now",text:`지금: ${MODES[G.m].icon} ${MODES[G.m].name} ${G.ph==="end"?"결과 보는 중":"진행 중"}`}));
-    if(isHost)sec1.append(el("button",{class:"btn danger",onclick:()=>{hostToLobby();closeModals()}},"⏹ 게임 끝내고 대기실로"));
-    else sec1.append(el("p",{class:"muted",text:"방장이 게임을 끝낼 수 있어"}));
+    body.append(el("div",{class:"now"},el("span",{class:"big-ico",text:MODES[G.m].icon}),el("b",{text:MODES[G.m].name}),el("span",{class:"pill",text:G.ph==="end"?"결과":"진행 중"})));
+    if(isHost)body.append(el("button",{class:"btn danger big",onclick:()=>{hostToLobby();closeModals()}},"⏹ 끝내기"));
   }else{
     const grid=el("div",{class:"modes"});
     for(const m of MODE_ORDER){const d=MODES[m];
-      grid.append(el("button",{class:"mode"+(G.sel===m?" on":""),disabled:!isHost,"aria-pressed":String(G.sel===m),onclick:()=>hostSelect(m)},
-        el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),el("small",{text:d.desc}),d.min>1?el("em",{text:`${d.min}명 이상`}):null))}
-    sec1.append(grid);
+      grid.append(el("button",{class:"mode"+(G.sel===m?" on":""),disabled:!isHost&&G.sel!==m,"aria-pressed":String(G.sel===m),onclick:()=>hostSelect(m),title:d.desc},
+        el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),el("small",{text:d.desc}),d.min>1?el("em",{text:`👥${d.min}+`}):null))}
+    body.append(grid);
     const d=MODES[G.sel];
     for(const o of d.opts){const seg=el("div",{class:"seg",role:"group","aria-label":o.label});
       for(const v of o.vals)seg.append(el("button",{class:G.opt[o.k]===v?"on":"",disabled:!isHost,onclick:()=>hostOpt(o.k,v)},o.fmt(v)));
-      sec1.append(el("div",{class:"optrow"},el("span",{text:o.label}),seg))}
-    if(isHost){const n=allPeers().length;const ok=n>=d.min;
-      sec1.append(el("button",{class:"btn big primary",disabled:!ok,onclick:()=>{hostStart();closeModals()}},ok?`▶ ${d.icon} ${d.name} 시작`:`${d.min}명 이상 있어야 해 (지금 ${n}명)`))}
-    else sec1.append(el("p",{class:"muted",text:"종목이랑 시작은 방장이 정해"}));
+      body.append(el("div",{class:"optrow"},el("span",{text:o.label}),seg))}
+    if(isHost){const n=allPeers().length,ok=n>=d.min;
+      body.append(el("button",{class:"btn big primary",disabled:!ok,onclick:()=>{hostStart();closeModals()}},ok?`▶ ${d.name} 시작`:`👥 ${d.min}명부터 (지금 ${n}명)`))}
+    else body.append(el("p",{class:"muted center",text:"👑 방장이 골라"}));
   }
-  body.append(sec1);
-  // teams
-  const sec2=el("section",{class:"psec"},el("h3",{text:"팀 "},el("small",{text:"축구·농구에서 써"})));
-  const cols=el("div",{class:"teams"});
+  // teams (only matter for team games)
+  const teams=el("div",{class:"teams"});
   for(const t of [0,1]){
-    const col=el("div",{class:"team t"+t},el("b",{text:TEAMNAME[t]+"팀"}));
-    for(const p of allPeers())if((G.tm[p]|0)===t&&G.tm[p]!==undefined){
-      const row=el("div",{class:"tp"},el("i",{style:`background:${peerColor(p)}`}),el("span",{text:peerName(p)+(p===myPeer?" (나)":"")}));
-      if(isHost&&p!==myPeer)row.append(el("button",{class:"btn xs",onclick:()=>hostSetTeam(p,1-t),title:"다른 팀으로"},"⇄"));
-      col.append(row)}
-    if((G.tm[myPeer]|0)!==t||G.tm[myPeer]===undefined)col.append(el("button",{class:"btn sm",disabled:!!G.lk&&!isHost,onclick:()=>isHost?hostSetTeam(myPeer,t):requestTeam(t)},`${TEAMNAME[t]}팀으로`));
-    cols.append(col);
+    const col=el("div",{class:"team t"+t,role:"group","aria-label":TEAMNAME[t]+"팀"});
+    for(const p of allPeers())if(G.tm[p]===t){
+      const chip=el("div",{class:"tp"},avatar(p),el("span",{text:peerName(p)}));
+      if(isHost||p===myPeer&&!G.lk)chip.append(el("button",{class:"swap",title:"팀 바꾸기",onclick:()=>p===myPeer&&!isHost?requestTeam(1-t):hostSetTeam(p,1-t)},"⇄"));
+      col.append(chip)}
+    teams.append(col);
   }
-  sec2.append(cols);
-  if(isHost)sec2.append(el("div",{class:"row"},el("button",{class:"btn",onclick:hostShuffle},"🔀 팀 섞기"),el("button",{class:"btn"+(G.lk?" on":""),onclick:hostLock},G.lk?"🔒 팀 고정됨":"🔓 팀 자유")));
-  else if(G.lk)sec2.append(el("p",{class:"muted",text:"🔒 방장이 팀을 고정했어"}));
-  body.append(sec2);
-  // players
-  const sec3=el("section",{class:"psec"},el("h3",{text:`플레이어 ${allPeers().length}명`}));
+  const teamSec=el("section",{class:"psec"},el("h3",null,"팀 ",MODES[G.sel]?.team||MODES[G.m]?.team?null:el("small",{text:"⚽🏀 에서만"})),teams);
+  if(isHost)teamSec.append(el("div",{class:"row"},el("button",{class:"btn sm",onclick:hostShuffle},"🔀 섞기"),el("button",{class:"btn sm"+(G.lk?" on":""),onclick:hostLock,title:"켜면 각자 못 바꿔"},G.lk?"🔒 고정":"🔓 자유")));
+  body.append(teamSec);
+  // people
+  const ppl=el("section",{class:"psec"},el("h3",{text:`사람 ${allPeers().length}`}));
   for(const p of allPeers()){
-    const row=el("div",{class:"pl"},el("i",{style:`background:${peerColor(p)}`}),el("span",{class:"pn",text:(p===hostPeer?"👑 ":"")+peerName(p)+(p===myPeer?" (나)":"")}));
-    if(isHost&&p!==myPeer)row.append(el("button",{class:"btn xs",onclick:()=>hostGive(p)},"방장 주기"),el("button",{class:"btn xs danger",onclick:()=>{if(confirmKick===p){hostKick(p);confirmKick=null}else{confirmKick=p;panelKey="";renderPanel()}}},confirmKick===p?"진짜 강퇴?":"강퇴"));
-    sec3.append(row);
+    const row=el("div",{class:"pl"},avatar(p),el("span",{class:"pn",text:peerName(p)+(p===myPeer?" (나)":"")}),p===hostPeer?el("span",{class:"crown",title:"방장",text:"👑"}):null);
+    if(isHost&&p!==myPeer)row.append(el("button",{class:"ib sm",title:"방장 넘기기",onclick:()=>hostGive(p)},"👑"),
+      el("button",{class:"ib sm danger",title:"내보내기",onclick:()=>{if(confirmKick===p){hostKick(p);confirmKick=null}else{confirmKick=p;uiDirty()}}},confirmKick===p?"확인?":"🚫"));
+    ppl.append(row);
   }
-  body.append(sec3);
+  body.append(ppl);
 }
-let confirmKick=null;
 
 // ---- settings ----
 let setTab="char";
@@ -150,43 +224,40 @@ function renderSettings(tab){
   document.querySelectorAll("#settings .tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===tab)));
   if(tab==="char"){body.append(charEditor());return}
   if(tab==="keys"){
-    body.append(el("p",{class:"muted",text:"칸을 누르고 새 키를 눌러. Backspace는 지우기, Esc는 취소. 마우스: 좌클릭 밀치기 · 우클릭 잡기(농구는 꾹 눌러 슛)"}));
-    const tbl=el("div",{class:"keys"});
+    const kb=keyboardEl(false);body.append(kb);
+    const list=el("div",{class:"binds"});
     for(const a in DEFAULT_KEYS){
-      const row=el("div",{class:"krow"},el("span",{text:ACTION_NAMES[a]}));
+      const row=el("div",{class:"bind","data-a":a},el("span",{class:"bi",text:ACTION_ICONS[a]}),el("span",{class:"bn",text:ACTION_NAMES[a]}));
       for(const i of [0,1]){
-        const b=el("button",{class:"key",text:keyLabel(KEYS[a][i])});
+        const b=el("button",{class:"kc slot",text:keyLabel(KEYS[a][i]),title:"눌러서 바꾸기"});
         b.addEventListener("click",()=>{
-          document.querySelectorAll(".key.wait").forEach(x=>x.classList.remove("wait"));
-          b.classList.add("wait");b.textContent="키 입력…";
+          document.querySelectorAll(".slot.wait").forEach(x=>{x.classList.remove("wait")});
+          b.classList.add("wait");b.textContent="?";
           keyCapture=e=>{
             keyCapture=null;b.classList.remove("wait");
             if(e.key==="Escape"){b.textContent=keyLabel(KEYS[a][i]);return}
             const code=e.code==="Backspace"?"":e.code;
-            if(code)for(const k in KEYS)KEYS[k]=KEYS[k].map(c=>c===code?"":c); // a key does one thing
-            KEYS[a][i]=code;saveKeys();renderSettings("keys");renderHelp();
+            if(code)for(const k in KEYS)KEYS[k]=KEYS[k].map(c=>c===code?"":c); // one key, one job
+            KEYS[a][i]=code;saveKeys();renderSettings("keys");
           };
         });
         row.append(b);
       }
-      tbl.append(row);
+      if(a==="shove")row.append(mouseIcon("L"));
+      if(a==="grab")row.append(mouseIcon("R"));
+      list.append(row);
     }
-    body.append(tbl,el("button",{class:"btn",onclick:()=>{KEYS=JSON.parse(JSON.stringify(DEFAULT_KEYS));saveKeys();renderSettings("keys");renderHelp()}},"기본값으로"));
+    body.append(list,el("div",{class:"row"},el("button",{class:"btn sm",onclick:()=>{KEYS=JSON.parse(JSON.stringify(DEFAULT_KEYS));saveKeys();renderSettings("keys")}},"↺ 기본값"),el("span",{class:"muted",text:"칸 누르고 → 새 키 · ⌫ 지우기"})));
     return;
   }
-  // etc
-  const op=el("input",{type:"range",min:"0.15",max:"0.9",step:"0.05",value:String(touchOpacity)});
+  const op=el("input",{type:"range",min:"0.15",max:"0.9",step:"0.05",value:String(touchOpacity),"aria-label":"모바일 버튼 진하기"});
   op.addEventListener("input",()=>{touchOpacity=+op.value;store("kk-tpo",op.value);applyTouchOpacity()});
-  body.append(el("label",{class:"optrow"},el("span",{text:"모바일 버튼 투명도"}),op));
-  body.append(el("div",{class:"row"},el("button",{class:"btn",onclick:copyLink},"🔗 방 링크 복사"),el("button",{class:"btn danger",onclick:()=>leaveRoom()},"🚪 방 나가기")));
+  body.append(el("label",{class:"optrow"},el("span",{text:"📱 버튼 진하기"}),op));
+  body.append(el("div",{class:"row"},el("button",{class:"btn",onclick:()=>{closeModals();startTutorial()}},"🎓 조작 연습"),el("button",{class:"btn",onclick:copyLink},"🔗 링크 복사"),el("button",{class:"btn danger",onclick:()=>leaveRoom()},"🚪 나가기")));
 }
 function copyLink(){
   const url=location.href;
-  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast("링크 복사했어! 친구한테 보내"),()=>{prompt("이 링크를 복사해",url)});
-}
-function renderHelp(){
-  const k=a=>keyLabel(KEYS[a][0])+(KEYS[a][1]?"/"+keyLabel(KEYS[a][1]):"");
-  $("help").textContent=`${k("left")} ${k("right")} 이동 · ${k("jump")} 점프 · 좌클릭/${k("shove")} 밀치기 · 우클릭/${k("grab")} 잡기·던지기 · ${k("chat")} 채팅 · ${k("panel")} 방 메뉴 · Esc 설정 · 머리 위로 떨어지면 꾹!`;
+  (navigator.clipboard?navigator.clipboard.writeText(url):Promise.reject()).then(()=>toast("🔗 링크 복사됨"),()=>{prompt("링크",url)});
 }
 
 // ---- results ----
@@ -199,10 +270,10 @@ function renderResults(){
     (G.res.l||[]).slice(0,12).forEach((r,i)=>ol.append(el("li",{class:i===0?"first":""},el("span",{text:clean(r.n,14)}),el("b",{text:clean(r.v,16)}))));
     if(G.res.l&&G.res.l.length&&!G.res.l[0].n.includes("팀"))confetti(W/2,H/2)}
   box.hidden=false;
-  $("resFoot").textContent=`${Math.max(0,Math.ceil((G.end-Date.now())/1000))}초 뒤 대기실로`;
+  $("resFoot").textContent=`⏳ ${Math.max(0,Math.ceil((G.end-Date.now())/1000))}`;
 }
 
-// ---- touch pad: drives the same actions as the keyboard; slide between ◀ ▶ to switch ----
+// ---- touch pad ----
 let touchOpacity=+(store("kk-tpo")||0.4);
 function applyTouchOpacity(){document.documentElement.style.setProperty("--tpo",String(touchOpacity))}
 function initTouch(){
@@ -223,10 +294,11 @@ function initTouch(){
 }
 
 function uiInit(){
-  buildTitle();renderHelp();initTouch();
+  initTouch();buildTitle();
   $("roomChip").addEventListener("click",copyLink);
   $("btnPanel").addEventListener("click",uiTogglePanel);
   $("btnSettings").addEventListener("click",()=>openSettings());
+  $("btnHelp").addEventListener("click",startTutorial);
   document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",closeModals));
   document.querySelectorAll(".modal").forEach(m=>m.addEventListener("pointerdown",e=>{if(e.target===m)closeModals()}));
   document.querySelectorAll("#settings .tabs button").forEach(b=>b.addEventListener("click",()=>renderSettings(b.dataset.tab)));
