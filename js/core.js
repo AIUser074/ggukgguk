@@ -13,7 +13,7 @@ const me={x:640,y:100,vx:0,vy:0,f:1,s:"ok",until:0,heldBy:null,holding:null,
   emo:"",emoT:0,onGround:false,mash:0,lastStomp:{}};
 
 // G is the room's shared game state. Only the host writes it; it travels inside the host's presence.
-function newG(){return{h:null,m:"lobby",sel:"soccer",opt:{win:5,len:1,fuse:1,goal:45,pts:11,shr:1,dd:1},ph:"free",r:0,tm:{},lk:0,sd:0,st:0,end:0,
+function newG(){return{h:null,m:"lobby",sel:"soccer",opt:{win:5,len:1,fuse:1,goal:45,pts:11,shr:1,dd:1,map:"rnd"},ph:"free",r:0,tm:{},lk:0,sd:0,st:0,end:0,
   sc:[0,0],gl:-1,glT:0,win:-1,fin:[],out:[],ot:{},bk:null,sh:null,bomb:null,crown:null,res:null}}
 const ELIM={bomb:1,sumo:1,dodge:1};
 let G=newG();
@@ -125,11 +125,11 @@ function hostStart(){
   if(!isHost||G.ph!=="free")return;
   const m=G.sel,def=MODES[m];
   if(allPeers().length<def.min){toast(`${def.name}은 ${def.min}명 이상 있어야 해`);return}
-  const now=Date.now();
-  Object.assign(G,{m,ph:"play",r:G.r+1,sd:1+Math.floor(Math.random()*1e9),st:now+(m==="race"?4000:3000),end:0,
+  const now=Date.now(),mp=def.maps?pickArena(G.opt.map):"",cw=ARENAS[mp]?ARENAS[mp].w:W;
+  Object.assign(G,{m,mp,ph:"play",r:G.r+1,sd:1+Math.floor(Math.random()*1e9),st:now+(m==="race"?4000:3000),end:0,
     sc:[0,0],gl:-1,glT:0,win:-1,fin:[],res:null,out:[],ot:{},bk:null,sh:null,n0:allPeers().length,
     bomb:m==="bomb"?{hd:null,fz:0,cd:0,nx:now+3000,ex:null}:null,
-    crown:m==="crown"?{hd:null,x:W/2,y:150,sc:{},cd:0}:null});
+    crown:m==="crown"?{hd:null,x:cw/2,y:150,sc:{},cd:0}:null});
   if(m==="soccer"||m==="hoops"){fixTeams();resetBall()}
   pushPresence(true);uiDirty();
 }
@@ -164,7 +164,7 @@ function hostHandle(topic,from,d){
     c.hd=from;c.cd=now+1200;c.sl={by:from,at:now};
   }else if(topic==="drop"){
     const c=G.crown;if(G.m!=="crown"||!c||c.hd!==from)return;
-    c.hd=null;c.x=clamp(+d.x||W/2,30,W-30);c.y=clamp((+d.y||300)-30,60,640);c.cd=now+500;
+    c.hd=null;c.x=clamp(+d.x||worldW()/2,30,worldW()-30);c.y=clamp((+d.y||300)-30,60,640);c.cd=now+500;
   }else if(topic==="fall"||topic==="hit"){
     if(!ELIM[G.m]||!playing()||G.out.includes(from))return;
     G.out.push(from);G.ot[from]=now-G.st;G.ex={p:from,at:now,k:topic};
@@ -267,7 +267,7 @@ function hostTick(){
 }
 function elimOver(left,icon){
   const order=[...left,...G.out.slice().reverse()];
-  const v=p=>left.includes(p)?"생존!":G.m==="bomb"?`${G.out.indexOf(p)+1}번째 탈락`:`${((G.ot[p]||0)/1000).toFixed(1)}초 버팀`;
+  const v=p=>left.includes(p)?"생존!":G.m==="bomb"?`${G.out.indexOf(p)+1}번째 탈락`:`${((G.ot[p]||0)/1000).toFixed(1)}초 버틴`;
   hostEnd(order.map(p=>({n:peerName(p),v:v(p)})),left.length?`${icon} ${peerName(left[0])} 우승!`:`${icon} 전멸!`);
 }
 function bombOver(left){elimOver(left,"💣")}
