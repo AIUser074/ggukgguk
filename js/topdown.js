@@ -60,10 +60,16 @@ function tdBodies(h,now){ // players don't overlap; bumper cars bounce off each 
   const f=feet(me.x,me.y);
   for(const [p,o] of others){if(isOut(p)||(+o.p.z||0)>16)continue;const g=feet(o.dx,o.dy);let dx=f.x-g.x,dy=f.y-g.y;const d=Math.hypot(dx,dy);if(d>=R*2||d<.01)continue;
     dx/=d;dy/=d;const push=(R*2-d)*.5;me.x+=dx*push;me.y+=dy*push;
-    if(cfg.bump){const vo=(+o.p.vx||0)*dx+(+o.p.vy||0)*dy,vm=me.vx*dx+me.vy*dy;
-      if(vm-vo<0&&now>(xtL.bc?.[p]||0)){(xtL.bc||(xtL.bc={}))[p]=now+180;const nv=(vm+vo)/2-.9*(vm-vo)/2+110;me.vx+=(nv-vm)*dx;me.vy+=(nv-vm)*dy;
-        if(Math.abs(vm-vo)>380){popup(f.x-dx*R,f.y-dy*R-30,"쾅!","#ffcf3d");if(typeof sfx==="function")sfx("stomp",.6);shakeUntil=Math.max(shakeUntil,now+120)}}}}
+    if(cfg.bump){ // the faster one (the rammer) decides the hit for both and tells the other: positions on the other screen lag, so it can't judge it itself
+      const vo=(+o.p.vx||0)*dx+(+o.p.vy||0)*dy,vm=me.vx*dx+me.vy*dy,c=vo-vm; // closing speed (n points from them to me)
+      if(c>40&&-vm>=vo&&now>(xtL.bc?.[p]||0)){(xtL.bc||(xtL.bc={}))[p]=now+300;const J=.68*c+110;
+        me.vx+=dx*c*.5;me.vy+=dy*c*.5;send("bump",{t:p,ix:Math.round(-dx*J),iy:Math.round(-dy*J),c:Math.round(c)});
+        if(c>380){popup(f.x-dx*R,f.y-dy*R-30,"쾅!","#ffcf3d");if(typeof sfx==="function")sfx("stomp",.6);shakeUntil=Math.max(shakeUntil,now+120)}}}}
 }
+function tdBumped(d){if(!tdOn()||isOut(myPeer))return;const now=performance.now();
+  me.vx=clamp(me.vx+(+d.ix||0),-1300,1300);me.vy=clamp(me.vy+(+d.iy||0),-1300,1300);me.s="tumble";me.until=now+280;me.dashEnd=0;
+  if((+d.c||0)>380){popup(me.x+PW/2,me.y-20,"쾅!","#ffcf3d");if(typeof sfx==="function")sfx("stomp",.6);shakeUntil=Math.max(shakeUntil,now+160)}pushPresence(true)}
+let tdBound=false;
 function tdMove(dt,now,M,h){
   const cfg=h.cfg||{},R=cfg.r||FR,ghost=isOut(myPeer);
   if(me.s==="held"||me.s==="squash")me.s="ok";
@@ -77,7 +83,7 @@ function tdMove(dt,now,M,h){
   }
   const spd=SPEED*(cfg.spd||.8)*(h.speed?h.speed(now):1);
   const dashing=now<(me.dashEnd||0);
-  if(me.s==="tumble"||dashing){const k=Math.pow(dashing?.25:(cfg.slide?.45:.03),dt);me.vx*=k;me.vy*=k}
+  if(me.s==="tumble"||dashing){const k=Math.pow(dashing?.25:(cfg.slide?.15:.03),dt);me.vx*=k;me.vy*=k}
   else{const a=Math.min(1,dt*(cfg.slide?(ix||iy?2.4:1.1):14));me.vx+=(ix*spd-me.vx)*a;me.vy+=(iy*spd-me.vy)*a}
   if(jumpQueued&&!locked&&me.s==="ok"&&(me.z||0)<=0){me.vz=430;if(typeof sfx==="function")sfx("jump",.7)}
   me.vz=(me.vz||0)-TD_GRAV*dt;me.z=Math.max(0,(me.z||0)+me.vz*dt);if(me.z<=0)me.vz=0;
@@ -98,7 +104,7 @@ function tdShove(now){
   let best=null,bs=-1e9;
   for(const c of targets()){if(c.peer==="__dummy")continue;const g=feet(c.x,c.y);const dx=g.x-f.x,dy=g.y-f.y,l=Math.hypot(dx,dy);if(l>96)continue;
     const s=(dx*d.x+dy*d.y)/(l||1)-l/96;if(s>bs){bs=s;best={p:c.peer,nx:dx/(l||1),ny:dy/(l||1)}}}
-  if(!best)return;const k=G.m==="bumper"?960:760;
+  if(!best)return;const k=G.m==="bumper"?560:760;
   send("shove",{t:best.p,vx:Math.round(best.nx*k),vy:Math.round(best.ny*k)});hitFx("shove",best.p);if(typeof sfx==="function")sfx("shove",.8)}
 const _receiveTD=receive;
 receive=function(kind,from,d){if(!tdOn())return _receiveTD(kind,from,d);
@@ -114,6 +120,7 @@ function tdCam(dt,M){
 }
 function tdUpdate(dt,now){
   lastDt=dt;
+  if(room&&!tdBound){tdBound=true;room.on("bump",m=>{const d=m.data||{};if(!m.sameTab&&d.t===myPeer)tdBumped(d)})}
   if(G.r!==seenRound){seenRound=G.r;onRound();me.z=me.vz=0;me.dashCd=me.shoveCd=0}
   xtTick(dt);modeEffects();
   const h=XT[G.m],M=tdMap();
@@ -345,7 +352,7 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼
   color(p){return isZ(p)?"#7cc860":null},
   above(c){if(!isZ(c.peer))return;const x=c.gx+PW/2,y=c.y;ctx.fillStyle="#000";for(const s of [-1,1]){ctx.fillRect(x+s*8-5+c.f*14,y+PH-38,22*1,9)}
     ctx.fillStyle="#7cc860";for(const s of [-1,1])ctx.fillRect(x+s*8-3+c.f*14,y+PH-36,18,5)},
-  dark(){return{r:isZ(myPeer)?470:430,a:.72}},
+  dark(){return{r:isZ(myPeer)?340:310,a:.95}},
   tick(dt,now){const s=G.zb;if(!s)return;
     if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.t);if(q){popup(q.x+PW/2,q.y-20,"으적!","#7cc860");stars(q.x+PW/2,q.y+20)}
       if(s.ev.t===myPeer)toast("🧟 물렸다! 이제 너도 좀비야");if(typeof sfx==="function")sfx("tag")}
