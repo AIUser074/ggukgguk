@@ -166,7 +166,7 @@ function renderTut(){
 }
 
 // ---- game menu ----
-let panelKey="",dirty=true,confirmKick=null;
+let panelKey="",dirty=true,confirmKick=null,showAdv=false;
 function uiDirty(){dirty=true}
 function avatar(p){const c=el("canvas",{width:30,height:30,class:"av"});const g=c.getContext("2d");const o=p===myPeer?{c:me.color,hat:me.hat,eye:me.eye}:{c:peerColor(p),hat:others.get(p)?.p?.hat|0,eye:others.get(p)?.p?.eye|0};
   g.save();g.translate(15-PW/2*.42,28-PH*.42);g.scale(.42,.42);drawChar(g,{x:0,y:0,f:1,s:"ok",color:o.c,hat:o.hat,eye:o.eye,noLabel:true},1);g.restore();return c}
@@ -186,14 +186,22 @@ function renderPanel(){
         el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),el("small",{text:d.desc}),d.min>1?el("em",{text:`👥${d.min}+`}):null))}
     body.append(grid);
     const d=MODES[G.sel];
-    for(const o of d.opts){const seg=el("div",{class:"seg",role:"group","aria-label":o.label});
-      for(const v of o.vals)seg.append(el("button",{class:G.opt[o.k]===v?"on":"",disabled:!isHost,onclick:()=>hostOpt(o.k,v)},o.fmt(v)));
-      body.append(el("div",{class:"optrow"},el("span",{text:o.label}),seg))}
+    // extra settings stay folded: sensible defaults (보통, 랜덤 맵) so nobody has to think about them
+    const sum=d.opts.map(o=>o.fmt(G.opt[o.k])).concat(d.maps?[G.opt.map&&ARENAS[G.opt.map]?ARENAS[G.opt.map].icon+" "+ARENAS[G.opt.map].name:"🎲 랜덤 맵"]:[]).join(" · ");
+    body.append(el("button",{class:"adv"+(showAdv?" open":""),"aria-expanded":String(showAdv),onclick:()=>{showAdv=!showAdv;panelKey="";renderPanel()}},
+      el("span",{text:"⚙ 추가 설정"}),el("small",{text:sum}),el("b",{text:showAdv?"▲":"▼"})));
+    if(showAdv){
+      for(const o of d.opts){const seg=el("div",{class:"seg",role:"group","aria-label":o.label});
+        for(const v of o.vals)seg.append(el("button",{class:G.opt[o.k]===v?"on":"",disabled:!isHost,onclick:()=>hostOpt(o.k,v)},o.fmt(v)));
+        body.append(el("div",{class:"optrow"},el("span",{text:o.label}),seg))}
+      if(d.maps)body.append(mapPicker());
+    }
     if(isHost){const n=allPeers().length,ok=n>=d.min;
       body.append(el("button",{class:"btn big primary",disabled:!ok,onclick:()=>{hostStart();closeModals()}},ok?`▶ ${d.name} 시작`:`👥 ${d.min}명부터 (지금 ${n}명)`))}
     else body.append(el("p",{class:"muted center",text:"👑 방장이 골라"}));
   }
-  // teams (only matter for team games)
+  // teams: only shown for team games
+  if(MODES[G.ph!=="free"?G.m:G.sel]?.team){
   const teams=el("div",{class:"teams"});
   for(const t of [0,1]){
     const col=el("div",{class:"team t"+t,role:"group","aria-label":TEAMNAME[t]+"팀"});
@@ -203,9 +211,10 @@ function renderPanel(){
       col.append(chip)}
     teams.append(col);
   }
-  const teamSec=el("section",{class:"psec"},el("h3",null,"팀 ",MODES[G.sel]?.team||MODES[G.m]?.team?null:el("small",{text:"⚽🏀 에서만"})),teams);
+  const teamSec=el("section",{class:"psec"},el("h3",{text:"팀"}),teams);
   if(isHost)teamSec.append(el("div",{class:"row"},el("button",{class:"btn sm",onclick:hostShuffle},"🔀 섞기"),el("button",{class:"btn sm"+(G.lk?" on":""),onclick:hostLock,title:"켜면 각자 못 바꿔"},G.lk?"🔒 고정":"🔓 자유")));
   body.append(teamSec);
+  }
   // people
   const ppl=el("section",{class:"psec"},el("h3",{text:`사람 ${allPeers().length}`}));
   for(const p of allPeers()){
