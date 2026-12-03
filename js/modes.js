@@ -127,7 +127,7 @@ addMode("gems",{name:"보석 쟁탈전",icon:"💎",desc:"보석을 굴려서 �
   round(){placeMe(hoardArena.spawn());xtL.kq={};xtL.kt={};xtL.kc={}},
   tick(dt,now){const s=G.gm;if(!s)return;const L=xtL.gems||(xtL.gems=[]);
     if(!isHost&&s.t&&s.t!==xtL.gt){xtL.gt=s.t;reconcileGems(s,L)}
-    const st=Math.min(dt,.05);for(const g of L)stepGem(g,st);gemBump(L);
+    if(!BOT){const st=Math.min(dt,.05);for(const g of L)stepGem(g,st);gemBump(L)}
     if(!playing()||me.s==="held")return;
     const kc=xtL.kc||(xtL.kc={}),kq=xtL.kq||(xtL.kq={}),kt=xtL.kt||(xtL.kt={});
     for(const g of L){const cx=clamp(g.x,me.x,me.x+PW),cy=clamp(g.y,me.y,me.y+PH),dx=g.x-cx,dy=g.y-cy;

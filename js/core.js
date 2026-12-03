@@ -5,6 +5,7 @@ let room=null,myPeer="me",connected=false,entered=false;
 const others=new Map(); // peer -> {p:presence, dx,dy (drawn position), buf, offs}
 const fx=[];
 let dummy=null;
+let BOT=null; // a bot id while the host runs that bot's frame (bots.js)
 const me={x:640,y:100,vx:0,vy:0,f:1,s:"ok",until:0,heldBy:null,holding:null,
   name:clean(store("kk-name"))||NAMES[Math.floor(Math.random()*NAMES.length)],
   color:COLORS.includes(store("kk-color"))?store("kk-color"):COLORS[Math.floor(Math.random()*COLORS.length)],
@@ -60,7 +61,7 @@ function onPeers(ch){
       if(entered)toast(`${clean(pr.n)||"누군가"} 들어왔어`);
     }
   }
-  for(const k of [...others.keys()])if(!live.has(k)){if(entered)toast(`${peerName(k)} 나갔어`);others.delete(k)}
+  for(const k of [...others.keys()])if(!live.has(k)&&!k.startsWith("~")){if(entered)toast(`${peerName(k)} 나갔어`);others.delete(k)}
   if(me.holding&&me.holding!=="__dummy"&&!others.has(me.holding))me.holding=null;
   electHost();
   if(!isHost&&hostPeer){const hg=others.get(hostPeer)?.p?.G;if(hg&&typeof hg==="object"){lastHostG=hg;adoptG(hg)}}

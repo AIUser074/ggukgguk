@@ -379,6 +379,15 @@ function update(dt,now){
   updateCamX(dt);
   modeEffects();
   if(!entered){updateDummy(dt,now);stepFx(dt);return}
+  playerStep(dt,now);
+  hostTick();
+  updateDummy(dt,now);
+  for(const [,o] of others)interp(o);
+  stepFx(dt);
+  pushPresence(false);
+}
+// my own movement, actions and per-mode checks (bots run this too, in their own context)
+function playerStep(dt,now){
   if(me.s==="held"){
     const g=others.get(me.heldBy);
     if(g&&g.p.g===myPeer)me.heldOk=true;
@@ -438,11 +447,6 @@ function update(dt,now){
   if(G.m==="crown"&&playing()&&G.crown&&!G.crown.hd&&Date.now()>=G.crown.cd&&now-lastReq>250){
     const c=G.crown;if(Math.abs(me.x+PW/2-c.x)<PW/2+18&&Math.abs(me.y+PH/2-c.y)<PH/2+22){lastReq=now;toHost("pick",{})}
   }
-  hostTick();
-  updateDummy(dt,now);
-  for(const [,o] of others)interp(o);
-  stepFx(dt);
-  pushPresence(false);
 }
 // one-off effects the host announced (explosions, steals, passes)
 function modeEffects(){
