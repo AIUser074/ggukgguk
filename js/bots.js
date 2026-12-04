@@ -147,12 +147,20 @@ function goTo(b,tx,ty,opt){opt=opt||{};const br=b.br,L=plats(),cx=cxOf(me),feet=
   if(br.path&&br.path.length>2&&br.path[1].spring&&(me.vy<-300||Math.abs(cx-(pxOf(br.path[1])+br.path[1].w/2))<br.path[1].w/2+10)){br.path=br.path.slice(1);br.cur=br.path[0]} // on the spring: aim past it
   if(br.path&&br.path.length>1){next=br.path[1];const nx=pxOf(next),m=Math.min(30,next.w/2-4);ax=clamp(tx,nx+m,nx+next.w-m);if(Math.abs(ax-cx)<8&&next.w>80)ax=nx+next.w/2}
   if(next&&cur&&me.onGround&&next.y-cur.y>8){const cxP=pxOf(cur),nx=pxOf(next);
-    if(cx>cxP-4&&cx<cxP+cur.w+4&&nx<cxP+cur.w+PW&&nx+next.w>cxP-PW){ // the next platform is (partly) under this one: it can only be reached over an edge
-      const eL=cxP-PW/2-6,eR=cxP+cur.w+PW/2+6,okL=eL>nx-PW/2&&eL<nx+next.w+PW/2,okR=eR>nx-PW/2&&eR<nx+next.w+PW/2;
-      if(ax>=cxP-2&&ax<=cxP+cur.w+2)ax=okL&&okR?(Math.abs(cx-eL)<Math.abs(cx-eR)?eL:eR):okL?eL:okR?eR:(Math.abs(cx-eL)<Math.abs(cx-eR)?eL:eR)}}
+    if(cx>cxP-PW/2-30&&cx<cxP+cur.w+PW/2+30&&nx<cxP+cur.w+PW&&nx+next.w>cxP-PW){ // the next platform is (partly) under this one: it can only be reached over an edge
+      const eL=cxP-PW/2-26,eR=cxP+cur.w+PW/2+26,okL=eL>nx-PW/2&&eL<nx+next.w+PW/2,okR=eR>nx-PW/2&&eR<nx+next.w+PW/2;
+      if(ax>=cxP-2&&ax<=cxP+cur.w+2){
+        // pick an edge once and keep it; if a wall blocks that side (no movement for 0.4 s), try the other one
+        if(!br.drop||br.dcur!==cur){br.dcur=cur;br.dside=okL&&okR?(Math.abs(cx-eL)<Math.abs(cx-eR)?-1:1):okL?-1:okR?1:(Math.abs(cx-eL)<Math.abs(cx-eR)?-1:1);br.dst=0}
+        if(Math.abs(me.x-(br.dlx??-1e9))<1){br.dst+=lastDt;if(br.dst>.4){br.dside*=-1;br.dst=0}}else br.dst=0;br.dlx=me.x;
+        ax=br.dside<0?eL:eR;br.drop=1}
+      else{ax=ax<cxP?Math.min(ax,eL):Math.max(ax,eR);br.dside=ax<cxP?-1:1;br.dcur=cur;br.drop=1}}} // target is past the edge: walk all the way off, not just up to it
+  else if(me.onGround)br.drop=0;
   if(next&&next.spring&&br.path[2]){const n2=br.path[2],d2=Math.sign(pxOf(n2)+n2.w/2-(pxOf(next)+next.w/2))||1;ax=pxOf(next)+next.w/2+d2*(next.w/2+40)} // hit the spring running
   if(br.wigT>0){br.wigT-=lastDt;press3(b,br.wig,false);return}
-  let dir=Math.abs(ax-cx)<(opt.near??10)?0:Math.sign(ax-cx);
+  let dir=Math.abs(ax-cx)<(opt.near??10)&&!br.drop?0:Math.sign(ax-cx);
+  // no progress toward the goal for 3 s (stuck in a loop, jittering on a ledge): break out with a random hop
+  const gd=Math.hypot(tx-cx,(ty-feet)*1.2);if(br.pgx==null||Math.hypot(tx-br.pgx,ty-br.pgy)>90){br.pgx=tx;br.pgy=ty;br.pg=null}if(br.pg==null||gd<br.pg-30){br.pg=gd;br.pgT=0;if(gd<br.pgBest-60||br.pgBest==null){br.pgBest=gd;br.pgN=0}}else{br.pgT=(br.pgT||0)+lastDt;if(br.pgT>1.6&&gd>60){br.pgT=0;br.pg=null;br.pgN=(br.pgN||0)+1;br.wd=-(br.wd||(Math.random()<.5?-1:1));br.wig=br.wd;br.wigT=Math.min(1.6,.5+.35*br.pgN);jumpQueued=br.pgN%2===0}}
   if(next&&me.onGround&&cur){
     const up=cur.y-next.y,cxP=pxOf(cur),nx=pxOf(next),gap=Math.max(nx-(cxP+cur.w),cxP-(nx+next.w)),gdir=nx>cxP?1:-1;
     if(gap>6){ // a gap to cross: run to the edge and jump there
@@ -162,6 +170,8 @@ function goTo(b,tx,ty,opt){opt=opt||{};const br=b.br,L=plats(),cx=cxOf(me),feet=
   if(!next&&me.onGround&&cur&&opt.safe!==false&&dir){ // don't run off into a pit
     const ahead=cx+dir*(PW/2+14);if(!platBelow(ahead,feet-2,L)&&arena()&&arena().pit){const ok=L.some(q=>q!==cur&&canHop(cur,q)&&Math.sign(pxOf(q)+q.w/2-cx)===dir);if(!ok)dir=0}}
   if(!me.onGround&&next){const nx=pxOf(next);if(feet<next.y-4)dir=Math.abs(ax-cx)<6?0:Math.sign(ax-cx)}
+  // just stepped off a ledge: keep going outward until clear of it, or air control steers right back onto it
+  if(!me.onGround&&br.drop&&br.dcur&&feet<br.dcur.y+PH)dir=br.dside||dir;
   press3(b,dir,false)}
 function fleeFrom(b,threats,opt){ // pick a spot far from the threats (sticky so we don't dither)
   const br=b.br,L=plats().filter(p=>!p.mv&&!p.crumble&&p.w>=90&&p.y<H+10);if(!L.length)return;

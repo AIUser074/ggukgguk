@@ -96,7 +96,9 @@ function ensureCourse(){
 }
 function islandWidth(){ // the sumo island shrinks after 20s, down to 220px
   const e=Math.max(0,(Date.now()-G.st)/1000-20);
-  return G.ph==="play"?Math.max(220,800-e*[10,18,30][G.opt.shr|0]):800;
+  if(G.ph!=="play")return 800;const sp=[10,18,30][G.opt.shr|0],w=800-e*sp;if(w>220)return w;
+  // at its smallest for 25 s, then it keeps crumbling to nothing: a stalemate can't last forever
+  const late=e-580/sp-25;return late>0?Math.max(0,220-late*14):220;
 }
 function updateCourse(now){
   if(G.m==="sumo"){const isl=MAPS.island[0],w=Math.round(islandWidth());isl.w=w;isl.x=640-w/2;return}

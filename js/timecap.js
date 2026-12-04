@@ -2,7 +2,7 @@
 // ---------- ⏰ every game ends: a hard time cap so no game can run forever (stalemates, a player who hides in a corner…) ----------
 // Modes with their own clock end well before this; the cap only catches the ones that would otherwise go on.
 // A mode can give its own ending with hooks.timeup(); otherwise survivors win together (team games: the leading team).
-const HARD_CAP={catch:900,liar:900,liar2:900,ox:300,tank:240,west:240,brt:240,bp:240,sqmingle:240,race:210,race2:210,maze:210,cops:200,hide:200,props:200};
+const HARD_CAP={sumo:120,catch:900,liar:900,liar2:900,ox:300,tank:240,west:240,brt:240,bp:240,sqmingle:240,race:210,race2:210,maze:210,cops:200,hide:200,props:200};
 const capSec=m=>HARD_CAP[m]||180;
 const capAt=()=>(G.st||0)+capSec(G.m)*1000;
 function capEndGeneric(){const ps=allPeers(),def=MODES[G.m]||{};
