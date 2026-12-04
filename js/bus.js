@@ -3,15 +3,11 @@
 // Every round the bus pulls in at a new stop and everyone gets off. Stand on money beacons (far ones pay more, the richest
 // ones sit behind traps), then sneak back aboard. Anyone aboard can pay the fare to leave at once. Miss the bus or die
 // (traps, mines) and you lose EVERYTHING. First to 900 wins. Money buys units (벌처·고스트·골리앗·SCV) and tricks. ----------
-XKEYS.push("bus");XTOPICS.push("bsb","bsd","bsy","bsu","bsn","bsk","bse");
+XKEYS.push("bus");XTOPICS.push("bsb","bsd","bsy","bsu","bsn","bsk","bse","bsx");
 Object.assign(XOPT,{rd:25,cut:900});G.opt=Object.assign({},XOPT,G.opt);
-const BUS={MW:1280,MH:720,BX:640,BY:96,RB:[120,235,350,465],RATE:[0,1,3,5,8],RC:["255,255,255","110,140,255","70,205,120","255,196,40","255,84,84"],W:230,H:92,Z:74,LEAVE:1000,AUTO:3000,BROKE:4000,GONE:3000,SHOP:8000,RIDE:2600,BR:46,TR:58};
+const BUS={MW:1280,MH:720,BX:640,BY:96,RB:[190,315,425,525],RATE:[0,1,3,5,8],RC:["255,255,255","110,140,255","70,205,120","255,196,40","255,84,84"],W:230,H:92,Z:74,LEAVE:1000,AUTO:3000,BROKE:4000,GONE:3000,SHOP:8000,RIDE:2600,BR:46,TR:58};
 // units: kept until you die
-const BUS_UNITS=[
-  {k:"vul",i:"🏍",n:"벌처",p:110,d:"이동속도 +35% · E: 거미지뢰 (판마다 2개)"},
-  {k:"gho",i:"👻",n:"고스트",p:120,d:"E: 5초 은신 (판마다 1번) · 몰래 탑승의 달인"},
-  {k:"gol",i:"🤖",n:"골리앗",p:130,d:"죽음을 1번 막아줌 (막으면 기본 유닛으로)"},
-  {k:"scv",i:"🔧",n:"SCV",p:90,d:"비콘 수익 +40%"}];
+const BUS_UNITS=[]; // units were cut: just the bus, the money and the items
 // tricks: one at a time, used with Q
 const BUS_ITEMS=[
   {k:"horn",i:"📢",n:"가짜 경적",p:20,d:"버스 안에서 Q: 출발하는 척 빵빵!"},
@@ -33,7 +29,7 @@ function busRainbow(t){const s=G.bus,d=busDoor();ctx.save();ctx.beginPath();ctx.
     ctx.strokeStyle=`rgba(255,255,255,.55)`;ctx.lineWidth=2;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(d.x,d.y,r0,0,Math.PI*2);ctx.stroke()}
   ctx.restore();ctx.textAlign="center";
   for(let k=1;k<=4;k++){const r=k===4?BUS.RB[3]+70:(BUS.RB[k-1]+BUS.RB[k])/2,v=BUS.RATE[k]*(s&&s.ev==="rush"&&k===4?2:1);
-    for(const a of [.1,.9])outlined(ctx,`+${v}원/초`,d.x+Math.cos(Math.PI*a)*r,Math.min(BUS.MH-24,d.y+Math.sin(Math.PI*a)*r+6),"#fff",k===4?20:16,FONT_D,4)}
+    for(const a of [.1,.9])outlined(ctx,`+${v}원/초`,clamp(d.x+Math.cos(Math.PI*a)*r,70,BUS.MW-70),Math.min(BUS.MH-24,d.y+Math.sin(Math.PI*a)*r+6),"#fff",k===4?20:16,FONT_D,4)}
   if(s&&s.jp){const p=.6+.4*Math.sin(t*4);ctx.fillStyle=`rgba(255,207,61,${.25+.15*p})`;ctx.beginPath();ctx.ellipse(s.jp.x,s.jp.y,60,36,0,0,7);ctx.fill();ctx.strokeStyle="#ffcf3d";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(s.jp.x,s.jp.y,60,36,0,0,7);ctx.stroke();outlined(ctx,"🎰 ×3",s.jp.x,s.jp.y+8,"#ffcf3d",20,FONT_D,4)}}
 function busPos(){const s=G.bus;if(!s)return{x:0,y:0};const now=nowMs();
   if(s.ph==="ride"&&s.mv){const u=clamp((now-s.mv.t)/BUS.RIDE,0,1),e=u*u*(3-2*u);return{x:s.mv.fx+(s.mv.tx-s.mv.fx)*e,y:s.mv.fy+(s.mv.ty-s.mv.fy)*e,moving:1}}
@@ -74,7 +70,7 @@ function busDeco(w,z){const s=G.bus;const x=w.x,y=w.y+w.h-z,W2=w.w;
 
 addMode("bus",{name:"막차",icon:"🚌",desc:"버스에서 내려 멀리 갈수록 돈이 빨리 쌓여. 누가 몰래 타서 출발시키면? 못 탔거나 함정에 죽으면 전 재산 0원 (탑다운 · 900원 먼저 모으면 승리)",min:2,opts:[
     {k:"cut",label:"목표",vals:[900,1500],fmt:v=>v+"원"},{k:"rd",label:"최대",vals:[15,25],fmt:v=>v+"판"}],
-  keys:["🚌 멀리 갈수록 돈 · 버스 문으로 위로 걸어 들어가면 탑승 · 탄 사람은 ",{k:"grab"}," 출발 (출발비) · 밖에선 ",{k:"grab"}," 유닛 스킬 · ",{k:"shove"}," 아이템/밀치기"]},{key:"bus",td:true,
+  keys:["🚌 멀리 갈수록 돈 · 버스 문으로 위로 걸어 들어가면 탑승 · 탄 사람은 ",{k:"grab"}," 출발 (출발비) · 아래로 걸으면 하차 · ",{k:"shove"}," 아이템/밀치기"]},{key:"bus",td:true,
   cfg:{spd:.8},
   make(R){return busMap(R)},arena(){return tdMap()},
   start(){const M=tdMap(),ps=allPeers(),bank={};for(const p of ps)bank[p]=0;
@@ -101,6 +97,7 @@ addMode("bus",{name:"막차",icon:"🚌",desc:"버스에서 내려 멀리 갈수
       if(a.item==="horn"){if(!s.on.includes(from)||s.ph!=="earn")return;a.n--;s.fx={k:"horn",fake:1,t:from,at:now}}
       else if(a.item==="tele"){if(s.on.includes(from))return;a.n--;s.on.push(from);s.fx={k:"tele",t:from,at:now,x:Math.round(f.x),y:Math.round(f.y)}}
       else if(a.item==="ban"){if(s.on.includes(from))return;a.n--;s.ban.push({i:s.nid++,x:Math.round(f.x),y:Math.round(f.y),o:from})}}
+    if(topic==="bsx"){if(s.ph!=="earn"||!s.on.includes(from))return;s.on=s.on.filter(p=>p!==from);return}
     if(topic==="bse"){if((s.ph!=="earn"&&s.ph!=="leave")||dead||s.on.includes(from))return;const u=s.un[from],f=ffeet(from);if(!f)return;const used=s.sk[from]|0;
       if(u==="vul"&&used<2){s.sk[from]=used+1;s.mn.push({i:s.nid++,x:Math.round(f.x),y:Math.round(f.y),o:from,t:now})}
       else if(u==="gho"&&used<1){s.sk[from]=1;s.ck[from]=now+5000;s.fx={k:"cloak",t:from,at:now}}}
@@ -116,8 +113,8 @@ addMode("bus",{name:"막차",icon:"🚌",desc:"버스에서 내려 멀리 갈수
   // aboard, dead and in-transit players aren't drawn; a cloaked ghost is invisible to everyone else
   hidden(c){const s=G.bus;if(!s)return false;if(busOn(c.peer)||busDead(c.peer)||s.ph==="shop"||s.ph==="ride")return true;return c.peer!==myPeer&&busCloaked(c.peer)},
   act(now){const s=G.bus;if(!s)return true;if(busOn(myPeer)){if(s.ph==="earn"&&now-(me._bsd||0)>400){me._bsd=now;toHost("bsd",{})}return true}
-    if((s.ph==="earn"||s.ph==="leave")&&!busDead(myPeer)&&now-(me._bse||0)>400){me._bse=now;toHost("bse",{})}return true},
-  btn(){return busOn(myPeer)?"🚌 출발":({vul:"💣 지뢰",gho:"👻 은신"})[busUnit(myPeer)]||"스킬"},
+    const f=feet(me.x,me.y);if((s.ph==="earn"||s.ph==="leave")&&!busDead(myPeer)&&f&&dist(f,busDoor())<80&&now-(me._bse||0)>400){me._bse=now;toHost("bsb",{})}return true},
+  btn(){return busOn(myPeer)?"🚌 출발":"🚌 타기"},
   tick(dt,now){const s=G.bus,M=tdMap();if(!s)return;
     // the bus is a wall that moves
     const b=busPos();if(M.bus){const nx=b.x-BUS.W/2,ny=b.y-BUS.H/2;if(Math.abs(M.bus.x-nx)>.5||Math.abs(M.bus.y-ny)>.5){M.bus.x=nx;M.bus.y=ny;if(!b.moving)M.grid=null}}
@@ -125,6 +122,9 @@ addMode("bus",{name:"막차",icon:"🚌",desc:"버스에서 내려 멀리 갈수
     // everybody gets off at the new stop
     if(s.r!==me._bsr&&s.ph==="earn"){me._bsr=s.r;const d=busDoor();let sp=null;for(let tr=0;tr<40&&!sp;tr++){const a=Math.PI*(.1+.8*Math.random()),r=50+Math.random()*80,x=d.x+Math.cos(a)*r*1.6,y=d.y+20+Math.sin(a)*r;if(tdFree(M,x,y,FR+6))sp={x,y}}
       if(!sp)sp={x:d.x,y:d.y+60};placeMe({x:sp.x-PW/2,y:sp.y-PH+8});me._bsn=0;me._bsb=nowMs()+1500;if(me.s==="tumble")me.s="ok"}
+    if(busOn(myPeer)&&s.ph==="earn"&&((typeof tdK!=="undefined"&&tdK.down)||(tdJoy&&tdJoy.y>.6))&&nowMs()>(me._bsx||0)){me._bsx=nowMs()+600;toHost("bsx",{})}
+    if(me._bsOn&&!busOn(myPeer)&&s.ph==="earn"&&!busDead(myPeer)){const d=busDoor();placeMe({x:d.x-PW/2,y:d.y+56-PH+8});me.vx=me.vy=0;me._bsb=nowMs()+900}
+    me._bsOn=busOn(myPeer);
     if(busOn(myPeer)||s.ph==="ride"||s.ph==="shop"||busDead(myPeer)){if(!busDead(myPeer)){const d=busDoor();me.x=d.x-PW/2;me.y=d.y-PH+8-30}me.vx=me.vy=0;return}
     if(!playing()||(s.ph!=="earn"&&s.ph!=="leave"))return;const f=feet(me.x,me.y);
     if(!b.moving&&dist(f,busDoor())<46&&me.vy<-30&&nowMs()>(me._bsb||0)){me._bsb=nowMs()+350;toHost("bsb",{})}
@@ -211,18 +211,18 @@ function busOverlay(s,now){const mine=Math.floor(s.cur[myPeer]||0),on=busOn(myPe
   if(s.ph==="earn"&&now-s.t0<3500){ctx.textAlign="center";outlined(ctx,`${s.r}판 · 하차! 출발비 ${busCost()}원`,W/2,H/2-90,"#fff",44,FONT_D,8);
     if(ev)outlined(ctx,`${ev.i} 이벤트: ${ev.n} — ${ev.d}`,W/2,H/2-44,"#ffcf3d",24,FONT_D,6);if(s.taxed)outlined(ctx,`💸 ${peerName(s.taxed.top)} → ${peerName(s.taxed.low)} ${s.taxed.m}원`,W/2,H/2-12,"#ffcf3d",20,FONT_B,5)}
   if(dead)return;const a=busAct(myPeer),it=a.item&&a.n>0?BUS_ITEMS.find(x=>x.k===a.item):null,u=busUnit(myPeer),used=s.sk&&s.sk[myPeer]|0;
-  if(on&&s.ph==="earn")hint([{k:"grab"},` 버스 출발 (${busCost()}원)`,...(it&&it.k==="horn"?[" · ",{k:"shove"}," 가짜 경적"]:[])],"#5ef0c0");
+  if(on&&s.ph==="earn")hint([{k:"grab"},` 버스 출발 (${busCost()}원) · ↓ 내리기`,...(it&&it.k==="horn"?[" · ",{k:"shove"}," 가짜 경적"]:[])],"#5ef0c0");
   else if(s.ph==="earn"||s.ph==="leave"){const sk=u==="vul"?[" · ",{k:"grab"},` 거미지뢰 ${2-used}`]:u==="gho"?[" · ",{k:"grab"},used?" 은신 다 씀":" 은신"]:[];
     hint(["멀리 갈수록 돈이 빨리 쌓여 · ⚡함정이 번쩍이면 피해",...sk,...(it&&it.k!=="horn"?[" · ",{k:"shove"},` ${it.i}${it.n}`]:[])])}}
 function busShop(s,now){const bank=s.bank[myPeer]|0,nx=s.nx[myPeer]||{},un=s.un[myPeer],cw=150,ch=170,gap=10,n=BUS_SHOP.length,x0=W/2-(n*cw+(n-1)*gap)/2,y0=H/2-70;
   ctx.fillStyle="rgba(10,6,20,.8)";roundRect(ctx,x0-20,y0-96,n*cw+(n-1)*gap+40,ch+150,22);ctx.fill();
-  ctx.textAlign="center";outlined(ctx,`🛒 상점 · 내 돈 ${bank}원 · ${secs(s.se-now)}`,W/2,y0-56,"#ffcf3d",28,FONT_D,6);outlined(ctx,"숫자키 1~7 또는 눌러서 구매 · 유닛은 죽을 때까지 유지 · 아이템은 다음 판에 Q",W/2,y0-26,"#f4eefc",15,FONT_B,4);
-  busCards=[];BUS_SHOP.forEach((it,i)=>{const x=x0+i*(cw+gap)+(it.u?0:16),y=y0,own=it.u?un===it.k:nx.item===it.k,can=bank>=it.p&&!own;busCards.push({x,y,w:cw,h:ch,i});
+  ctx.textAlign="center";outlined(ctx,`🛒 상점 · 내 돈 ${bank}원 · ${secs(s.se-now)}`,W/2,y0-56,"#ffcf3d",28,FONT_D,6);outlined(ctx,"숫자키 1~3 또는 눌러서 구매 · 아이템은 다음 판에 Q",W/2,y0-26,"#f4eefc",15,FONT_B,4);
+  busCards=[];BUS_SHOP.forEach((it,i)=>{const x=x0+i*(cw+gap),y=y0,own=it.u?un===it.k:nx.item===it.k,can=bank>=it.p&&!own;busCards.push({x,y,w:cw,h:ch,i});
     ctx.fillStyle=own?"rgba(94,240,192,.25)":can?"rgba(40,30,70,.95)":"rgba(40,30,70,.5)";roundRect(ctx,x,y,cw,ch,14);ctx.fill();ctx.strokeStyle=own?"#5ef0c0":can?(it.u?"#ff9a4d":"#ffcf3d"):"#555";ctx.lineWidth=3;roundRect(ctx,x,y,cw,ch,14);ctx.stroke();
     ctx.globalAlpha=can||own?1:.5;ctx.font=`34px ${FONT_D}`;ctx.fillText(it.i,x+cw/2,y+44);outlined(ctx,`${i+1}. ${it.n}`,x+cw/2,y+74,"#fff",17,FONT_D,4);outlined(ctx,own?"보유 ✓":`${it.p}원`,x+cw/2,y+96,own?"#5ef0c0":"#ffcf3d",15,FONT_B,3);
     ctx.font=`12px ${FONT_B}`;ctx.fillStyle="#d8cff0";const words=it.d.split(" ");let line="",ly=y+118;for(const w of words){if(ctx.measureText(line+w).width>cw-16){ctx.fillText(line,x+cw/2,ly);line="";ly+=15}line+=w+" "}ctx.fillText(line,x+cw/2,ly);
     if(it.u&&i===0){ctx.globalAlpha=1;outlined(ctx,"유닛",x+2*cw+gap*1.5,y+ch+22,"#ff9a4d",14,FONT_B,3)}if(!it.u&&it.k==="horn"){ctx.globalAlpha=1;outlined(ctx,"아이템",x+cw*1.5+gap,y+ch+22,"#ffcf3d",14,FONT_B,3)}ctx.globalAlpha=1})}
-ROLE.bus=()=>busDead(myPeer)?{t:"💀 사망",c:"#ff5a6e",d:"다음 판에 0원부터 다시"}:busOn(myPeer)?{t:"🚌 탑승 중",c:"#5ef0c0",d:"E로 출발시키면 밖에 있는 사람은 0원!"}:null;
+ROLE.bus=()=>busDead(myPeer)?{t:"💀 사망",c:"#ff5a6e",d:"다음 판에 0원부터 다시"}:busOn(myPeer)?{t:"🚌 탑승 중",c:"#5ef0c0",d:"E로 출발 · ↓로 내리기"}:null;
 if(typeof HARD_CAP!=="undefined")HARD_CAP.bus=3600;
 (function(){const g=MODE_GROUPS.find(g=>g[0].includes("파티"));if(g&&!g[1].includes("bus"))g[1].push("bus")})();
 
@@ -240,7 +240,6 @@ function busBotTraps(f){const s=G.bus,k=aiSk(aiCur()||{id:"x",br:{}});
     const ahead={x:f.x+tdJoy.x*55,y:f.y+tdJoy.y*55};if(!safe&&dist(ahead,tr)<BUS.TR+14){const sd=(tdJoy.x*ay-tdJoy.y*ax)>0?1:-1;tdJoy={x:-ay/l*sd*.6+ax/l*.5,y:ax/l*sd*.6+ay/l*.5};return}}}
 if(typeof botAI==="function")botAI("bus",(b,k)=>{const s=G.bus,ai=aiOf(b),t=performance.now();if(!s)return;const now=nowMs(),f=feet(me.x,me.y),greed=((aiHash(b.id+"g")>>>4)%100)/100;
   if(s.ph==="shop"){if(ai.shop!==s.r){ai.shop=s.r;const bank=s.bank[myPeer]|0,buys=[];
-      if(!s.un[myPeer]){if(bank>=200)buys.push(greed>.6?"gol":greed>.35?"vul":"scv");else if(bank>=90&&Math.random()<.5)buys.push("scv")}
       if(bank>=300&&greed>.6&&Math.random()<.4)buys.push("tele");else if(Math.random()<.3)buys.push(Math.random()<.5?"ban":"horn");
       let delay=700+Math.random()*2200;for(const kk of buys){setTimeout(()=>{if(G.bus&&G.bus.ph==="shop")withBot(b,()=>toHost("bsy",{k:kk}))},delay);delay+=500+Math.random()*800}}return}
   if((s.ph!=="earn"&&s.ph!=="leave")||busDead(myPeer))return;
