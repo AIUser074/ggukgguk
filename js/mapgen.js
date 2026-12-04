@@ -18,10 +18,10 @@ const MG_THEMES={
     floors:[["#6a4a30","#5a3c26","p"],["#3a5a7a","#34506e","t"],["#7a6a40","#6a5a34","p"],["#5a3a5a","#4e324e","t"]],spots:["cab","pot","pot"],props:"house"},
 };
 function genMap(R,themeId){
-  const th=MG_THEMES[themeId]||MG_THEMES.dungeon,T=MG_T,GW=MG_W,GH=MG_H,N=GW*GH;
+  const th=MG_THEMES[themeId]||MG_THEMES.dungeon,T=MG_T,ms=mapS(),GW=Math.round(MG_W*ms),GH=Math.round(MG_H*ms),N=GW*GH,NR=Math.round(13*ms*ms);
   const g=new Uint8Array(N),rid=new Int16Array(N).fill(-1),at=(x,y)=>x<0||y<0||x>=GW||y>=GH?0:g[y*GW+x];
   const rooms=[];
-  for(let tr=0;tr<400&&rooms.length<13;tr++){const w=6+Math.floor(R()*7),h=5+Math.floor(R()*5),x=1+Math.floor(R()*(GW-w-2)),y=1+Math.floor(R()*(GH-h-2));
+  for(let tr=0;tr<600&&rooms.length<NR;tr++){const w=6+Math.floor(R()*7),h=5+Math.floor(R()*5),x=1+Math.floor(R()*(GW-w-2)),y=1+Math.floor(R()*(GH-h-2));
     if(rooms.some(r=>x<r.x+r.w+2&&x+w+2>r.x&&y<r.y+r.h+2&&y+h+2>r.y))continue;rooms.push({x,y,w,h,f:th.floors[Math.floor(R()*th.floors.length)]})}
   rooms.forEach((r,i)=>{for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++){g[y*GW+x]=1;rid[y*GW+x]=i}});
   const ctr=r=>[Math.floor(r.x+r.w/2),Math.floor(r.y+r.h/2)];

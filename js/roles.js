@@ -15,8 +15,9 @@ xtOverlay=function(){_roleOv();const f=ROLE[G.m];if(!f||G.ph!=="play"||Date.now(
   const now=performance.now();if(me._role!==r.t||me._roleR!==G.r){const first=me._roleR!==G.r;me._role=r.t;me._roleR=G.r;me._roleAt=now;if(!first&&typeof sfx==="function")sfx("power",.5)}
   // badge
   ctx.font=`20px ${FONT_D}`;const w=ctx.measureText(r.t).width+34,x=W-16-w,y=G.pt||G.sq?52:16;
-  ctx.fillStyle="#000";roundRect(ctx,x-3,y-3,w+6,40,14);ctx.fill();ctx.fillStyle=r.c;roundRect(ctx,x,y,w,34,12);ctx.fill();
-  ctx.textAlign="center";outlined(ctx,r.t,x+w/2,y+25,"#1b1530",20,FONT_D,0);
+  ctx.fillStyle="#000";roundRect(ctx,x-3,y-3,w+6,40,14);ctx.fill();ctx.fillStyle="rgba(22,16,40,.96)";roundRect(ctx,x,y,w,34,12);ctx.fill();
+  ctx.strokeStyle=r.c;ctx.lineWidth=3;roundRect(ctx,x+1.5,y+1.5,w-3,31,11);ctx.stroke();
+  ctx.textAlign="center";outlined(ctx,r.t,x+w/2,y+25,r.c,20,FONT_D,5);
   // banner for 2.4 s
   const e=now-(me._roleAt||-1e9);if(e<2400){const a=e<200?e/200:e>2000?(2400-e)/400:1,sc=e<200?.8+.2*e/200:1;ctx.save();ctx.globalAlpha=a;ctx.translate(W/2,H/2-40);ctx.scale(sc,sc);
     ctx.fillStyle="rgba(10,6,20,.72)";roundRect(ctx,-260,-70,520,130,24);ctx.fill();ctx.strokeStyle=r.c;ctx.lineWidth=6;roundRect(ctx,-260,-70,520,130,24);ctx.stroke();

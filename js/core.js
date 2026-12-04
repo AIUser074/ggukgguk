@@ -15,7 +15,7 @@ const me={x:640,y:100,vx:0,vy:0,f:1,s:"ok",until:0,heldBy:null,holding:null,
 
 // G is the room's shared game state. Only the host writes it; it travels inside the host's presence.
 function newG(){return{h:null,m:"lobby",sel:"soccer",opt:{win:3,len:1,fuse:1,goal:20,pts:5,shr:1,dd:1,map:"rnd"},ph:"free",r:0,tm:{},lk:0,sd:0,st:0,end:0,
-  sc:[0,0],gl:-1,glT:0,win:-1,fin:[],out:[],ot:{},bk:null,sh:null,bomb:null,crown:null,res:null}}
+  ms:1,sc:[0,0],gl:-1,glT:0,win:-1,fin:[],out:[],ot:{},bk:null,sh:null,bomb:null,crown:null,res:null}}
 const ELIM={bomb:1,sumo:1,dodge:1};
 let G=newG();
 let isHost=false,hostPeer=null,lastHostG=null,seenRound=-1,handoff=null;
@@ -127,13 +127,16 @@ function hostStart(){
   const m=G.sel,def=MODES[m];
   if(allPeers().length<def.min){toast(`${def.name}은 ${def.min}명 이상 있어야 해`);return}
   const now=Date.now(),mp=def.maps?pickArena(G.opt.map):"",cw=ARENAS[mp]?ARENAS[mp].w:W;
-  Object.assign(G,{m,mp,ph:"play",r:G.r+1,sd:1+Math.floor(Math.random()*1e9),st:now+(m==="race"?4000:3000),end:0,
+  Object.assign(G,{m,mp,ph:"play",r:G.r+1,sd:1+Math.floor(Math.random()*1e9),st:now+(m==="race"?4000:3000),end:0,ms:mapScale(allPeers().length),
     sc:[0,0],gl:-1,glT:0,win:-1,fin:[],res:null,out:[],ot:{},bk:null,sh:null,n0:allPeers().length,
     bomb:m==="bomb"?{hd:null,fz:0,cd:0,nx:now+3000,ex:null}:null,
     crown:m==="crown"?{hd:null,x:cw/2,y:150,sc:{},cd:0}:null});
   if(m==="soccer"||m==="hoops"){fixTeams();resetBall()}
   pushPresence(true);uiDirty();
 }
+// bigger rooms get bigger maps (top-down maps scale their grid by this; ~same space per person)
+function mapScale(n){return n<=4?.85:n<=6?1:n<=9?1.15:n<=13?1.3:n<=18?1.45:1.6}
+const mapS=()=>clamp(+G.ms||1,.8,1.7);
 function hostEnd(res,title){G.ph="end";G.res={t:title,l:res};G.end=Date.now()+8000;pushPresence(true);uiDirty()}
 function hostToLobby(){if(!isHost)return;Object.assign(G,{m:"lobby",ph:"free",r:G.r+1,res:null,bomb:null,crown:null,end:0,fin:[],out:[],ot:{},bk:null,sh:null});pushPresence(true);uiDirty()}
 function fixTeams(){ // keep picks, put newcomers on the smaller team, forget people who left

@@ -6,8 +6,8 @@ XKEYS.push("hd","bp","zb","pn");XTOPICS.push("hcatch","zbite","paint","spot");
 Object.assign(XOPT,{ht:60,zt:60,pt2:40});G.opt=Object.assign({},XOPT,G.opt);
 const FR=17,TD_GRAV=1500;
 function tdOn(){const h=XT[G.m];return !!(h&&h.td&&G.ph!=="free")}
-function tdMap(){const h=XT[G.m];if(!xtL.M||xtL.Ms!==G.sd){const M=h.make(rng((G.sd||1)*7+11));
-  M.plats=M.plats||[];M.walls=M.walls||[];M.rocks=M.rocks||[];M.bush=M.bush||[];M.spawn=M.spawn||(()=>tdSpawn(M));xtL.M=M;xtL.Ms=G.sd}return xtL.M}
+function tdMap(){const h=XT[G.m];const key=G.sd+"/"+G.ms;if(!xtL.M||xtL.Ms!==key){const M=h.make(rng((G.sd||1)*7+11));
+  M.plats=M.plats||[];M.walls=M.walls||[];M.rocks=M.rocks||[];M.bush=M.bush||[];M.spawn=M.spawn||(()=>tdSpawn(M));xtL.M=M;xtL.Ms=key}return xtL.M}
 const feet=(x,y)=>({x:x+PW/2,y:y+PH-8});
 function tdFree(M,x,y,r){
   if(x<r+30||y<r+30||x>M.w-r-30||y>M.h-r-30)return false;
@@ -299,7 +299,7 @@ function addSpots(M){ // keep spots whose front is reachable
 // ================= 🔦 숨바꼭질 =================
 const hideT=()=>[45,60,90].includes(G.opt.ht)?G.opt.ht:60,HIDE_LEAD=12000,HIDE_PING=20000;
 function makeHouse(R){
-  const C=4,Rw=3,cw=540,ch=450,T=24,w=C*cw,h=Rw*ch,walls=[],rocks=[],spots=[],rooms=[];
+  const C=Math.max(3,Math.round(4*mapS())),Rw=Math.max(2,Math.round(3*mapS())),cw=540,ch=450,T=24,w=C*cw,h=Rw*ch,walls=[],rocks=[],spots=[],rooms=[];
   const WC={top:"#b8a4d8",side:"#5a4878"};
   const wall=(x,y,ww,hh)=>walls.push(Object.assign({x,y,w:ww,h:hh,z:34},WC));
   wall(0,0,w,T);wall(0,h-T,w,T);wall(0,0,T,h);wall(w-T,0,T,h);
@@ -405,12 +405,12 @@ addMode("bumper",{name:"범퍼카",icon:"🚗",desc:"쾅! 부딪혀서 링 밖�
 const zT=()=>[45,60,90].includes(G.opt.zt)?G.opt.zt:60,Z_LEAD=3000;
 const isZ=p=>!!(G.zb&&G.zb.z&&p in G.zb.z);
 function makeTown(R){
-  const C=4,Rw=3,cw=520,ch=460,w=C*cw,h=Rw*ch,walls=[],rocks=[],roofs=["#c0504a","#4a7ac0","#c09a4a","#6a5a9a","#4a9a7a"];
+  const C=Math.max(3,Math.round(4*mapS())),Rw=Math.max(2,Math.round(3*mapS())),cw=520,ch=460,w=C*cw,h=Rw*ch,walls=[],rocks=[],roofs=["#c0504a","#4a7ac0","#c09a4a","#6a5a9a","#4a9a7a"];
   for(let r=0;r<Rw;r++)for(let c=0;c<C;c++){if(R()<.22)continue;const bw=150+R()*170,bh=110+R()*140,x=c*cw+60+R()*(cw-120-bw),y=r*ch+80+R()*(ch-130-bh);
     const roof=roofs[Math.floor(R()*roofs.length)];
     walls.push({x,y,w:bw,h:bh,z:70,top:roof,side:"#d8c8b0",deco(q,z){ctx.fillStyle="rgba(0,0,0,.18)";for(let xx=q.x;xx<q.x+q.w;xx+=18)ctx.fillRect(xx,q.y-z,3,q.h);
       ctx.fillStyle="#3a5a8a";for(let xx=q.x+18;xx<q.x+q.w-30;xx+=46)ctx.fillRect(xx,q.y+q.h-z+16,24,20);ctx.fillStyle="#6a4422";ctx.fillRect(q.x+q.w/2-14,q.y+q.h-36,28,36)}})}
-  for(let k=0;k<46;k++){for(let tr=0;tr<20;tr++){const x=60+R()*(w-120),y=60+R()*(h-120),tree=R()<.7,r=tree?24:20;
+  for(let k=0,nt=Math.round(46*mapS()*mapS());k<nt;k++){for(let tr=0;tr<20;tr++){const x=60+R()*(w-120),y=60+R()*(h-120),tree=R()<.7,r=tree?24:20;
     if(walls.some(q=>x>q.x-r-50&&x<q.x+q.w+r+50&&y>q.y-r-50&&y<q.y+q.h+r+50))continue;if(rocks.some(q=>Math.hypot(q.x-x,q.y-y)<q.r+r+70))continue;
     rocks.push({x,y,r,tree});break}}
   const spots=[];for(const q of walls)for(const side of [-1,1]){if(R()<.35)continue;const bx=side<0?q.x-30:q.x+q.w+30,by=q.y+q.h-20-R()*Math.max(0,q.h-60);
