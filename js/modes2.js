@@ -141,10 +141,10 @@ function mgOver(s,winner){if(s.it==="doll"){const pz=s.pz.filter(p=>allPeers().i
   if(winner){hostEnd([{n:peerName(winner),v:"🙌 땡! 터치 성공"},...al.filter(p=>p!==winner).map(p=>({n:peerName(p),v:"생존"})),...out.map(p=>({n:peerName(p),v:"걸림"})),{n:peerName(s.it),v:"🌸 술래"}],`🙌 ${peerName(winner)} 땡!`)}
   else hostEnd([{n:peerName(s.it),v:`🌸 술래 · ${out.length}명 잡음`},...al.map(p=>({n:peerName(p),v:"생존"})),...out.map(p=>({n:peerName(p),v:"걸림"}))],"🌸 술래 승리!")}
 addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 돌아볼 때 움직이면 탈락! 술래는 타이밍 싸움 (탑다운)",min:2,elim:true,opts:[],
-  keys:["🌸 술래: Space(또는 ",{k:"grab"},") 한 글자씩 외치기 · 러너: 다 외치기 전에 멈춰!"]},{key:"mg",td:true,
+  keys:["🌸 술래: Space(또는 ",{k:"grab"},") 한 글자씩 외치기 · 러너: ",{k:"grab"}," 밀치기 — 돌아볼 때 밀면 걔가 걸려!"]},{key:"mg",td:true,
   cfg:{spd:.3,dcd:()=>3000},
-  act(){const s=G.mg;if(s&&s.it===myPeer&&playing())toHost("mg",{});return true},
-  btn(){return G.mg&&G.mg.it===myPeer?"외치기":"–"},
+  act(now){const s=G.mg;if(!s||!playing())return true;if(s.it===myPeer)toHost("mg",{});else if(!isOut(myPeer))tdShove(now);return true},
+  btn(){return G.mg&&G.mg.it===myPeer?"외치기":"밀치기"},
   make:makeField,arena(){return tdMap()},
   start(){const doll=!!(G.sq&&G.sq.on)||allPeers().length<2,ps=shuffled(allPeers());G.mg={it:doll?"doll":ps[0],idx:0,ph:"c",ls:0,le:0,ga:100,gt:G.st,end:G.st+(doll?40000:35000),ev:null,seq:0,pz:[],dn:G.st+800}},
   host(){const s=G.mg,now=nowMs();if(!s||now<G.st)return;const ps=allPeers(),doll=s.it==="doll";if(!doll&&!ps.includes(s.it))return mgOver(s,null);
@@ -189,8 +189,8 @@ addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 돌아볼 때 �
       for(let k=MG_COST;k<100;k+=MG_COST){ctx.fillStyle="rgba(0,0,0,.4)";ctx.fillRect(W/2-149+298*k/100,H-89,2,16)}
       hint(s.ph==="l"?"👀 움직이는 사람 잡는 중...":["Space / ",{k:"grab"}," 한 글자씩! 게이지 아껴서 타이밍 뺏기"],"#ffcf3d")}
     else if(isOut(myPeer))hint("😵 걸렸어! 구경 중","#a99cc8");else if(s.it==="doll"){ctx.textAlign="left";outlined(ctx,`🌸 통과 ${s.pz.length} · 남은 사람 ${allPeers().filter(p=>!G.out.includes(p)&&!s.pz.includes(p)).length}`,16,36,"#f4eefc",22);
-      hint(s.pz.includes(myPeer)?"🎉 통과! 구경 중":s.ph==="l"?"🛑 멈춰!!":"🏃 시간 안에 흰 선 넘어가기! 영희가 돌아보면 멈춰",s.pz.includes(myPeer)?"#5ef0c0":s.ph==="l"?"#ff5a6e":undefined)}
-    else hint(s.ph==="l"?"🛑 멈춰!!":"🏃 술래한테 가서 터치하면 땡! 다 외치기 전에 멈춰",s.ph==="l"?"#ff5a6e":undefined)}
+      hint(s.pz.includes(myPeer)?"🎉 통과! 구경 중":s.ph==="l"?["🛑 멈춰!! 옆 사람 ",{k:"grab"}," 밀면 걔가 걸려"]:["🏃 흰 선 넘어가기! 영희 돌아보면 멈춰 · ",{k:"grab"}," 밀치기"],s.pz.includes(myPeer)?"#5ef0c0":s.ph==="l"?"#ff5a6e":undefined)}
+    else hint(s.ph==="l"?["🛑 멈춰!! 옆 사람 ",{k:"grab"}," 밀면 걔가 걸려"]:["🏃 술래 터치하면 땡! · ",{k:"grab"}," 밀치기"],s.ph==="l"?"#ff5a6e":undefined)}
 });
 
 // ================= 🪑 프롭헌트 =================
@@ -372,7 +372,10 @@ TB.rlgl=b=>{const s=G.mg,br=b.br;if(!s)return;const now=nowMs();
     // a sneaky finish: when the gauge can cover the rest, sometimes rattle it off all at once
     if(br.rush||(g>=left*MG_COST&&left<=6&&Math.random()<[.2,.35,.5][lvl()])){br.rush=left>1;toHost("mg",{});br.nt=now+70;return}
     toHost("mg",{});br.nt=now+(Math.random()<.3?90+Math.random()*120:300+Math.random()*900);return}
-  if(isOut(myPeer)||(s.pz&&s.pz.includes(myPeer)))return;tdJoy={x:0,y:0};if(s.ph==="l")return;
+  if(isOut(myPeer)||(s.pz&&s.pz.includes(myPeer)))return;tdJoy={x:0,y:0};
+  // dirty trick: shove a neighbour while the it is looking (or just before), so they get caught
+  if(lvl()>0&&(s.ph==="l"||MG_SYL.length-s.idx<=1)){const f=feet(me.x,me.y);for(const p of allPeers()){if(p===myPeer||p===s.it||isOut(p)||(s.pz&&s.pz.includes(p)))continue;const g=ffeet(p);if(g&&dist(g,f)<64&&Math.random()<lastDt*2){me.dir={x:(g.x-f.x)/(dist(g,f)||1),y:(g.y-f.y)/(dist(g,f)||1)};shoveQueued=true;break}}}
+  if(s.ph==="l")return;
   if(br.nerv===undefined)br.nerv=Math.random()<.3?1:0;const left=MG_SYL.length-s.idx;if(left<=[4,3,2][lvl()]+br.nerv)return;
   tdSteer(b,MG_TOP.x+(br.side??(br.side=(Math.random()-.5)*60)),MG_TOP.y+40,{near:0})};
 TB.props=b=>{const s=G.pp,br=b.br,M=tdMap(),f=feet(me.x,me.y),now=nowMs();if(!s)return;
