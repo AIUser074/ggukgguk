@@ -194,6 +194,9 @@ function shade(hex,k){const n=parseInt(String(hex).slice(1,7),16);if(isNaN(n))re
 function nameSeed(s){let h=7;for(const ch of String(s||""))h=(h*31+ch.charCodeAt(0))|0;return(h>>>0)%1000/1000}
 function drawChar(g,c,t){
   if(!c.color)c.color="#e9e4f5";
+  // team games: everyone wears the team colour, so sides are obvious at a glance
+  if((c.team===undefined||c.team===null)&&G.m==="sqtug"&&c.peer&&typeof twTeam==="function"){const k=twTeam(c.peer);if(k>=0)c.team=k}
+  if(c.team!==undefined&&c.team!==null&&G.ph==="play"&&!c.ghost)c=Object.assign({},c,{color:TEAM[c.team]});
   const LK=typeof lookDec==="function"?lookDec(c.hat):{hat:c.hat|0,face:0,fit:0,back:0};if(typeof _lookCol!=="undefined")_lookCol=c.color;
   const cx=c.x+PW/2,by=c.y+PH,f=c.f||1,seed=nameSeed(c.name),ok=c.s==="ok";
   let alpha=1;if(c.ghost)alpha=.35;else if(c.im&&c.s!=="squash"&&Math.floor(t*10)%2)alpha=.4;
@@ -260,7 +263,7 @@ function drawChar(g,c,t){
   if(c.noLabel)return;
   g.textAlign="center";
   const label=(c.host?"👑 ":"")+c.name+(c.isMe?" (나)":"");const ny=c.y-(c.s==="squash"?-PH*.4:14)-(LK.hat&&!c.crown?(typeof HAT_TALL!=='undefined'&&HAT_TALL.has(LK.hat)?26:14):0)-(c.crown?14:0)-(c.lo||0);
-  g.globalAlpha=c.ghost?.5:1;outlined(g,label,cx,ny,c.isMe?"#ffcf3d":"#f4eefc",17,FONT_B,4);g.globalAlpha=1;
+  g.globalAlpha=c.ghost?.5:1;outlined(g,label,cx,ny,c.team!==undefined&&c.team!==null&&G.ph==="play"?(c.team?"#9cc8ff":"#ffa0ac"):c.isMe?"#ffcf3d":"#f4eefc",17,FONT_B,4);g.globalAlpha=1;
   if(c.s==="held")outlined(g,"연타해서 탈출!",cx,ny-20,"#ff5a7a",15,FONT_B,4);
   if(c.bomb)drawBomb(g,cx,ny-34,t,G.bomb.fz);
   if(c.emo&&Date.now()-c.emoT<Math.max(2600,c.emo.length*220)){
@@ -398,7 +401,7 @@ function render(t,now){
   drawPlatforms(t);
   if(G.m==="crown"&&G.crown&&!G.crown.hd&&G.ph==="play"){const c=G.crown;const yy=c.y+Math.sin(t*3)*6;ctx.fillStyle="rgba(255,207,61,.25)";ctx.beginPath();ctx.arc(c.x,yy,30+Math.sin(t*5)*4,0,7);ctx.fill();drawCrownShape(ctx,c.x,yy,1.5)}
   const list=[];
-  const team=p=>(G.m==="soccer"||G.m==="hoops")?G.tm[p]:undefined;
+  const team=p=>MODES[G.m]&&MODES[G.m].team&&G.tm?G.tm[p]:undefined;
   const bombHd=G.m==="bomb"&&G.bomb&&playing()?G.bomb.hd:null,crownHd=G.m==="crown"&&G.crown?G.crown.hd:null;
   for(const [peer,o] of others){const p=o.p;const mine=me.holding===peer;
     list.push({x:mine?me.x:o.dx,y:mine?me.y-PH+6:o.dy,f:p.f,s:mine?"held":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
