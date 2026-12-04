@@ -208,7 +208,7 @@ function drawChar(g,c,t){
   else if(run){const b=Math.abs(step);lift=b*4;sy=.97+b*.05;sx=1.02-b*.03;lean=f*.06}
   else{sy=1+Math.sin(t*2.6+seed*9)*.022;sx=2-sy}
   if(sp>=0){const k=sp<70?-sp/70:sp<170?1:1-(sp-170)/90;lean=f*.2*k;sx*=1+.08*Math.max(0,k);sy*=1-.05*Math.max(0,k)}
-  const hk=c.peer||(c.isMe?myPeer:null),fl=hk&&HITT.has(hk)?1-(performance.now()-HITT.get(hk))/160:0;if(fl>0){sx*=1+.22*fl;sy*=1-.18*fl}
+  const hk=c.peer||(c.isMe?myPeer:null),fl=hk&&HITT.has(hk)?1-(performance.now()-HITT.get(hk))/260:0;if(fl>0){sx*=1+.26*fl;sy*=1-.22*fl;rot+=Math.sin(performance.now()*.09)*.22*fl}
   if(!c.ghost&&!c.noSh){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(0,0,PW*.55*sx*(1-lift*.03),6,0,0,7);g.fill()}
   // feet: little shoes that step when running and tuck in the air
   if(c.s!=="squash"){const fy=-2,sw=run?step*7:0,tuck=air?-5:0,kick=c.s==="held"?Math.sin(t*30)*5:0;
