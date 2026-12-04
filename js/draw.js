@@ -194,6 +194,7 @@ function shade(hex,k){const n=parseInt(String(hex).slice(1,7),16);if(isNaN(n))re
 function nameSeed(s){let h=7;for(const ch of String(s||""))h=(h*31+ch.charCodeAt(0))|0;return(h>>>0)%1000/1000}
 function drawChar(g,c,t){
   if(!c.color)c.color="#e9e4f5";
+  const LK=typeof lookDec==="function"?lookDec(c.hat):{hat:c.hat|0,face:0,fit:0,back:0};if(typeof _lookCol!=="undefined")_lookCol=c.color;
   const cx=c.x+PW/2,by=c.y+PH,f=c.f||1,seed=nameSeed(c.name),ok=c.s==="ok";
   let alpha=1;if(c.ghost)alpha=.35;else if(c.im&&c.s!=="squash"&&Math.floor(t*10)%2)alpha=.4;
   g.globalAlpha=alpha;
@@ -222,11 +223,13 @@ function drawChar(g,c,t){
   const back={x:-f*(w/2-1),y:13-swing},front={x:f*(w/2-1),y:13+swing};
   if(c.s==="held"){back.y=-6+Math.sin(t*25)*4;front.y=-6-Math.sin(t*25)*4;back.x*=1.15;front.x*=1.15}
   if(air&&ok){back.y=2;front.y=0;back.x*=1.12;front.x*=1.12}
+  if(typeof drawBack==='function')drawBack(g,LK.back,f,c.color,t);
   if(hands)hand(back.x,back.y,hr);
   blobPath(g,w+6,h+6);g.fillStyle=INK;g.fill();
   const gr=g.createLinearGradient(0,-h/2,0,h/2);gr.addColorStop(0,shade(c.color,1.12));gr.addColorStop(.55,c.color);gr.addColorStop(1,shade(c.color,.78));
   blobPath(g,w,h);g.fillStyle=gr;g.fill();
   if(fl>0){blobPath(g,w,h);g.fillStyle=`rgba(255,255,255,${.85*fl})`;g.fill()}
+  if(typeof drawOutfit==='function')drawOutfit(g,LK.fit,f,c.color,w,h);if(typeof drawBack==='function'&&LK.back)drawBack(g,LK.back,f,c.color,t,1);
   g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=3;g.lineCap="round";g.beginPath();g.arc(-w*.12,-h*.08,h*.36,Math.PI*1.12,Math.PI*1.42);g.stroke();g.lineCap="butt";
   if(c.team!==undefined&&c.team!==null){g.save();blobPath(g,w,h);g.clip();g.fillStyle=TEAM[c.team];g.fillRect(-w/2,-h/2+16,w,7);g.fillStyle=INK;g.fillRect(-w/2,-h/2+23,w,2);g.restore()}
   // cheeks
@@ -242,6 +245,7 @@ function drawChar(g,c,t){
   else if(run){g.beginPath();g.arc(mx,7,4.5,0,Math.PI);g.fill()}
   else{g.beginPath();g.arc(mx,6,4,.25,Math.PI-.25);g.stroke()}
   g.lineCap="butt";
+  if(typeof drawFace==='function'&&LK.face)drawFace(g,LK.face,f);
   // front hand: swings while running, punches forward on a shove (arm stretches out of the body)
   if(hands){if(sp>=0){const k=sp<70?-.25*sp/70:sp<170?1:1-(sp-170)/90,reach=Math.max(0,k)*24,hx=f*(w/2+reach),hy=4;
       if(reach>2){g.lineCap="round";g.strokeStyle=INK;g.lineWidth=12;g.beginPath();g.moveTo(f*(w/2-8),hy+2);g.lineTo(hx,hy);g.stroke();g.strokeStyle=shade(c.color,.9);g.lineWidth=7.5;g.stroke();
@@ -255,7 +259,7 @@ function drawChar(g,c,t){
   if(c.s==="squash"){for(let i=0;i<3;i++){const a=t*5+i*2.1;g.fillStyle="#ffcf3d";g.font=`18px ${FONT_B}`;g.textAlign="center";g.fillText("★",cx+Math.cos(a)*24,c.y+PH-34+Math.sin(a)*6)}}
   if(c.noLabel)return;
   g.textAlign="center";
-  const label=(c.host?"👑 ":"")+c.name+(c.isMe?" (나)":"");const ny=c.y-(c.s==="squash"?-PH*.4:14)-(c.hat&&!c.crown?14:0)-(c.crown?14:0)-(c.lo||0);
+  const label=(c.host?"👑 ":"")+c.name+(c.isMe?" (나)":"");const ny=c.y-(c.s==="squash"?-PH*.4:14)-(LK.hat&&!c.crown?(typeof HAT_TALL!=='undefined'&&HAT_TALL.has(LK.hat)?26:14):0)-(c.crown?14:0)-(c.lo||0);
   g.globalAlpha=c.ghost?.5:1;outlined(g,label,cx,ny,c.isMe?"#ffcf3d":"#f4eefc",17,FONT_B,4);g.globalAlpha=1;
   if(c.s==="held")outlined(g,"연타해서 탈출!",cx,ny-20,"#ff5a7a",15,FONT_B,4);
   if(c.bomb)drawBomb(g,cx,ny-34,t,G.bomb.fz);

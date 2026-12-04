@@ -52,21 +52,24 @@ addMode("cops",{name:"경찰과 도둑",icon:"👮",desc:"잡히면 감옥, 동�
     if(inCage(M,f)){placeMe(tdNear(M,M.lever.x+(Math.random()-.5)*60,M.lever.y+50));return}
     if(now-xtReq<200)return;
     if(isCop(myPeer)){for(const [p,o] of others){if(isCop(p)||jailed(p)||nowMs()<(s.imm[p]||0))continue;const g=feet(o.dx,o.dy);if(Math.hypot(f.x-g.x,f.y-g.y)<FR*2+12){xtReq=now;toHost("ccatch",{t:p});break}}}
-    else if(s.jail.length&&nowMs()>=s.lv&&dist(f,M.lever)<46){me._lvh=(me._lvh||0)+dt;if(me._lvh>=.4){me._lvh=0;xtReq=now;toHost("clever",{})}}else me._lvh=0},
+    else if(s.jail.length&&nowMs()>=s.lv&&dist(f,M.lever)<46){me._lvh=(me._lvh||0)+dt;if(me._lvh>=.6){me._lvh=0;xtReq=now;toHost("clever",{})}}else me._lvh=0},
   deco(t){const s=G.cr,M=tdMap();if(!M.lever)return;const L=M.lever,ready=s&&nowMs()>=s.lv&&s.jail.length;
     ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(L.x,L.y+6,30,9,0,0,7);ctx.fill();
     ctx.fillStyle="#000";roundRect(ctx,L.x-22,L.y-12,44,20,6);ctx.fill();ctx.fillStyle="#5a6474";roundRect(ctx,L.x-20,L.y-10,40,16,5);ctx.fill();
     const a=ready?-.6:.6;ctx.save();ctx.translate(L.x,L.y-6);ctx.rotate(a);ctx.fillStyle="#000";ctx.fillRect(-4,-40,8,40);ctx.fillStyle="#c8ccd8";ctx.fillRect(-2,-38,4,36);
     ctx.fillStyle=ready?"#5ef0c0":"#ff5a6e";ctx.beginPath();ctx.arc(0,-40,8,0,7);ctx.fill();ctx.restore();
     if(ready){ctx.strokeStyle=`rgba(94,240,192,${.4+Math.sin(t*6)*.3})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(L.x,L.y,46,0,7);ctx.stroke()}
-    if(me._lvh>0){ctx.strokeStyle="#ffcf3d";ctx.lineWidth=8;ctx.beginPath();ctx.arc(L.x,L.y,54,-Math.PI/2,-Math.PI/2+me._lvh/.4*Math.PI*2);ctx.stroke()}
+    if(ready&&!isCop(myPeer)){ctx.setLineDash([8,8]);ctx.strokeStyle="rgba(255,255,255,.6)";ctx.lineWidth=3;ctx.beginPath();ctx.arc(L.x,L.y,46,0,7);ctx.stroke();ctx.setLineDash([])}
+    if(me._lvh>0){const k=Math.min(1,me._lvh/.6);ctx.strokeStyle="#000";ctx.lineWidth=14;ctx.beginPath();ctx.arc(L.x,L.y,58,0,7);ctx.stroke();ctx.strokeStyle="#ffcf3d";ctx.lineWidth=9;ctx.beginPath();ctx.arc(L.x,L.y,58,-Math.PI/2,-Math.PI/2+k*Math.PI*2);ctx.stroke();
+      ctx.textAlign="center";outlined(ctx,`구출 중 ${Math.round(k*100)}%`,L.x,L.y-82,"#ffcf3d",20,FONT_D,5)}
+    else if(ready&&!isCop(myPeer)&&!jailed(myPeer)){ctx.textAlign="center";outlined(ctx,"여기 잠깐 서 있기!",L.x,L.y-82,"#5ef0c0",18,FONT_B,4)}
     ctx.textAlign="center";outlined(ctx,s&&!ready&&s.jail.length?`🔒 ${secs(s.lv-nowMs())}`:"레버",L.x,L.y+34,"#f4eefc",15,FONT_B,4);
     const c=M.cage;ctx.fillStyle="rgba(20,20,30,.35)";ctx.fillRect(c.x,c.y,c.w,c.h);outlined(ctx,"⛓ 감옥",c.x+c.w/2,c.y+c.h/2+6,"rgba(255,255,255,.5)",18,FONT_B,3)},
   overlay(){const s=G.cr;if(!s)return;timerText(s.end);const ps=allPeers(),th=ps.filter(p=>!s.cp.includes(p));
     ctx.textAlign="left";outlined(ctx,`⛓ 수감 ${s.jail.length}/${th.length}`,16,36,"#f4eefc",22);
     if(isCop(myPeer))hint(["👮 도둑을 몸으로 터치! 레버 근처를 지켜 · ",{k:"grab"}," 대시"],"#6ea8ff");
     else if(jailed(myPeer))hint("⛓ 잡혔어! 동료가 레버 당겨주길 기다려","#a99cc8");
-    else hint(s.jail.length?"🔓 레버 위에 잠깐 버티면 동료 전원 구출!":["🏃 경찰 피해 도망! ",{k:"grab"}," 대시"])}
+    else hint(s.jail.length?"🔓 레버 동그라미 안에 서서 게이지 채우면 전원 구출!":["🏃 경찰 피해 도망! ",{k:"grab"}," 대시"])}
 });
 
 // ================= 💧 물풍선 (봄버맨) =================
