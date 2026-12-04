@@ -104,7 +104,9 @@ function pEvade(b,ids){const th=ids.map(seeP).filter(Boolean);if(!th.length)retu
     if((room<150||flee===-away)&&Math.random()<.35+.6*k.s){ai.jk=t+650;ai.jkd=-away}}}
 
 // ---------- top-down moves ----------
-function tChase(b,id){const l=aiLead(id,SPEED);if(!l)return null;const g=feet(l.x,l.y);tdSteer(b,g.x,g.y,{near:0});return g}
+function tChase(b,id){const l=aiLead(id,SPEED);if(!l)return null;let g=feet(l.x,l.y);
+  // the predicted spot can be inside a wall (they're turning a corner): then just go where they are
+  if(!tdFree(tdMap(),g.x,g.y,FR)){const q=seeF(id);if(q)g={x:q.x,y:q.y}}tdSteer(b,g.x,g.y,{near:0});return g}
 // dash (key "grab") or shove at someone when it would connect
 function tStrike(b,id,o){o=o||{};const key=o.key||"grab",k=aiSk(b),p=seeP(id);if(!p)return false;
   if(!(o.can?o.can():key==="grab"?aiCan.dash():aiCan.shove()))return false;
@@ -226,7 +228,8 @@ botAI("cops",(b,k)=>{const s=G.cr,M=tdMap(),f=feet(me.x,me.y),now=nowMs();if(!s|
       if(g===myPeer){const near=thieves.map(id=>({id,g:seeF(id)})).filter(x=>x.g&&dist(x.g,L)<300).sort((a,c)=>dist(a.g,L)-dist(c.g,L))[0];
         if(near){aiOf(b).lbl="레버 수비";tChase(b,near.id);tStrike(b,near.id,{range:170});return}
         const far=thieves.map(seeF).filter(Boolean).sort((a,c)=>dist(a,L)-dist(c,L))[0];const gx=far?L.x+(far.x-L.x)/(dist(far,L)||1)*110:L.x,gy=far?L.y+(far.y-L.y)/(dist(far,L)||1)*110:L.y+90;
-        aiOf(b).lbl="레버 감시";tdSteer(b,gx,gy,{near:14});return}}
+        const sw=Math.sin(performance.now()/900+aiHash(b.id))*70; // pace around the lever like a bored guard, not a statue
+        aiOf(b).lbl="레버 감시";tdSteer(b,gx+sw*.7,gy+Math.cos(performance.now()/1300)*40,{near:14});return}}
     const tg=aiTarget(b,"c",thieves.filter(p=>now>=(s.imm[p]||0)),id=>{const g=seeF(id);if(!g)return 1e9;let c=dist(g,f);if(s.jail.length&&dist(g,L)<300)c*=.55;return c},{share:"cop:",shareW:380});
     if(!tg){aiOf(b).lbl="순찰";tdSteer(b,L.x,L.y+90,{near:30});return}aiOf(b).lbl="체포→"+peerName(tg);tChase(b,tg);tStrike(b,tg,{range:165});return}
   if(jailed(myPeer)){aiOf(b).lbl="수감";return}
@@ -262,29 +265,36 @@ botAI("sqduel",(b,k,dt,now)=>{AI_OLD.sqduel(b,dt,now);aiStrip();jumpQueued=false
   if(tStrike(b,t,{key:"shove",range:84})){aiOf(b).lbl="밀치기";return}
   aiOf(b).lbl="돌진 각";tStrike(b,t,{range:150,ok:(g,ff,d)=>sdOn({x:ff.x+(g.x-ff.x)/d*200,y:ff.y+(g.y-ff.y)/d*200},sc)})},{td:true});
 
-// --- 🏆 배틀로얄 (탑다운): loot during the grace period, fight only with an edge, back off at 1 HP, never get caught by the storm ---
-const BR_POW={fist:0,ham:1.3,bomb:.9,sling:.8,gun:1};
+// --- 🏆 배틀로얄 (탑다운): loot in the grace period, race for supply crates, fight with an edge, hunt when there's nothing left
+// to pick up (never camp in one spot), back off at 1 HP, stay out of the storm ---
+const BR_POW={fist:0,ham:1.3,bomb:.9,sling:.8,gun:1.9};
 botAI("brt",(b,k)=>{const s=G.br,ai=aiOf(b),t=performance.now();if(!s)return;const M=tdMap(),f=feet(me.x,me.y),inv=brInv(myPeer),hp=brHp(myPeer),z=brtZone(),now=nowMs(),grace=now<(s.gr||0);
   const inZ=(x,y,m)=>!z||Math.hypot(x-z.x,y-z.y)<z.r-(m||0);
   const foes=sqAlive().filter(p=>p!==myPeer).map(p=>({p,g:seeF(p)})).filter(x=>x.g).sort((a,c)=>dist(a.g,f)-dist(c.g,f));
   const val=it=>it.k==="heart"?(hp<BRC.HP?1+(BRC.HP-hp)*.9:-1):it.k==="shield"?(inv.sh?-1:1.4):it.k==="shoe"?(inv.sp<2?.7:-1):it.k==="wing"?.3:
-    (inv.w==="fist"?1+BR_POW[it.k]:inv.w===it.k?(inv.a<=2?1:.2):BR_POW[it.k]>BR_POW[inv.w]?.8:-1);
+    (inv.w==="fist"?1+BR_POW[it.k]:inv.w===it.k?(inv.a<=3?1:.2):BR_POW[it.k]>BR_POW[inv.w]?.9:-1);
   const items=s.it.map(it=>{const v=val(it),d=dist(it,f),rival=foes.some(x=>dist(x.g,it)<d*.7&&dist(x.g,it)<200);return{it,s:v<0||!inZ(it.x,it.y,30)||rival?-1:v*320/(d+110)}}).sort((a,c)=>c.s-a.s);
   const t0=foes[0],td=t0?dist(t0.g,f):1e9,their=t0?brInv(t0.p):null,adv=t0?(hp-brHp(t0.p))*.45+(BR_POW[inv.w]||0)-(BR_POW[their.w]||0)+(inv.sh?.4:0)-(their.sh?.4:0):0;
-  const ranged=inv.w==="sling"||inv.w==="bomb",R=inv.w==="sling"?[170,380]:inv.w==="bomb"?[140,240]:[0,(inv.w==="ham"?BRT.HAM.r:BRT.FIST.r)*1.45];
+  const gun=inv.w==="gun",ranged=inv.w==="sling"||inv.w==="bomb"||gun,R=gun?[90,300]:inv.w==="sling"?[170,380]:inv.w==="bomb"?[140,240]:[0,(inv.w==="ham"?BRT.HAM.r:BRT.FIST.r)*1.45];
   // keyboard players can only shoot along 8 directions: line the shot up first
   const kb=!b.ps||b.ps.kb,off=g=>{const a=Math.atan2(g.y-f.y,g.x-f.x),q=Math.round(a/(Math.PI/4))*(Math.PI/4);return{miss:dist(g,f)*Math.abs(Math.sin(a-q)),q}};
-  const fire=()=>{if(!t0||t<(ai.nf||0))return;const g=t0.g,d=dist(g,f);if(d>R[1]+(ranged?30:0)||!losClear(M,f.x,f.y-14,g.x,g.y-14))return;if(ranged&&kb&&off(g).miss>20)return;
-    const lead=ranged?d/600*k.pred:k.motor/1000*k.pred;ai.nf=t+(ranged?BRT.SL.cd:inv.w==="ham"?BRT.HAM.cd:BRT.FIST.cd)+40;
+  const fire=()=>{if(!t0||t<(ai.nf||0))return;const g=t0.g,d=dist(g,f);if(d>R[1]+(ranged?30:0)||!losClear(M,f.x,f.y-14,g.x,g.y-14))return;if(ranged&&kb&&off(g).miss>(gun?28:20))return;
+    const lead=ranged?d/(gun?BRT.GUN.v:600)*k.pred:k.motor/1000*k.pred;ai.nf=t+(gun?BRT.GUN.cd:ranged?BRT.SL.cd:inv.w==="ham"?BRT.HAM.cd:BRT.FIST.cd)+40;
     aiPress(b,"grab",{aim:()=>{const q=seeF(t0.p);return q?{x:q.x+q.vx*lead,y:q.y+q.vy*lead}:g}})};
+  const drop=s.dr,dd=drop?dist(drop,f):1e9,dropRace=drop?foes.filter(x=>dist(x.g,drop)<dd*.8).length:0;
+  // somewhere to go when there's nothing better: a fresh point inside the circle every few seconds
+  if(!ai.rm||t>=ai.rmT||dist(ai.rm,f)<60){ai.rmT=t+3500+Math.random()*2500;let pt=null;for(let tr=0;tr<20&&!pt;tr++){const a=Math.random()*Math.PI*2,r=Math.random()*(z?z.r*.7:400),x=(z?z.x:f.x)+Math.cos(a)*r,y=(z?z.y:f.y)+Math.sin(a)*r;if(tdFree(M,x,y,FR+6))pt={x,y}}ai.rm=pt||{x:f.x,y:f.y}}
   aiChoose(b,[
     {k:"폭풍 피하기",s:z&&!inZ(f.x,f.y,50)?9:-1,run:()=>tdSteer(b,z.x,z.y,{near:40})},
     items[0]&&{k:"파밍",s:items[0].s*(grace?2:1),run:()=>{tdSteer(b,items[0].it.x,items[0].it.y,{near:0});if(!grace&&td<R[1]+20)fire()}},
+    drop&&{k:"보급 상자",s:dd<900&&(dropRace===0||adv>0||gun)?1.6+(inv.w==="fist"?.6:0)-dd/1400:-1,run:()=>{const w=performance.now()/700+aiHash(b.id);tdSteer(b,drop.x+(dd<90?Math.cos(w)*45:0),drop.y+(dd<90?Math.sin(w)*30:0),{near:0});if(td<R[1]+20)fire()}},
     t0&&{k:"교전",s:grace?-1:1.1+adv*.5-(td>520?1.2:0),run:()=>{const g=t0.g;
       if(ranged){if(td>R[1])tdSteer(b,g.x,g.y,{near:0});else if(td<R[0])tEvade(b,[g]);else if(kb&&off(g).miss>20){const q=off(g).q;tdSteer(b,g.x-Math.cos(q)*td,g.y-Math.sin(q)*td,{near:4})}else{const dx=(g.x-f.x)/td,dy=(g.y-f.y)/td,sd=(aiHash(b.id)&1)?1:-1;tdJoy={x:-dy*sd*.5,y:dx*sd*.5}}}
       else tChase(b,t0.p);fire()}},
+    // nobody close and nothing to loot: go find someone (careful if behind), instead of standing around
+    t0&&{k:"사냥",s:grace||(now-G.st<45000&&sqAlive().length>3)?-1:.55+adv*.2,run:()=>{const g=t0.g;tdSteer(b,g.x,g.y,{near:R[1]*.8});fire()}},
     t0&&{k:"후퇴",s:!grace&&hp<=1&&td<320&&adv<0?2.6:-1,run:()=>{tEvade(b,foes.slice(0,3).map(x=>x.g),{score:(x,y)=>inZ(x,y,40)?0:-900});fire()}},
-    {k:"자리 잡기",s:.25,run:()=>{if(z)tdSteer(b,z.x+(aiHash(b.id)%200-100),z.y+(aiHash(b.id+"y")%200-100),{near:30});else tdWander(b,M)}}].filter(Boolean))});
+    {k:"돌아다니기",s:.3,run:()=>{tdSteer(b,ai.rm.x,ai.rm.y,{near:20});fire()}}].filter(Boolean))});
 // --- 🏆 배틀로얄 (플랫포머) ---
 botAI("bp",(b,k,dt,now)=>{AI_OLD.bp(b,dt,now);aiStrip();const s=G.bp2;if(!s)return;const inv=brInv(myPeer),ids=aliveIds(),ai=aiOf(b),t=performance.now();
   const tg=aiTarget(b,"t",ids,id=>{const p=seeP(id);return p?Math.abs(p.x-me.x)+Math.abs(p.y-me.y)*2:1e9});if(!tg)return;const p=seeP(tg);
