@@ -241,7 +241,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=20"></script>
+<script src="net.js?v=21"></script>
 </head><body>
 <div class="wrap">
   <header class="bar">
@@ -270,7 +270,7 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
     </div>
     <section class="coach" id="coach" hidden aria-live="polite"></section>
     <form class="chat" id="chatForm" hidden><input id="chatIn" maxlength="30" autocomplete="off" placeholder="💬 Enter" aria-label="채팅 입력"></form>
-    <section class="overlay" id="results" hidden><div class="card"><h2 id="resTitle"></h2><ol id="resList"></ol><p id="resFoot"></p></div></section>
+    <section class="overlay" id="results" hidden><div class="card"><h2 id="resTitle"></h2><ol id="resList"></ol><p id="resFoot"></p><button class="btn" id="resSkip" hidden style="margin-top:10px">⏭ 건너뛰기</button></div></section>
     <section class="screen" id="title">
       <div class="card title-card">
         <div class="logo">꾹꾹 대기실</div>
@@ -285,23 +285,23 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
 <div class="modal" id="settings" hidden><div class="sheet" role="dialog" aria-label="설정"><header><h2>⚙ 설정</h2><button class="x" data-close aria-label="닫기">✕</button></header>
   <nav class="tabs" role="tablist"><button data-tab="char" role="tab">🙂 캐릭터</button><button data-tab="keys" role="tab">⌨ 조작키</button><button data-tab="etc" role="tab">⋯ 기타</button></nav>
   <div class="sheet-body" id="setBody"></div></div></div>
-<script src="js/config.js?v=20"></script>
-<script src="js/core.js?v=20"></script>
-<script src="js/play.js?v=20"></script>
-<script src="js/draw.js?v=20"></script>
-<script src="js/maps.js?v=20"></script>
-<script src="js/ui.js?v=20"></script>
-<script src="js/oxq.js?v=20"></script>
-<script src="js/modes.js?v=20"></script>
-<script src="js/social.js?v=20"></script>
-<script src="js/party.js?v=20"></script>
-<script src="js/sfxdata.js?v=20"></script>
-<script src="js/audio.js?v=20"></script>
-<script src="js/topdown.js?v=20"></script>
-<script src="js/mapgen.js?v=20"></script>
-<script src="js/bots.js?v=20"></script>
-<script src="js/modes2.js?v=20"></script>
-<script src="js/squid.js?v=20"></script>
-<script src="js/mobile.js?v=20"></script>
-<script src="js/main.js?v=20"></script>
+<script src="js/config.js?v=21"></script>
+<script src="js/core.js?v=21"></script>
+<script src="js/play.js?v=21"></script>
+<script src="js/draw.js?v=21"></script>
+<script src="js/maps.js?v=21"></script>
+<script src="js/ui.js?v=21"></script>
+<script src="js/oxq.js?v=21"></script>
+<script src="js/modes.js?v=21"></script>
+<script src="js/social.js?v=21"></script>
+<script src="js/party.js?v=21"></script>
+<script src="js/sfxdata.js?v=21"></script>
+<script src="js/audio.js?v=21"></script>
+<script src="js/topdown.js?v=21"></script>
+<script src="js/mapgen.js?v=21"></script>
+<script src="js/bots.js?v=21"></script>
+<script src="js/modes2.js?v=21"></script>
+<script src="js/squid.js?v=21"></script>
+<script src="js/mobile.js?v=21"></script>
+<script src="js/main.js?v=21"></script>
 </body></html>

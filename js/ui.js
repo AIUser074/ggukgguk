@@ -202,7 +202,9 @@ function renderPanel(){
       if(d.maps)body.append(mapPicker());
     }
     if(isHost){const n=allPeers().length,ok=n>=d.min;
-      body.append(el("button",{class:"btn big primary",disabled:!ok,onclick:()=>{hostStart();closeModals()}},ok?`▶ ${d.name} 시작`:`👥 ${d.min}명부터 (지금 ${n}명)`))}
+      body.append(el("button",{class:"btn big primary",disabled:!ok,onclick:()=>{hostStart();closeModals()}},ok?`▶ ${d.name} 시작`:`👥 ${d.min}명부터 (지금 ${n}명)`))
+      body.append(el("button",{class:"btn big",onclick:()=>{const pool=MODE_ORDER.filter(m=>MODES[m]&&!["party","sqs"].includes(m)&&n>=MODES[m].min&&m!==G.m);
+        if(!pool.length)return;const m=pool[Math.floor(Math.random()*pool.length)];hostSelect(m);hostStart();closeModals();toast(`🎲 ${MODES[m].icon} ${MODES[m].name}!`)}},"🎲 랜덤 게임 시작"))}
     else body.append(el("p",{class:"muted center",text:"👑 방장이 골라"}));
   }
   // teams: only shown for team games
@@ -285,6 +287,7 @@ function renderResults(){
     if(G.res.l&&G.res.l.length&&!G.res.l[0].n.includes("팀"))confetti(W/2,H/2)}
   box.hidden=false;
   $("resFoot").textContent=`⏳ ${Math.max(0,Math.ceil((G.end-Date.now())/1000))}`;
+  const sk=$("resSkip");if(sk){sk.hidden=!isHost;if(!sk.onclick)sk.onclick=()=>{if(isHost&&G.ph==="end")hostToLobby()}}
 }
 
 // ---- touch pad ----
