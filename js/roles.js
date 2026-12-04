@@ -26,3 +26,25 @@ xtOverlay=function(){_roleOv();const f=ROLE[G.m];if(!f||G.ph!=="play"||Date.now(
 addEventListener("keydown",e=>{if(e.code!=="ArrowUp"||keyCapture||isTyping(e.target)||!entered||uiModalOpen()||actionFor("ArrowUp"))return;if(typeof tdOn==="function"&&tdOn())return;
   e.preventDefault();if(!e.repeat)press("jump",true)});
 addEventListener("keyup",e=>{if(e.code==="ArrowUp"&&!actionFor("ArrowUp")&&!(typeof tdOn==="function"&&tdOn()))press("jump",false)});
+
+// ---------- game picker: categories as tabs instead of one long scroll ----------
+MODE_GROUPS.length=0;MODE_GROUPS.push(
+  ["🎉 파티",["party"]],
+  ["🏃 달리기·생존",["race","race2","rope","meteor","lava","glass","hex","dodge","ox","maze"]],
+  ["🥊 싸움",["sumo","koth","bomb","crown","tag","tail","bp","brt"]],
+  ["🙈 숨기·술래",["hide","zombie","props","cops","rlgl","lms"]],
+  ["⚔ 대결",["tank","west","bumper","bomber","paint"]],
+  ["🦑 오징어게임",["sqs","sqtug","sqmingle","sqglass","sqduel"]],
+  ["⚽ 팀전",["soccer","hoops","gems"]],
+  ["🧠 말·그림",["catch","liar","liar2"]]);
+document.head.append(el("style",{text:`.gtabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}.gtabs button{font:inherit;font-size:14px;padding:6px 11px;border-radius:999px;border:2px solid #000;background:var(--night-3);color:var(--ink);cursor:pointer}
+.gtabs button[aria-pressed="true"]{background:var(--accent);color:#1b1530}.gtabs button .n{opacity:.6;font-size:12px;margin-left:3px}`}));
+let pickTab=+(store("kk-gtab")||-1);
+const _rpTabs=renderPanel;
+renderPanel=function(){_rpTabs();const body=$("panelBody");if(!body)return;const hs=[...body.querySelectorAll("h4.mgh")];if(!hs.length||body.querySelector(".gtabs"))return;
+  const groups=hs.map(h=>({h,g:h.nextElementSibling}));
+  if(pickTab<0||pickTab>=groups.length){const k=groups.findIndex(x=>x.g&&x.g.querySelector(".mode.on"));pickTab=k>=0?k:0}
+  const bar=el("div",{class:"gtabs",role:"tablist"});
+  const show=()=>{groups.forEach((x,i)=>{x.h.style.display="none";if(x.g)x.g.style.display=i===pickTab?"":"none"});[...bar.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===pickTab)))};
+  groups.forEach((x,i)=>{const t=x.h.textContent,n=x.g?x.g.children.length:0;bar.append(el("button",{role:"tab",onclick:()=>{pickTab=i;store("kk-gtab",i);show()}},t,el("span",{class:"n",text:String(n)})))});
+  hs[0].parentNode.insertBefore(bar,hs[0]);show()};
