@@ -204,7 +204,7 @@ function tdRender(t,now){
     if(it.w)drawWall(it.w);else if(it.r)drawRock(it.r);else if(it.b)drawBush(it.b,t);
     else{const c=it.c;
       if(!c.ghost){const s=1-Math.min(.5,c.z/200);ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(c.gx+PW/2,c.gy+PH,PW*.55*s,7*s,0,0,7);ctx.fill()}
-      if(h.under&&!c.ghost)h.under(c,t);drawChar(ctx,c,t);if(h.above&&!c.ghost)h.above(c,t)}}
+      if(h.drawAs&&h.drawAs(c,t))continue;if(h.under&&!c.ghost)h.under(c,t);drawChar(ctx,c,t);if(h.above&&!c.ghost)h.above(c,t)}}
   for(const f of fx){ctx.globalAlpha=Math.max(0,1-f.t/f.life);if(f.kind==="text"){ctx.textAlign="center";outlined(ctx,f.text,f.x,f.y,f.color,28,FONT_D,5)}else{ctx.fillStyle=f.color;ctx.fillRect(f.x-3,f.y-3,6,6)}}
   ctx.globalAlpha=1;
   if(M.top)M.top(t);
@@ -236,13 +236,13 @@ const isHid=p=>hiddenIn(p)>=0;
 function nearSpot(M,f){let best=null,bd=1e9;for(const sp of M.spots||[]){const d=Math.hypot(f.x-sp.ix,f.y-sp.iy);if(d<sp.r&&d<bd){bd=d;best=sp}}return best}
 function spotUse(){const h=XT[G.m],s=spotSt();if(!s||isOut(myPeer)||frozen())return null;if(hiddenIn(myPeer)>=0)return"out";
   const sp=nearSpot(tdMap(),feet(me.x,me.y));if(!sp)return null;if(h.spot.canHide(myPeer))return s.occ&&s.occ[sp.k]?null:"in";if(h.spot.canSearch(myPeer))return"search";return null}
-function tdAct(now,h){const u=spotUse();
+function tdAct(now,h){if(h.act&&h.act(now))return;const u=spotUse();
   if(u==="out"){toHost("spot",{k:hiddenIn(myPeer),o:0});return}
   if(u==="in"){toHost("spot",{k:nearSpot(tdMap(),feet(me.x,me.y)).k,o:1});if(typeof sfx==="function")sfx("grab",.5);return}
   if(u==="search"){if(now<(xtL.scd||0))return;xtL.scd=now+1100;toHost("spot",{k:nearSpot(tdMap(),feet(me.x,me.y)).k,o:2});return}
   tdDash(now,h)}
 let tdBtnTxt="";
-function tdButton(M,h){if(BOT)return;const u=spotUse(),t=u==="in"?"숨기":u==="out"?"나오기":u==="search"?"열기":"대시";
+function tdButton(M,h){if(BOT)return;const u=spotUse(),t=(h.btn&&h.btn())||(u==="in"?"숨기":u==="out"?"나오기":u==="search"?"열기":"대시");
   if(t!==tdBtnTxt){tdBtnTxt=t;const gb=document.querySelector("#tpad .gb");if(gb)gb.textContent=t}}
 function spotHost(s,sh,from,d){const now=Date.now(),k=d.k|0,sp=(tdMap().spots||[])[k];if(!sp||now<G.st)return;s.occ=s.occ||{};
   if(d.o===0){if(s.occ[k]===from){delete s.occ[k];s.sev={k,at:now,o:0}}return}

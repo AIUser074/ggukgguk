@@ -386,7 +386,7 @@ function fitCanvas(){
 if(window.ResizeObserver)new ResizeObserver(()=>fitCanvas()).observe(cv);else addEventListener("resize",fitCanvas);
 function render(t,now){
   ctx.setTransform(RS,0,0,RS,0,0);
-  camY=G.m==="race"?clamp(me.y-H*0.55,0,RH-H):0;
+  {const wh=worldH(),sp=typeof specTarget==="function"&&specTarget(),q=(sp&&posOf(sp))||me;camY=wh>H?clamp(q.y-H*0.55,0,wh-H):0}
   ctx.save();
   if(now<shakeUntil)ctx.translate((Math.random()-.5)*12,(Math.random()-.5)*12);
   drawBg(t);

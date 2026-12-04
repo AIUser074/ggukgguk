@@ -64,7 +64,7 @@ function curMap(){
   if(G.m==="dodge")return MAPS.lobby;
   return MAPS[G.m]||MAPS.lobby;
 }
-function worldH(){return G.m==="race"?RH:H}
+function worldH(){if(G.m==="race")return RH;const a=arena();return a&&a.h>H?a.h:H}
 // seeded course so every player gets the same random map each round
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function genRace(seed,rh){
