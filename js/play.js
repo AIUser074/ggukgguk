@@ -355,6 +355,8 @@ function speedMul(now){
   let m=now<(me.boostUntil||0)?1.45:1;
   if(G.m==="bomb"&&G.bomb&&G.bomb.hd===myPeer)m*=1.12;
   if(G.m==="crown"&&G.crown&&G.crown.hd===myPeer)m*=.9;
+  if(G.m==="tag"&&G.tg&&G.tg.it===myPeer)m*=1.1; // the chaser is a bit quicker
+  if(G.m==="tail"&&G.tl&&G.tl.h&&G.tl.h[myPeer])m*=.93; // carrying a tail slows you down
   if(holdingBall())m*=.92;
   return m;
 }

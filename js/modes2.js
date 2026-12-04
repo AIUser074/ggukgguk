@@ -41,7 +41,7 @@ addMode("cops",{name:"경찰과 도둑",icon:"👮",desc:"잡히면 감옥, 동�
       s.jail.push(t);s.n[from]=(s.n[from]|0)+1;s.ev={k:"c",t,by:from,at:now}}
     if(topic==="clever"){if(s.cp.includes(from)||s.jail.includes(from)||!s.jail.length||now<s.lv)return;for(const p of s.jail)s.imm[p]=now+2500;s.rs[from]=(s.rs[from]|0)+s.jail.length;s.jail=[];s.lv=now+8000;s.ev={k:"r",by:from,at:now}}},
   round(){const M=tdMap(),s=G.cr;placeMe(s&&s.cp.includes(myPeer)?tdNear(M,M.lever.x,M.lever.y+60):tdSpawn(M))},
-  speed(){return 1},
+  speed(){return isCop(myPeer)?1.08:1},
   lock(){return isCop(myPeer)&&nowMs()<G.st+3000},
   above(c){if(isCop(c.peer)){const x=c.x+PW/2,y=c.y-6;ctx.fillStyle="#000";roundRect(ctx,x-19,y-11,38,13,5);ctx.fill();ctx.fillStyle="#2a4aa8";roundRect(ctx,x-17,y-9,34,10,4);ctx.fill();ctx.fillStyle="#ffcf3d";ctx.fillRect(x-3,y-8,6,6)}
     else if(G.cr&&nowMs()<(G.cr.imm[c.peer]||0)){ctx.globalAlpha=.6;ctx.strokeStyle="#5ef0c0";ctx.lineWidth=3;ctx.beginPath();ctx.arc(c.x+PW/2,c.y+PH/2,34,0,7);ctx.stroke();ctx.globalAlpha=1}},
@@ -139,8 +139,10 @@ function mgOver(s,winner){const ps=allPeers(),run=ps.filter(p=>p!==s.it),al=run.
   if(winner){hostEnd([{n:peerName(winner),v:"🙌 땡! 터치 성공"},...al.filter(p=>p!==winner).map(p=>({n:peerName(p),v:"생존"})),...out.map(p=>({n:peerName(p),v:"걸림"})),{n:peerName(s.it),v:"🌸 술래"}],`🙌 ${peerName(winner)} 땡!`)}
   else hostEnd([{n:peerName(s.it),v:`🌸 술래 · ${out.length}명 잡음`},...al.map(p=>({n:peerName(p),v:"생존"})),...out.map(p=>({n:peerName(p),v:"걸림"}))],"🌸 술래 승리!")}
 addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 돌아볼 때 움직이면 탈락! 술래는 타이밍 싸움 (탑다운)",min:2,elim:true,opts:[],
-  keys:["🌸 술래: ",{k:"jump"}," 한 글자씩 외치기 · 러너: 다 외치기 전에 멈춰!"]},{key:"mg",td:true,
-  cfg:{spd:.55,dcd:()=>2600},
+  keys:["🌸 술래: Space(또는 ",{k:"grab"},") 한 글자씩 외치기 · 러너: 다 외치기 전에 멈춰!"]},{key:"mg",td:true,
+  cfg:{spd:.38,dcd:()=>3000},
+  act(){const s=G.mg;if(s&&s.it===myPeer&&playing())toHost("mg",{});return true},
+  btn(){return G.mg&&G.mg.it===myPeer?"외치기":"–"},
   make:makeField,arena(){return tdMap()},
   start(){const ps=shuffled(allPeers());G.mg={it:ps[0],idx:0,ph:"c",ls:0,le:0,ga:100,gt:G.st,end:G.st+60000,ev:null,seq:0}},
   host(){const s=G.mg,now=nowMs();if(!s||now<G.st)return;const ps=allPeers();if(!ps.includes(s.it))return mgOver(s,null);
@@ -156,7 +158,7 @@ addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 돌아볼 때 �
   lock(){const s=G.mg;return!!s&&(s.it===myPeer)},
   tick(dt,now){const s=G.mg;if(!s)return;
     if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;if(s.ev.k==="s"){sfx2(s.ev.i>=MG_SYL.length?"whistle":"land",.6)}else if(s.ev.k==="o"){const q=posOf(s.ev.t);if(q)popup(q.x+PW/2,q.y-20,"걸렸다!","#ff5a6e");sfx2("wrong")}}
-    if(s.it===myPeer){me.x=MG_TOP.x-PW/2;me.y=MG_TOP.y-PH+8;if(jumpQueued&&playing()){jumpQueued=false;toHost("mg",{})}return}
+    if(s.it===myPeer){me.x=MG_TOP.x-PW/2;me.y=MG_TOP.y-PH+8;const up=tdK.up||tdK.down;if(playing()&&(jumpQueued||(up&&!xtL.wu))){jumpQueued=false;toHost("mg",{})}xtL.wu=up;return}
     if(!playing()||isOut(myPeer))return;const f=feet(me.x,me.y);if(dist(f,{x:MG_TOP.x,y:MG_TOP.y+30})<80&&now-xtReq>300){xtReq=now;toHost("mtag",{})}},
   above(c){const s=G.mg;if(!s||c.peer!==s.it)return;ctx.textAlign="center";ctx.font=`34px ${FONT_D}`;ctx.fillText(s.ph==="l"?"👀":"🙈",c.x+PW/2,c.y-34)},
   post(){const s=G.mg;if(!s||G.ph!=="play"||nowMs()<G.st)return;
@@ -168,7 +170,7 @@ addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 돌아볼 때 �
     if(s.ph==="l"){ctx.textAlign="center";outlined(ctx,"👀 움직이면 탈락!",W/2,H-130,"#ff5a6e",40,FONT_D,8)}
     if(s.it===myPeer){const g=mgGauge(s);ctx.fillStyle="#000";roundRect(ctx,W/2-152,H-92,304,22,10);ctx.fill();ctx.fillStyle=g>=MG_COST?"#ffcf3d":"#ff5a6e";roundRect(ctx,W/2-149,H-89,298*g/100,16,8);ctx.fill();
       for(let k=MG_COST;k<100;k+=MG_COST){ctx.fillStyle="rgba(0,0,0,.4)";ctx.fillRect(W/2-149+298*k/100,H-89,2,16)}
-      hint(s.ph==="l"?"👀 움직이는 사람 잡는 중...":[{k:"jump"}," 한 글자씩! 게이지 아껴서 타이밍 뺏기"],"#ffcf3d")}
+      hint(s.ph==="l"?"👀 움직이는 사람 잡는 중...":["Space / ",{k:"grab"}," 한 글자씩! 게이지 아껴서 타이밍 뺏기"],"#ffcf3d")}
     else if(isOut(myPeer))hint("😵 걸렸어! 구경 중","#a99cc8");else hint(s.ph==="l"?"🛑 멈춰!!":"🏃 술래한테 가서 터치하면 땡! 다 외치기 전에 멈춰",s.ph==="l"?"#ff5a6e":undefined)}
 });
 
@@ -198,7 +200,8 @@ addMode("props",{name:"프롭헌트",icon:"🪑",desc:"소품으로 변신해서
       const a=ffeet(from),b=ffeet(t);if(a&&b&&dist(a,b)>140)return;G.out.push(t);G.ot[t]=now-G.st;G.ex={p:t,at:now,k:"fall"};s.n[from]=(s.n[from]|0)+1;s.ev={t,at:now}}},
   round(){const M=tdMap(),s=G.pp;placeMe(s&&s.hn.includes(myPeer)?tdNear(M,M.w/2,M.h/2):tdSpawn(M));xtL.miss=0},
   lock(){const s=G.pp;if(!s)return false;return(isHunter(myPeer)&&nowMs()<s.he)||nowMs()<(xtL.stun||0)},
-  speed(){return isHunter(myPeer)?1.05:dgOf(myPeer)?.8:1},
+  cfg:{spd:.72},
+  speed(){return isHunter(myPeer)?1.18:dgOf(myPeer)?.55:.95},
   btn(){return isHunter(myPeer)?"때리기":"변신"},
   act(now){const s=G.pp;if(!s||!playing()||isOut(myPeer))return true;const f=feet(me.x,me.y),M=tdMap();
     if(!isHunter(myPeer)){let best=null,bd=80;for(const r of M.rocks)if(r.prop){const d=dist(f,r);if(d<bd){bd=d;best=r}}

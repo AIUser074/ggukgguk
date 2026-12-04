@@ -344,7 +344,7 @@ addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고
   round(){const M=tdMap(),s=G.hd;const sk=s&&s.sk.includes(myPeer);
     placeMe(sk?{x:M.w/2-PW/2,y:M.h/2-PH}:tdSpawn(M))},
   lock(now){const s=G.hd;return s&&s.sk.includes(myPeer)&&Date.now()<s.he},
-  speed(){const s=G.hd;return s&&s.sk.includes(myPeer)?1.06:1},
+  speed(){const s=G.hd;return s&&s.sk.includes(myPeer)?1.1:1},
   color(p){return null},
   above(c){const s=G.hd;if(s&&s.sk.includes(c.peer)){ctx.textAlign="center";ctx.font=`26px ${FONT_D}`;ctx.fillText("🔦",c.x+PW/2,c.y-34)}},
   dark(){const s=G.hd;if(!s)return null;return{r:isHid(myPeer)?120:s.sk.includes(myPeer)?250:210,a:.975}},
@@ -374,7 +374,7 @@ addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고
 const BC={x:640,y:395};
 const bumpR=()=>{const t=(Date.now()-G.st)/1000;return Math.max(150,320-Math.max(0,t-8)*2.4)};
 addMode("bumper",{name:"범퍼카",icon:"🚗",desc:"쾅! 부딪혀서 링 밖으로 밀어내기 (탑다운)",min:2,elim:true,opts:[],
-  keys:["🚗 미끌미끌 범퍼카 · ",{k:"grab"}," 돌진 · ",{k:"shove"}," 밀치기 · ",{k:"jump"}," 점프로 피하기"]},{key:"bp",td:true,
+  keys:["🚗 미끌미끌 범퍼카 · ",{k:"grab"}," 돌진 · ",{k:"shove"}," 밀치기 · ","Space 점프로 피하기"]},{key:"bp",td:true,
   cfg:{slide:true,spd:.85,r:24,bump:true,dcd:()=>1600},
   make(){return{id:"ring",w:W,h:H,open:true,void:"#0b1030",floor(t){
     ctx.fillStyle="#0b1030";ctx.fillRect(0,0,W,H);ctx.fillStyle="rgba(255,255,255,.5)";for(let i=0;i<60;i++){const x=(i*211)%W,y=(i*97+t*8*(1+i%3))%H;ctx.fillRect(x,y,2,2)}}}},
@@ -434,7 +434,7 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼
     if(t in s.z||!allPeers().includes(t)||now<(s.bt[from]||0)||isHid(t))return;s.z[t]=now-G.st;s.bt[t]=now+1500;s.ev={by:from,t,at:now}},
   round(){const M=tdMap();placeMe(tdSpawn(M))},
   lock(){const s=G.zb;if(!s||!isZ(myPeer))return false;const now=Date.now();return(s.z0.includes(myPeer)&&now<G.st+Z_LEAD)||now<(s.bt[myPeer]||0)},
-  speed(){return isZ(myPeer)?1.07:1},
+  speed(){return isZ(myPeer)?1.08:1},
   color(p){return isZ(p)?"#7cc860":null},
   above(c){if(!isZ(c.peer))return;const x=c.gx+PW/2,y=c.y;ctx.fillStyle="#000";for(const s of [-1,1]){ctx.fillRect(x+s*8-5+c.f*14,y+PH-38,22*1,9)}
     ctx.fillStyle="#7cc860";for(const s of [-1,1])ctx.fillRect(x+s*8-3+c.f*14,y+PH-36,18,5)},
