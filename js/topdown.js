@@ -62,7 +62,7 @@ function tdBodies(h,now){ // players don't overlap; bumper cars bounce off each 
     dx/=d;dy/=d;const push=(R*2-d)*.5;me.x+=dx*push;me.y+=dy*push;
     if(cfg.bump){ // the faster one (the rammer) decides the hit for both and tells the other: positions on the other screen lag, so it can't judge it itself
       const vo=(+o.p.vx||0)*dx+(+o.p.vy||0)*dy,vm=me.vx*dx+me.vy*dy,c=vo-vm; // closing speed (n points from them to me)
-      const tc=xtL.tc||(xtL.tc={});if(c>80&&-vm>=vo&&!tc[p]&&now>(xtL.bc?.[p]||0)){(xtL.bc||(xtL.bc={}))[p]=now+300;tc[p]=1;const J=.42*Math.min(c,1100)+40;
+      const tc=xtL.tc||(xtL.tc={});if(c>80&&-vm>=vo&&!tc[p]&&now>(xtL.bc?.[p]||0)){(xtL.bc||(xtL.bc={}))[p]=now+300;tc[p]=1;const J=(.42*Math.min(c,1100)+40)*(cfg.bk||1);
         me.vx+=dx*c*.5;me.vy+=dy*c*.5;send("bump",{t:p,ix:Math.round(-dx*J),iy:Math.round(-dy*J),c:Math.round(c)});
         if(c>380){popup(f.x-dx*R,f.y-dy*R-30,"쾅!","#ffcf3d");if(typeof sfx==="function")sfx("stomp",.6);shakeUntil=Math.max(shakeUntil,now+120)}}}}
 }
