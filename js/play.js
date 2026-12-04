@@ -510,11 +510,12 @@ function addSample(o,pr){
   const late=rx-t-o.off;o.jit=o.jit===undefined?late:o.jit*.9+late*.1;
   if(o.buf.length&&t<=o.buf[o.buf.length-1].t)return;
   o.buf.push({t,x:pr.x,y:pr.y,vx:+pr.vx||0,vy:+pr.vy||0,og:pr.og});
+  if(o.buf.length>1){const g=t-o.buf[o.buf.length-2].t;if(g<400)o.gap=o.gap===undefined?g:o.gap*.85+g*.15}
   if(o.buf.length>60)o.buf.shift();
 }
 function interp(o){
   const b=o.buf;if(!b.length)return;
-  const delay=clamp(30+(o.jit||0)*1.5,30,300);
+  const delay=clamp(Math.max(30,(o.gap||16)*1.1)+(o.jit||0)*1.5,30,300); // stay one update behind so there is always a sample on each side
   const rt=Date.now()-(o.off||0)-delay;
   let i=b.length-1;while(i>0&&b[i-1].t>rt)i--;
   const s1=b[i],s0=i>0?b[i-1]:null;
