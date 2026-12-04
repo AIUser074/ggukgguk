@@ -6,20 +6,22 @@ const inSeries=()=>!!(G.sq&&G.sq.on&&!G.sq.fin);
 function sqFall(f,msg){if(nowMs()-xtReq<400)return;xtReq=nowMs();toHost("fall",{});popup(f.x,f.y-50,msg||"으아아악~","#bfeaff");sfx2("fall")}
 
 // ================= 🪢 줄다리기: press on the beat (Space / E). Teams pull, the losing team drops into the pit =================
-const TW={LIM:130,FRONT:200,GAP:56,PIT:72,Y:420,K:13};
-function twBeats(){if(xtL.twb&&xtL.twbs===G.sd)return xtL.twb;const L=[];let t=1.2;while(t<60){L.push(t);t+=Math.max(.46,.86-.011*t)}xtL.twb=L;xtL.twbs=G.sd;return L}
+const TW={LIM:130,FRONT:200,GAP:56,PIT:72,Y:420,K:24};
 const twTeam=p=>{const s=G.tw;return s?(s.t[0].includes(p)?0:s.t[1].includes(p)?1:-1):-1};
 function twSlot(p){const s=G.tw,k=twTeam(p);if(k<0)return null;const i=s.t[k].indexOf(p),dir=k?1:-1;
   return{x:640+dir*(TW.FRONT+i*TW.GAP)+s.off,y:TW.Y+(i%2?14:-10)}}
-function twPull(){const s=G.tw;if(!s||!playing()||s.fin||isOut(myPeer)||twTeam(myPeer)<0)return;const now=nowMs();if(now<(me._slip||0))return;
-  const t=(now-G.st)/1000,B=twBeats();let bi=0,bd=1e9;for(let i=0;i<B.length;i++){const d=Math.abs(B[i]-t);if(d<bd){bd=d;bi=i}}
-  let p,lbl,col;const ms=bd*1000;
-  if(me._twl===bi){p=-.35;lbl="헛손질";col="#ff5a6e";me._slip=now+300}
-  else if(ms<65){p=1.4;lbl="영차!!";col="#ffcf3d"}else if(ms<150){p=1;lbl="영차";col="#5ef0c0"}
-  else{p=-.35;lbl="미끄덩";col="#ff5a6e";me._slip=now+300}
-  me._twl=bi;me._twj={lbl,col,at:performance.now()};toHost("twp",{p});if(p>0){me.shoveT=performance.now();sfx2("grab",.35)}}
+// skill check (like Dead by Daylight): a needle sweeps the dial, press while it is inside the zone. Later: faster, smaller, sometimes backwards
+const twDiff=()=>clamp((nowMs()-G.st)/30000,0,1);
+function twNewCheck(now){const d=twDiff(),gw=(56-38*d)*Math.PI/180,zs=(.4+Math.random()*1.15)*Math.PI;me._sk={t0:now+260+Math.random()*320,dur:(1.3-.6*d)*1000,dir:d>.35&&Math.random()<.45*d?-1:1,zs,gw,grw:gw*.32}}
+function twNeedle(k,now){const u=(now-k.t0)/k.dur;return{u,a:u*Math.PI*2}} // a: angle travelled from the top, in the check's direction
+function twResolve(p,lbl,col){toHost("twp",{p});me._twj={lbl,col,at:performance.now()};if(p>0){me.shoveT=performance.now();sfx2("grab",.4)}else sfx2("wrong",.4);twNewCheck(nowMs())}
+function twPull(){const s=G.tw;if(!s||!playing()||s.fin||isOut(myPeer)||twTeam(myPeer)<0)return;const now=nowMs(),k=me._sk;
+  if(!k||now<k.t0){me._slip=now;twResolve(-.35,"너무 일러!","#ff5a6e");return}
+  const a=twNeedle(k,now).a;if(a>=k.zs&&a<=k.zs+k.grw)twResolve(1.5,"완벽!!","#ffcf3d");else if(a>=k.zs&&a<=k.zs+k.gw)twResolve(1,"영차!","#5ef0c0");else twResolve(-.4,"삐끗!","#ff5a6e")}
+function twCheckTick(){const s=G.tw;if(!s||!playing()||s.fin||isOut(myPeer)||twTeam(myPeer)<0)return;const now=nowMs();if(!me._sk||me._skr!==G.r){me._skr=G.r;twNewCheck(now);return}
+  const k=me._sk;if(now>=k.t0&&twNeedle(k,now).a>k.zs+k.gw+.05)twResolve(-.5,"놓쳤다!","#ff5a6e")}
 addMode("sqtug",{name:"줄다리기",icon:"🪢",desc:"박자 맞춰 영차! 진 팀은 낭떠러지로 (탑다운)",min:2,elim:true,opts:[],
-  keys:["🪢 원이 딱 겹칠 때 Space(또는 ",{k:"grab"},") · 마구 누르면 미끄러져!"]},{key:"tw",td:true,
+  keys:["🪢 바늘이 하얀 칸에 들어왔을 때 Space(또는 ",{k:"grab"},") · 노란 칸이면 완벽! · 갈수록 빨라져"]},{key:"tw",td:true,
   make(){return{id:"tug",w:W,h:H,walls:[],rocks:[],noDark:1,void:"#0a0812",floor(t){
     ctx.fillStyle="#0a0812";ctx.fillRect(0,0,W,H);
     for(const side of [-1,1]){const x0=side<0?0:640+TW.PIT,w=640-TW.PIT;ctx.fillStyle="#000";ctx.fillRect(x0-(side<0?0:4),TW.Y-130,w+4,280);
@@ -38,11 +40,11 @@ addMode("sqtug",{name:"줄다리기",icon:"🪢",desc:"박자 맞춰 영차! 진
     if(lose>=0){s.fin={lose,at:now};for(const p of s.t[lose])if(!G.out.includes(p)){G.out.push(p);G.ot[p]=now-G.st}}},
   on(topic,from,d){const s=G.tw;if(topic!=="twp"||!s||s.fin||nowMs()<G.st)return;const k=twTeam(from);if(k<0)return;const p=clamp(+d.p||0,-.5,1.4);
     s.off+=(k?1:-1)*p*TW.K/Math.max(1,s.t[k].length);if(p>0)s.n[from]=(s.n[from]|0)+1},
-  round(){me._twl=-1;me._slip=0;me._ff=0;const q=twSlot(myPeer);if(q)placeMe({x:q.x-PW/2,y:q.y-PH+8})},
+  round(){me._sk=null;me._slip=0;me._ff=0;const q=twSlot(myPeer);if(q)placeMe({x:q.x-PW/2,y:q.y-PH+8})},
   lock(){return true},
   act(){twPull();return true},
   btn(){return"영차"},
-  tick(dt,now){const s=G.tw;if(!s)return;if(jumpQueued){jumpQueued=false;twPull()}
+  tick(dt,now){const s=G.tw;if(!s)return;if(jumpQueued){jumpQueued=false;twPull()}twCheckTick();
     const q=twSlot(myPeer);if(q){me.x=q.x-PW/2;me.y=q.y-PH+8;me.f=twTeam(myPeer)?1:-1;me.vx=me.vy=0}
     if(s.fin&&s.fin.at!==me._ff){me._ff=s.fin.at;sfx2(s.fin.lose===twTeam(myPeer)?"lose":"power");if(s.fin.lose===twTeam(myPeer))popup(me.x+PW/2,me.y-40,"으아아악~","#ff5a6e")}},
   deco(t){const s=G.tw;if(!s)return;const xs=[...s.t[0],...s.t[1]].map(twSlot).filter(Boolean).map(q=>q.x);if(!xs.length)return;
@@ -51,20 +53,25 @@ addMode("sqtug",{name:"줄다리기",icon:"🪢",desc:"박자 맞춰 영차! 진
     const m=640+s.off;ctx.fillStyle="#000";ctx.fillRect(m-7,y-16,14,32);ctx.fillStyle="#ff4a5a";ctx.fillRect(m-5,y-14,10,28);
     ctx.textAlign="center";for(const k of [0,1]){const x=640+(k?1:-1)*(TW.FRONT+120);outlined(ctx,k?"B팀":"A팀",x+(k?60:-60),TW.Y+92,k?"#6ea8ff":"#ff8a6e",22,FONT_D,5)}},
   under(c){const k=twTeam(c.peer);if(k<0)return;ctx.fillStyle=k?"#6ea8ff":"#ff8a6e";ctx.fillRect(c.gx+6,c.gy+14-c.z,PW-12,6)},
-  overlay(){const s=G.tw;if(!s)return;timerText(s.end);const now=nowMs(),t=(now-G.st)/1000,B=twBeats(),k=twTeam(myPeer);
+  overlay(){const s=G.tw;if(!s)return;timerText(s.end);const now=nowMs(),k=twTeam(myPeer);
     // tug meter
     const mw=420,mx=W/2-mw/2,f=clamp(s.off/TW.LIM,-1,1);ctx.fillStyle="#000";roundRect(ctx,mx-4,70,mw+8,26,12);ctx.fill();
     ctx.fillStyle="#ff8a6e";roundRect(ctx,mx,74,mw/2,18,9);ctx.fill();ctx.fillStyle="#6ea8ff";roundRect(ctx,mx+mw/2,74,mw/2,18,9);ctx.fill();
     ctx.fillStyle="#fff";ctx.fillRect(W/2+f*mw/2-3,66,6,34);
     if(s.fin){ctx.textAlign="center";outlined(ctx,s.fin.lose===k?"💀 끌려간다!":k>=0?"🎉 이겼다!":"승부 끝",W/2,H/2-120,s.fin.lose===k?"#ff5a6e":"#ffcf3d",52,FONT_D,9);return}
     if(isOut(myPeer)||k<0){hint("👀 구경 중","#a99cc8");return}
-    // beat ring: shrinking circle meets the fixed one on the beat
-    let nb=B.find(b=>b>t-.15);if(nb!==undefined){const d=nb-t,cx=W/2,cy=H-150,R=46;
-      ctx.strokeStyle="#000";ctx.lineWidth=10;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();ctx.strokeStyle="#ffcf3d";ctx.lineWidth=6;ctx.stroke();
-      if(d>-.15&&d<.7){const r=R+Math.max(0,d)*170;ctx.globalAlpha=clamp(1-d*1.2,0,1);ctx.strokeStyle=Math.abs(d)<.065?"#fff":"#ff9ad0";ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();ctx.globalAlpha=1}
-      ctx.textAlign="center";outlined(ctx,"영차",cx,cy+9,"#fff",24,FONT_D,5)}
-    const j=me._twj;if(j&&performance.now()-j.at<500){ctx.textAlign="center";outlined(ctx,j.lbl,W/2,H-226-(performance.now()-j.at)/12,j.col,34,FONT_D,7)}
-    hint(["원이 겹칠 때 Space / ",{k:"grab"}," · 막 누르면 미끄러져"],k?"#6ea8ff":"#ff8a6e")}
+    // skill-check dial
+    const K=me._sk,cx=W/2,cy=H-170,R=52;
+    ctx.fillStyle="rgba(10,6,20,.75)";ctx.beginPath();ctx.arc(cx,cy,R+16,0,7);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=12;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();ctx.strokeStyle="#5a5070";ctx.lineWidth=7;ctx.stroke();
+    if(K){const on=now>=K.t0,top=-Math.PI/2,A=a=>top+K.dir*a;const z0=A(K.zs),z1=A(K.zs+K.gw),g1=A(K.zs+K.grw);
+      ctx.lineWidth=11;ctx.strokeStyle="#f4eefc";ctx.beginPath();K.dir>0?ctx.arc(cx,cy,R,z0,z1):ctx.arc(cx,cy,R,z1,z0);ctx.stroke();
+      ctx.strokeStyle="#ffcf3d";ctx.beginPath();K.dir>0?ctx.arc(cx,cy,R,z0,g1):ctx.arc(cx,cy,R,g1,z0);ctx.stroke();
+      if(on){const a=A(twNeedle(K,now).a);ctx.strokeStyle="#000";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*(R+10),cy+Math.sin(a)*(R+10));ctx.stroke();
+        ctx.strokeStyle="#ff3a4a";ctx.lineWidth=4;ctx.stroke();ctx.fillStyle="#ff3a4a";ctx.beginPath();ctx.arc(cx,cy,6,0,7);ctx.fill()}
+      if(K.dir<0&&on){ctx.textAlign="center";outlined(ctx,"↺ 반대!",cx,cy-R-24,"#ff9ad0",18,FONT_D,4)}}
+    ctx.textAlign="center";outlined(ctx,"SPACE",cx,cy+8,"rgba(255,255,255,.75)",16,FONT_D,4);
+    const j=me._twj;if(j&&performance.now()-j.at<500){ctx.textAlign="center";outlined(ctx,j.lbl,W/2,H-262-(performance.now()-j.at)/12,j.col,34,FONT_D,7)}
+    hint(["바늘이 하얀 칸일 때 Space / ",{k:"grab"}," · 노란 칸 = 완벽 · 미리 누르면 삐끗"],k?"#6ea8ff":"#ff8a6e")}
 });
 
 // ================= 💃 짝짓기: the carousel spins, a number is called, get into a room with exactly that many =================
@@ -252,9 +259,9 @@ drawHud=function(t){_sqHud(t);const q=G.sq;if(!q||!q.on||G.ph==="free")return;co
   if(typeof TRACKS!=="undefined"){TRACKS.sqtug=TRACKS.tag;TRACKS.sqmingle=TRACKS.crown||TRACKS.tag;TRACKS.sqglass=TRACKS.race2||TRACKS.race;TRACKS.sqduel=TRACKS.sumo||TRACKS.tag}})();
 
 // ================= bots =================
-TB.sqtug=b=>{const s=G.tw,br=b.br;if(!s||s.fin||twTeam(myPeer)<0)return;const t=(nowMs()-G.st)/1000,B=twBeats();
-  const bi=B.findIndex(x=>x>t-.2);if(bi<0)return;if(br.bi!==bi){br.bi=bi;const sd=[.13,.08,.045][lvl()];br.at=B[bi]+(Math.random()+Math.random()+Math.random()-1.5)*sd*1.4;br.dbl=lvl()===0&&Math.random()<.1}
-  if(br.done===bi)return;if(t>=br.at){br.done=bi;twPull();if(br.dbl)twPull()}};
+TB.sqtug=b=>{const s=G.tw,br=b.br;if(!s||s.fin||twTeam(myPeer)<0)return;const k=me._sk;if(!k)return;
+  if(br.k!==k){br.k=k;const sd=[95,60,34][lvl()],aim=k.zs+k.grw*(lvl()===2?.5:.9);br.at=k.t0+k.dur*aim/(Math.PI*2)+(Math.random()+Math.random()-1)*sd*1.5}
+  if(nowMs()>=br.at&&nowMs()>=k.t0){br.at=Infinity;twPull()}};
 TB.sqglass=b=>{const s=G.sg,br=b.br,now=nowMs();if(!s||s.fin.includes(myPeer))return;const f=feet(me.x,me.y),g=sgGeo(s.N),u=sgSurf(f,s);
   if((me.z||0)>1){if(br.tgt)tdSteer(b,br.tgt.x,br.tgt.y,{near:0});return}
   if(!u)return;const row=u.k==="start"?-1:u.k==="fin"?s.N:u.i;
