@@ -267,26 +267,29 @@ botAI("sqduel",(b,k,dt,now)=>{AI_OLD.sqduel(b,dt,now);aiStrip();jumpQueued=false
 
 // --- 🏆 배틀로얄 (탑다운): loot in the grace period, race for supply crates, fight with an edge, hunt when there's nothing left
 // to pick up (never camp in one spot), back off at 1 HP, stay out of the storm ---
-const BR_POW={fist:0,ham:1.3,bomb:.9,sling:.8,gun:1.9};
+const BR_POW={fist:0,sword:1.5,ham:1.4,bomb:.9,sling:.9,shot:1.6,boom:1.1,gun:1.9};
 botAI("brt",(b,k)=>{const s=G.br,ai=aiOf(b),t=performance.now();if(!s)return;const M=tdMap(),f=feet(me.x,me.y),inv=brInv(myPeer),hp=brHp(myPeer),z=brtZone(),now=nowMs(),grace=now<(s.gr||0);
   const inZ=(x,y,m)=>!z||Math.hypot(x-z.x,y-z.y)<z.r-(m||0);
   const foes=sqAlive().filter(p=>p!==myPeer).map(p=>({p,g:seeF(p)})).filter(x=>x.g).sort((a,c)=>dist(a.g,f)-dist(c.g,f));
   const val=it=>it.k==="heart"?(hp<BRC.HP?1+(BRC.HP-hp)*.9:-1):it.k==="shield"?(inv.sh?-1:1.4):it.k==="shoe"?(inv.sp<2?.7:-1):it.k==="wing"?.3:
     (inv.w==="fist"?1+BR_POW[it.k]:inv.w===it.k?(inv.a<=3?1:.2):BR_POW[it.k]>BR_POW[inv.w]?.9:-1);
-  const items=s.it.map(it=>{const v=val(it),d=dist(it,f),rival=foes.some(x=>dist(x.g,it)<d*.7&&dist(x.g,it)<200);return{it,s:v<0||!inZ(it.x,it.y,30)||rival?-1:v*320/(d+110)}}).sort((a,c)=>c.s-a.s);
+  // an item the bot has been walking at for 6 s without getting it (unreachable spot) is dropped from the list
+  const bad=ai.bad||(ai.bad=new Set());if(ai.fi&&ai.fi.id!==undefined){if(!s.it.some(x=>x.i===ai.fi.id))ai.fi=null;else if(t-ai.fi.t>6000){bad.add(ai.fi.id);ai.fi=null}}
+  const items=s.it.filter(it=>!bad.has(it.i)).map(it=>{const v=val(it),d=dist(it,f),rival=foes.some(x=>dist(x.g,it)<d*.7&&dist(x.g,it)<200);return{it,s:v<0||!inZ(it.x,it.y,30)||rival?-1:v*320/(d+110)}}).sort((a,c)=>c.s-a.s);
   const t0=foes[0],td=t0?dist(t0.g,f):1e9,their=t0?brInv(t0.p):null,adv=t0?(hp-brHp(t0.p))*.45+(BR_POW[inv.w]||0)-(BR_POW[their.w]||0)+(inv.sh?.4:0)-(their.sh?.4:0):0;
-  const gun=inv.w==="gun",ranged=inv.w==="sling"||inv.w==="bomb"||gun,R=gun?[90,300]:inv.w==="sling"?[170,380]:inv.w==="bomb"?[140,240]:[0,(inv.w==="ham"?BRT.HAM.r:BRT.FIST.r)*1.45];
+  const gun=inv.w==="gun",ranged=["sling","bomb","gun","shot","boom"].includes(inv.w),
+    R=gun?[90,300]:inv.w==="sling"?[170,420]:inv.w==="shot"?[0,200]:inv.w==="boom"?[110,340]:inv.w==="bomb"?[140,240]:inv.w==="sword"?[0,BRT.SW.r*1.05]:[0,brMelee(inv.w).r*1.45];
   // keyboard players can only shoot along 8 directions: line the shot up first
   const kb=!b.ps||b.ps.kb,off=g=>{const a=Math.atan2(g.y-f.y,g.x-f.x),q=Math.round(a/(Math.PI/4))*(Math.PI/4);return{miss:dist(g,f)*Math.abs(Math.sin(a-q)),q}};
-  const fire=()=>{if(!t0||t<(ai.nf||0))return;const g=t0.g,d=dist(g,f);if(d>R[1]+(ranged?30:0)||!losClear(M,f.x,f.y-14,g.x,g.y-14))return;if(ranged&&kb&&off(g).miss>(gun?28:20))return;
-    const lead=ranged?d/(gun?BRT.GUN.v:600)*k.pred:k.motor/1000*k.pred;ai.nf=t+(gun?BRT.GUN.cd:ranged?BRT.SL.cd:inv.w==="ham"?BRT.HAM.cd:BRT.FIST.cd)+40;
+  const fire=()=>{if(!t0||t<(ai.nf||0))return;const g=t0.g,d=dist(g,f);if(d>R[1]+(ranged?30:0)||!losClear(M,f.x,f.y-14,g.x,g.y-14))return;if(ranged&&kb&&off(g).miss>(gun||inv.w==="shot"?30:20))return;
+    const Wv={gun:BRT.GUN,shot:BRT.SG,boom:BRT.BO,sling:BRT.SL}[inv.w],lead=ranged&&Wv?d/Wv.v*k.pred:k.motor/1000*k.pred;ai.nf=t+(Wv?Wv.cd:inv.w==="bomb"?650:brMelee(inv.w).cd)+40;
     aiPress(b,"grab",{aim:()=>{const q=seeF(t0.p);return q?{x:q.x+q.vx*lead,y:q.y+q.vy*lead}:g}})};
   const drop=s.dr,dd=drop?dist(drop,f):1e9,dropRace=drop?foes.filter(x=>dist(x.g,drop)<dd*.8).length:0;
   // somewhere to go when there's nothing better: a fresh point inside the circle every few seconds
   if(!ai.rm||t>=ai.rmT||dist(ai.rm,f)<60){ai.rmT=t+3500+Math.random()*2500;let pt=null;for(let tr=0;tr<20&&!pt;tr++){const a=Math.random()*Math.PI*2,r=Math.random()*(z?z.r*.7:400),x=(z?z.x:f.x)+Math.cos(a)*r,y=(z?z.y:f.y)+Math.sin(a)*r;if(tdFree(M,x,y,FR+6))pt={x,y}}ai.rm=pt||{x:f.x,y:f.y}}
   aiChoose(b,[
     {k:"폭풍 피하기",s:z&&!inZ(f.x,f.y,50)?9:-1,run:()=>tdSteer(b,z.x,z.y,{near:40})},
-    items[0]&&{k:"파밍",s:items[0].s*(grace?2:1),run:()=>{tdSteer(b,items[0].it.x,items[0].it.y,{near:0});if(!grace&&td<R[1]+20)fire()}},
+    items[0]&&{k:"파밍",s:items[0].s*(grace?2:1),run:()=>{if(!ai.fi||ai.fi.id!==items[0].it.i)ai.fi={id:items[0].it.i,t};tdSteer(b,items[0].it.x,items[0].it.y,{near:0});if(!grace&&td<R[1]+20)fire()}},
     drop&&{k:"보급 상자",s:dd<900&&(dropRace===0||adv>0||gun)?1.6+(inv.w==="fist"?.6:0)-dd/1400:-1,run:()=>{const w=performance.now()/700+aiHash(b.id);tdSteer(b,drop.x+(dd<90?Math.cos(w)*45:0),drop.y+(dd<90?Math.sin(w)*30:0),{near:0});if(td<R[1]+20)fire()}},
     t0&&{k:"교전",s:grace?-1:1.1+adv*.5-(td>520?1.2:0),run:()=>{const g=t0.g;
       if(ranged){if(td>R[1])tdSteer(b,g.x,g.y,{near:0});else if(td<R[0])tEvade(b,[g]);else if(kb&&off(g).miss>20){const q=off(g).q;tdSteer(b,g.x-Math.cos(q)*td,g.y-Math.sin(q)*td,{near:4})}else{const dx=(g.x-f.x)/td,dy=(g.y-f.y)/td,sd=(aiHash(b.id)&1)?1:-1;tdJoy={x:-dy*sd*.5,y:dx*sd*.5}}}
