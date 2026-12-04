@@ -338,7 +338,8 @@ addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고
   spot:{st:()=>G.hd,canHide:p=>{const s=G.hd;return!!s&&!s.sk.includes(p)&&!G.out.includes(p)},canSearch:p=>{const s=G.hd;return!!s&&s.sk.includes(p)&&Date.now()>=s.he},
     found(t,by,now){const s=G.hd;if(G.out.includes(t))return;G.out.push(t);G.ot[t]=now-G.st;G.ex={p:t,at:now,k:"fall"};s.n[by]=(s.n[by]|0)+1;s.ev={by,t,at:now}},maxIn:0},
   make:makeHouse,arena(){return tdMap()},
-  start(){const ps=shuffled(allPeers()),k=ps.length>=6?2:1,he=G.st+HIDE_LEAD;G.hd={sk:ps.slice(0,k),he,end:he+hideT()*1000,n:{},ev:null,occ:{}}},
+  start(){G.st=Math.min(G.st,Date.now()+300); // no 3-2-1: the seeker's own count is the countdown
+    const ps=shuffled(allPeers()),k=ps.length>=6?2:1,he=G.st+HIDE_LEAD;G.hd={sk:ps.slice(0,k),he,end:he+hideT()*1000,n:{},ev:null,occ:{}}},
   host(){const s=G.hd;if(!s||Date.now()<G.st)return;spotHostTick(s,XT.hide.spot);const ps=allPeers(),hiders=ps.filter(p=>!s.sk.includes(p)),alive=hiders.filter(p=>!G.out.includes(p));
     if(!s.sk.some(p=>ps.includes(p))||!alive.length||Date.now()>=s.end)hideOver(s,alive,hiders)},
   on(topic,from,d){const s=G.hd,now=Date.now();if(topic==="spot"&&s)return spotHost(s,XT.hide.spot,from,d);if(topic!=="hcatch"||!s||now<s.he||!s.sk.includes(from))return;const t=String(d.t||"");
@@ -428,7 +429,8 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼
     found(t,by,now){const s=G.zb;if(t in s.z)return;s.z[t]=now-G.st;s.bt[t]=now+1500;s.ev={by,t,at:now}},maxIn:8000},
   cfg:{dcd:()=>isZ(myPeer)?2600:1500},
   make:makeTown,arena(){return tdMap()},
-  start(){const ps=shuffled(allPeers()),k=ps.length>=7?2:1,z={};ps.slice(0,k).forEach(p=>z[p]=0);G.zb={z,z0:ps.slice(0,k),bt:{},end:G.st+zT()*1000,ev:null,occ:{}}},
+  start(){G.st=Math.min(G.st,Date.now()+300);
+    const ps=shuffled(allPeers()),k=ps.length>=7?2:1,z={};ps.slice(0,k).forEach(p=>z[p]=0);G.zb={z,z0:ps.slice(0,k),bt:{},end:G.st+zT()*1000,ev:null,occ:{}}},
   host(){const s=G.zb;if(!s||Date.now()<G.st)return;spotHostTick(s,XT.zombie.spot);const ps=allPeers();
     if(!ps.some(p=>p in s.z)){const pick=ps[Math.floor(Math.random()*ps.length)];if(pick){s.z[pick]=Date.now()-G.st;s.z0.push(pick)}}
     const humans=ps.filter(p=>!(p in s.z));if(!humans.length||Date.now()>=s.end)zbOver(s,humans)},
