@@ -3,7 +3,7 @@
 // A mode opts in with td:true in its hooks plus make(R) (builds the map from the round seed).
 // Optional hooks: cfg {spd,slide,r,bump,dcd}, lock(now), speed(), color(peer), under(c), above(c), hidden(c), dark()
 XKEYS.push("hd","bp","zb","pn");XTOPICS.push("hcatch","zbite","paint","spot");
-Object.assign(XOPT,{ht:60,zt:60,pt2:60});G.opt=Object.assign({},XOPT,G.opt);
+Object.assign(XOPT,{ht:60,zt:60,pt2:40});G.opt=Object.assign({},XOPT,G.opt);
 const FR=17,TD_GRAV=1500;
 function tdOn(){const h=XT[G.m];return !!(h&&h.td&&G.ph!=="free")}
 function tdMap(){const h=XT[G.m];if(!xtL.M||xtL.Ms!==G.sd){const M=h.make(rng((G.sd||1)*7+11));
@@ -456,29 +456,33 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼
 });
 
 // ================= 🎨 땅따먹기 =================
-const PT=40,PC=W/PT|0,PR2=17,PY=40,pT=()=>[45,60,90].includes(G.opt.pt2)?G.opt.pt2:60;
-function pnBombs(){if(xtL.pb&&xtL.pbd===G.sd)return xtL.pb;const R=rng((G.sd||1)*31+7),L=[];for(let k=0;k<16;k++)L.push({k,t:6+k*8,x:100+R()*(W-200),y:PY+80+R()*(H-PY-160)});xtL.pb=L;xtL.pbd=G.sd;return L}
+const PT=40,PC=W/PT|0,PR2=17,PY=40,pT=()=>[30,40,60].includes(G.opt.pt2)?G.opt.pt2:40;
+const PN_ITEM={bomb:"💥",roll:"🖌",fast:"⚡",ice:"🧊"};
+function pnBombs(){if(xtL.pb&&xtL.pbd===G.sd)return xtL.pb;const R=rng((G.sd||1)*31+7),L=[];for(let k=0;k<30;k++){const u=R();L.push({k,t:3+k*2.2,x:100+R()*(W-200),y:PY+80+R()*(H-PY-160),ty:u<.4?"bomb":u<.65?"roll":u<.85?"fast":"ice"})}xtL.pb=L;xtL.pbd=G.sd;return L}
 function pnPaint(s,ch,ids){const a=s.s.split("");for(const i of ids)if(i>=0&&i<a.length)a[i]=ch;s.s=a.join("")}
 const pnCh=p=>{const s=G.pn;const i=s?s.pl.indexOf(p):-1;return i<0?null:String.fromCharCode(65+i)};
 function pnCount(s){const c={};for(const ch of s.s)if(ch!==".")c[ch]=(c[ch]|0)+1;const sc={};s.pl.forEach((p,i)=>sc[p]=c[String.fromCharCode(65+i)]|0);return sc}
 addMode("paint",{name:"땅따먹기",icon:"🎨",desc:"돌아다니며 바닥을 내 색으로 칠하기 (탑다운)",min:1,
-  opts:[{k:"pt2",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🎨 WASD로 칠하기 · ",{k:"grab"}," 대시 · 💥 페인트 폭탄 먹기"]},{key:"pn",td:true,
+  opts:[{k:"pt2",label:"시간",vals:[30,40,60],fmt:v=>v+"초"}],keys:["🎨 칠하기 · ",{k:"grab"}," 대시 · 아이템: 💥폭탄 🖌롤러 ⚡번개 🧊얼음"]},{key:"pn",td:true,
   make(){return{id:"paint",w:W,h:H,void:"#1a1430",floor(){floorTiles(0,PY,W,H-PY,PT,"#4a3e66","#44395e");ctx.fillStyle="#2a2040";ctx.fillRect(0,0,W,PY)}}},
   arena(){return tdMap()},
-  start(){G.pn={s:".".repeat(PC*PR2),pl:allPeers(),bt:[],end:G.st+pT()*1000,ev:null}},
+  start(){G.pn={s:".".repeat(PC*PR2),pl:allPeers(),bt:[],end:G.st+pT()*1000,ev:null,rl:{},fs:{},fz:null}},
   host(){const s=G.pn;if(!s||Date.now()<G.st)return;if(Date.now()>=s.end){const sc=pnCount(s),ids=allPeers().sort((a,b)=>(sc[b]|0)-(sc[a]|0)),N=PC*PR2;
     hostEnd(ids.map(p=>({n:peerName(p),v:`${sc[p]|0}칸 (${Math.round((sc[p]|0)/N*100)}%)`})),`🎨 ${peerName(ids[0])} 승리!`)}},
   on(topic,from,d){const s=G.pn,now=Date.now();if(topic!=="paint"||!s||now<G.st||now>=s.end)return;
     if(!s.pl.includes(from)){if(s.pl.length>=58)return;s.pl.push(from)}const ch=pnCh(from);
     if(Array.isArray(d.i))pnPaint(s,ch,d.i.slice(0,40).map(v=>v|0));
     if(d.b!==undefined){const b=pnBombs()[d.b|0],e=(now-G.st)/1000;if(!b||s.bt.includes(b.k)||e<b.t||e>b.t+12)return;s.bt.push(b.k);
-      const c0=Math.floor(b.x/PT),r0=Math.floor((b.y-PY)/PT),ids=[];for(let r=r0-3;r<=r0+3;r++)for(let c=c0-3;c<=c0+3;c++)if(c>=0&&c<PC&&r>=0&&r<PR2&&(c-c0)**2+(r-r0)**2<=10)ids.push(r*PC+c);
-      pnPaint(s,ch,ids);s.ev={k:b.k,by:from,at:now}}},
+      if(b.ty==="bomb"){const c0=Math.floor(b.x/PT),r0=Math.floor((b.y-PY)/PT),ids=[];for(let r=r0-3;r<=r0+3;r++)for(let c=c0-3;c<=c0+3;c++)if(c>=0&&c<PC&&r>=0&&r<PR2&&(c-c0)**2+(r-r0)**2<=10)ids.push(r*PC+c);pnPaint(s,ch,ids)}
+      else if(b.ty==="roll")s.rl[from]=now+6000;else if(b.ty==="fast")s.fs[from]=now+5000;else if(b.ty==="ice")s.fz={by:from,until:now+2200};
+      s.ev={k:b.k,by:from,at:now}}},
+  speed(){const s=G.pn;return s&&Date.now()<(s.fs[myPeer]||0)?1.5:1},
+  lock(){const s=G.pn;return!!(s&&s.fz&&s.fz.by!==myPeer&&Date.now()<s.fz.until)},
   round(){const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer)),a=i/Math.max(1,ps.length)*Math.PI*2;placeMe({x:W/2+Math.cos(a)*420-PW/2,y:(PY+H)/2+Math.sin(a)*220-PH+8});xtL.pd={};xtL.q=[];xtL.qt=0;xtL.bq={}},
   tick(dt,now){const s=G.pn;if(!s)return;
-    if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const b=pnBombs()[s.ev.k];if(b){boom(b.x,b.y);if(typeof sfx==="function")sfx("boom",.6)}}
+    if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const b=pnBombs()[s.ev.k];if(b){if(b.ty==="bomb"){boom(b.x,b.y);if(typeof sfx==="function")sfx("boom",.6)}else{const q=posOf(s.ev.by);if(q)popup(q.x+PW/2,q.y-30,{roll:"🖌 롤러!",fast:"⚡ 번개!",ice:"🧊 다 얼어라!"}[b.ty],"#ffcf3d");if(typeof sfx==="function")sfx(b.ty==="ice"?"wrong":"power",.5)}}}
     if(!playing()||Date.now()>=s.end)return;const f=feet(me.x,me.y),mine=pnCh(myPeer),c=Math.floor(f.x/PT),r=Math.floor((f.y-PY)/PT);
-    if((me.z||0)<6&&c>=0&&c<PC&&r>=0&&r<PR2){const i=r*PC+c;if(s.s[i]!==mine&&!(now-(xtL.pd[i]||0)<700)){xtL.pd[i]=now;xtL.q.push(i)}}
+    const rad=Date.now()<(s.rl[myPeer]||0)?1:0;if((me.z||0)<6)for(let dr=-rad;dr<=rad;dr++)for(let dc=-rad;dc<=rad;dc++){const cc=c+dc,rr=r+dr;if(cc<0||cc>=PC||rr<0||rr>=PR2)continue;const i=rr*PC+cc;if(s.s[i]!==mine&&!(now-(xtL.pd[i]||0)<700)){xtL.pd[i]=now;xtL.q.push(i)}}
     if(xtL.q.length&&now-xtL.qt>100){xtL.qt=now;toHost("paint",{i:xtL.q.splice(0,40)})}
     const e=(Date.now()-G.st)/1000;for(const b of pnBombs()){if(e<b.t||e>b.t+12||s.bt.includes(b.k))continue;
       if(Math.hypot(f.x-b.x,f.y-b.y)<46&&now-(xtL.bq[b.k]||0)>400){xtL.bq[b.k]=now;toHost("paint",{b:b.k})}}},
@@ -490,9 +494,13 @@ addMode("paint",{name:"땅따먹기",icon:"🎨",desc:"돌아다니며 바닥을
     for(const b of pnBombs()){if(e<b.t-1||e>b.t+12||s.bt.includes(b.k))continue;const up=e<b.t,y=b.y-14+Math.sin(t*5+b.k)*4;
       ctx.globalAlpha=up?.4:1;ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(b.x,b.y+6,22,7,0,0,7);ctx.fill();
       ctx.fillStyle="#000";ctx.beginPath();ctx.arc(b.x,y,22,0,7);ctx.fill();const hue=(t*120+b.k*50)%360;ctx.fillStyle=`hsl(${hue},85%,60%)`;ctx.beginPath();ctx.arc(b.x,y,19,0,7);ctx.fill();
-      ctx.textAlign="center";ctx.font=`20px ${FONT_D}`;ctx.fillStyle="#fff";ctx.fillText("💥",b.x,y+7);ctx.globalAlpha=1;
+      ctx.textAlign="center";ctx.font=`20px ${FONT_D}`;ctx.fillStyle="#fff";ctx.fillText(PN_ITEM[b.ty]||"💥",b.x,y+7);ctx.globalAlpha=1;
       if(e>b.t+9&&Math.floor(t*6)%2){ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(b.x,y,26,0,7);ctx.stroke()}}},
-  overlay(){const s=G.pn;if(!s)return;timerText(s.end);board(pnCount(s),v=>v+"칸",PY+40);hint(["🎨 돌아다니며 칠해! ",{k:"shove"}," 밀치기 · 💥 폭탄은 한 방에 크게"])}
+  overlay(){const s=G.pn;if(!s)return;timerText(s.end);board(pnCount(s),v=>v+"칸",PY+40);const now=Date.now();
+    if(s.fz&&now<s.fz.until&&s.fz.by!==myPeer){ctx.fillStyle="rgba(150,210,255,.25)";ctx.fillRect(0,0,W,H);ctx.textAlign="center";outlined(ctx,`🧊 ${peerName(s.fz.by)}가 얼렸다!`,W/2,H/2-60,"#bfeaff",40,FONT_D,8)}
+    const fx=[];if(now<(s.rl[myPeer]||0))fx.push(`🖌 롤러 ${secs(s.rl[myPeer]-now)}`);if(now<(s.fs[myPeer]||0))fx.push(`⚡ 번개 ${secs(s.fs[myPeer]-now)}`);
+    if(fx.length){ctx.textAlign="center";outlined(ctx,fx.join("  "),W/2,80,"#ffcf3d",24,FONT_D,5)}
+    hint(["🎨 칠해! ",{k:"shove"}," 밀치기 · 💥큰 폭발 🖌넓게 칠하기 ⚡빨라짐 🧊남들 얼리기"])}
 });
 
 // ---------- menu, party pool, music ----------

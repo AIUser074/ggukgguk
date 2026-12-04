@@ -48,3 +48,24 @@ renderPanel=function(){_rpTabs();const body=$("panelBody");if(!body)return;const
   const show=()=>{groups.forEach((x,i)=>{x.h.style.display="none";if(x.g)x.g.style.display=i===pickTab?"":"none"});[...bar.children].forEach((b,i)=>b.setAttribute("aria-pressed",String(i===pickTab)))};
   groups.forEach((x,i)=>{const t=x.h.textContent,n=x.g?x.g.children.length:0;bar.append(el("button",{role:"tab",onclick:()=>{pickTab=i;store("kk-gtab",i);show()}},t,el("span",{class:"n",text:String(n)})))});
   hs[0].parentNode.insertBefore(bar,hs[0]);show()};
+
+// ---------- one colour per person: whoever joined later switches to a free colour (back again once it frees up) ----------
+me.jt=Date.now();me._pc=me.color;me._gc=me.color;
+const takenColors=(except)=>{const u=new Set();for(const [id,o] of others)if(id!==except&&o.p&&o.p.c)u.add(safeColor(o.p.c));return u};
+function colorGuard(){if(me.color!==me._gc)me._pc=me.color; // changed by the player (editor, random): that's the new preference
+  if(!entered||!room){me._gc=me.color;return}
+  // the colour I picked myself (from the editor) is my preference
+  const mine=me._pc||me.color;let clash=false;
+  for(const [id,o] of others){const p=o.p;if(!p||safeColor(p.c)!==mine||(o.bot&&isHost))continue;const jt=+p.jt||0;if(jt&&(jt<me.jt||(jt===me.jt&&id<myPeer))){clash=true;break}}
+  const want=clash?COLORS.find(c=>c!==mine&&!takenColors().has(c))||mine:mine;
+  if(want!==me.color){const was=me.color;me.color=want;me._gc=want;pushPresence(true);uiDirty();if(want!==mine)toast(`🎨 색이 겹쳐서 잠깐 다른 색으로 바꿨어`);else if(was!==mine)toast("🎨 원래 색으로 돌아왔어")}
+  // the host keeps bots off everyone's colours
+  if(isHost&&typeof BOTS!=="undefined"){const used=new Set([me.color]);for(const [id,o] of others)if(!o.bot&&o.p&&o.p.c)used.add(safeColor(o.p.c));
+    for(const b of BOTS.values()){if(used.has(b.me.color)){const c=COLORS.find(x=>!used.has(x));if(c){b.me.color=c;const r=(G.bots||[]).find(x=>x.id===b.id);if(r)r.c=c}}used.add(b.me.color)}}}
+setInterval(colorGuard,800);
+// picking a colour in the editor sets the preference; taken colours are greyed out
+const _ceColor=charEditor;charEditor=function(){const ed=_ceColor();const box=ed.querySelector(".swatches");
+  const mark=()=>{const t=takenColors();ed.querySelectorAll(".swatch").forEach(b=>{const c=b.style.background&&rgbHex(b.style.background);const on=c&&t.has(c);b.style.opacity=on?.3:1;b.title=on?"다른 사람이 쓰는 중":""})};
+  ed.addEventListener("click",e=>{const b=e.target.closest(".swatch");if(!b)return;const c=rgbHex(b.style.background);if(takenColors().has(c)){e.stopPropagation();e.preventDefault();toast("🎨 이미 다른 사람이 쓰는 색이야")}setTimeout(mark,0)},true);
+  setTimeout(mark,0);const iv=setInterval(()=>{if(!ed.isConnected)return clearInterval(iv);mark()},1000);return ed};
+function rgbHex(s){const m=String(s).match(/\d+/g);if(!m||m.length<3)return s;return"#"+m.slice(0,3).map(v=>(+v).toString(16).padStart(2,"0")).join("")}
