@@ -1,6 +1,6 @@
 "use strict";
 // ---------- 대결 모드: 🛡 탱크 결투, 🤠 서부 결투, 🕵 라스트 맨 스탠딩, 🧭 미로 탈출 (all top-down) ----------
-XKEYS.push("tk","wd","lm","mz");XTOPICS.push("tkf","tkh","wdq","wdf","lmp","lmn","mze");
+XKEYS.push("tk","wd","lm","mz");XTOPICS.push("tkf","tkh","wdq","wdf","wda","lmp","lmn","mze");
 
 // ================= 🛡 탱크 결투: bouncing shells in a maze, one hit and you're out; rounds, first to 3 =================
 const TK={C:112,GW:11,GH:7,R:6,SP:430,LIFE:5500,MAX:4,CD:320,WIN:3,RT:45000};
@@ -64,44 +64,67 @@ addMode("tank",{name:"탱크 결투",icon:"🛡",desc:"미로에서 벽에 튕�
     if(isOut(myPeer))hint("💥 펑! 다음 라운드 기다리는 중","#a99cc8");else hint([{k:"grab"}," 발사 · 한 번에 4발까지 · 벽에 튕겨서 맞혀"])}
 });
 
-// ================= 🤠 서부 결투: "발사!" 에 먼저 쏜 사람 1점, 낚시 신호에 쏘면 그 판 실격 =================
-const WD_FAKE=["발...사과!","발레!","발로 차!","발자국!","박사!","발...표!","발사... 할까?","발사믹 식초!"],WD_WIN=3;
-function wdRound(s,now){s.rd++;s.ph="wait";s.sig=now+2400+Math.random()*3600;s.fk=[];s.dq=[];s.rt={};s.first=0;s.win=null;
-  const n=Math.random()<.35?0:Math.random()<.6?1:2;for(let i=0;i<n;i++){const t=now+1300+Math.random()*Math.max(300,s.sig-now-2000);s.fk.push([t,WD_FAKE[Math.floor(Math.random()*WD_FAKE.length)]])}s.fk.sort((a,b)=>a[0]-b[0])}
-function wdSlot(p){const ps=allPeers().sort(),n=Math.max(2,ps.length),i=Math.max(0,ps.indexOf(p)),a=Math.PI+i/n*Math.PI*2;return{x:640+Math.cos(a)*250,y:390+Math.sin(a)*170,f:Math.cos(a)>0?-1:1}}
-function wdPress(){const s=G.wd;if(!s||!playing()||s.ph!=="wait"||me._wdr===s.rd)return;me._wdr=s.rd;const now=nowMs();
-  if(now<s.sig){toHost("wdq",{});popup(me.x+PW/2,me.y-40,"성급했다!","#ff5a6e");sfx2("wrong")}else{toHost("wdf",{rt:now-s.sig});me.shoveT=performance.now();sfx2("boom",.5)}}
-addMode("west",{name:"서부 결투",icon:"🤠",desc:"\"발사!\"에 제일 먼저 쏘기. 낚시 신호에 쏘면 실격 (탑다운)",min:2,opts:[],
-  keys:["🤠 \"발사!\" 나오면 Space / ",{k:"grab"}," · 가짜 신호 조심 · 먼저 ",String(WD_WIN),"점"]},{key:"wd",td:true,
-  make(){return{id:"west",w:W,h:H,walls:[],rocks:[{x:180,y:150,r:20,c:"#5a9a4a"},{x:1110,y:600,r:20,c:"#5a9a4a"},{x:1080,y:170,r:20,c:"#5a9a4a"}],noDark:1,void:"#2a1a10",
+// ================= 🤠 서부 결투: 서바이벌 — 조준한 사람을 "발사!"에 쏜다. 빠른 총알이 먼저, 맞으면 탈락 =================
+const WD_FAKE=["발...사과!","발레!","발로 차!","발자국!","박사!","발...표!","발사... 할까?","발사믹 식초!"];
+function wdRound(s,now){s.rd++;s.ph="wait";s.sig=now+2600+Math.random()*3600;s.fk=[];s.dq=[];s.rt={};s.first=0;s.shots=[];
+  const n=Math.random()<.35?0:Math.random()<.6?1:2;for(let i=0;i<n;i++){const t=now+1400+Math.random()*Math.max(300,s.sig-now-2100);s.fk.push([t,WD_FAKE[Math.floor(Math.random()*WD_FAKE.length)]])}s.fk.sort((a,b)=>a[0]-b[0])}
+function wdSlot(p){const ps=allPeers().sort(),n=Math.max(2,ps.length),i=Math.max(0,ps.indexOf(p)),a=Math.PI+i/n*Math.PI*2;return{x:640+Math.cos(a)*270,y:390+Math.sin(a)*190,f:Math.cos(a)>0?-1:1}}
+const wdAlive=()=>allPeers().filter(p=>!G.out.includes(p));
+function wdTarget(s,p){const al=wdAlive().filter(x=>x!==p);if(!al.length)return null;const a=s.aim[p];if(a&&al.includes(a))return a;
+  const ps=allPeers().sort(),i=ps.indexOf(p);for(let k=1;k<ps.length;k++){const q=ps[(i+k)%ps.length];if(al.includes(q))return q}return al[0]}
+function wdPress(){const s=G.wd;if(!s||!playing()||s.ph!=="wait"||isOut(myPeer)||me._wdr===s.rd)return;me._wdr=s.rd;const now=nowMs();
+  if(now<s.sig){toHost("wdq",{});popup(me.x+PW/2,me.y-40,"성급했다! 이번 판 못 쏨","#ff5a6e");sfx2("wrong")}else{toHost("wdf",{rt:now-s.sig});me.shoveT=performance.now()}}
+function wdAim(d){const s=G.wd;if(!s||isOut(myPeer))return;const al=wdAlive().filter(x=>x!==myPeer).sort((a,b)=>Math.atan2(wdSlot(a).y-390,wdSlot(a).x-640)-Math.atan2(wdSlot(b).y-390,wdSlot(b).x-640));if(!al.length)return;
+  const cur=wdTarget(s,myPeer),i=Math.max(0,al.indexOf(cur)),t=al[(i+d+al.length)%al.length];me._wdaim=t;toHost("wda",{t});sfx2("land",.3)}
+addMode("west",{name:"서부 결투",icon:"🤠",desc:"서바이벌 총싸움! 조준해 두고 \"발사!\"에 쏴. 빠른 총알이 먼저 맞힌다 (탑다운)",min:2,elim:true,opts:[],
+  keys:["🤠 ",{k:"left"},{k:"right"}," 조준 바꾸기 · \"발사!\"에 Space / ",{k:"grab"}," · 가짜 신호에 쏘면 그 판 못 쏨"]},{key:"wd",td:true,
+  make(){return{id:"west",w:W,h:H,walls:[],rocks:[{x:150,y:130,r:20,c:"#5a9a4a"},{x:1140,y:620,r:20,c:"#5a9a4a"},{x:1120,y:140,r:20,c:"#5a9a4a"}],noDark:1,void:"#2a1a10",
     floor(t){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#e8b070");g.addColorStop(1,"#d89850");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
       ctx.fillStyle="rgba(140,80,30,.18)";for(let i=0;i<70;i++)ctx.fillRect((i*173)%W,(i*97)%H,18,4);
-      ctx.fillStyle="rgba(120,70,30,.25)";ctx.beginPath();ctx.ellipse(640,390,300,210,0,0,7);ctx.fill();
-      const x=(t*90)%(W+200)-100,y=560+Math.sin(t*3)*10;ctx.strokeStyle="#8a6a3a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,16,0,7);ctx.stroke();ctx.beginPath();ctx.arc(x,y,9,t*5,t*5+4);ctx.stroke()}}},
+      ctx.fillStyle="rgba(120,70,30,.25)";ctx.beginPath();ctx.ellipse(640,390,320,230,0,0,7);ctx.fill();
+      const x=(t*90)%(W+200)-100,y=600+Math.sin(t*3)*10;ctx.strokeStyle="#8a6a3a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,y,16,0,7);ctx.stroke();ctx.beginPath();ctx.arc(x,y,9,t*5,t*5+4);ctx.stroke()}}},
   arena(){return tdMap()},
-  start(){const s={rd:0,sc:{},end:0};wdRound(s,G.st);G.wd=s},
-  host(){const s=G.wd,now=nowMs();if(!s||now<G.st)return;
-    if(s.ph==="wait"){const live=allPeers().filter(p=>!s.dq.includes(p));
-      if((s.first&&now>=s.first+300)||now>=s.sig+3000||(!live.length&&now>=s.sig)){const ids=Object.keys(s.rt).sort((a,b)=>s.rt[a]-s.rt[b]);s.win=ids[0]||null;if(s.win)s.sc[s.win]=(s.sc[s.win]|0)+1;s.ph="res";s.nx=now+2800}}
-    else if(s.ph==="res"&&now>=s.nx){if(Object.values(s.sc).some(v=>v>=WD_WIN)||s.rd>=9){const ps=allPeers().sort((a,b)=>(s.sc[b]|0)-(s.sc[a]|0));
-      hostEnd(ps.map(p=>({n:peerName(p),v:`${s.sc[p]|0}점${s.best&&s.best[p]?` · 최고 ${(s.best[p]/1000).toFixed(3)}초`:""}`})),`🤠 ${peerName(ps[0])} 총잡이 등극!`);return}wdRound(s,now)}},
-  on(topic,from,d){const s=G.wd,now=nowMs();if(!s||s.ph!=="wait")return;if(s.rt[from]!==undefined||s.dq.includes(from))return;
+  start(){const s={rd:0,aim:{},kl:{},best:{}};wdRound(s,G.st);G.wd=s},
+  host(){const s=G.wd,now=nowMs();if(!s||now<G.st)return;const al=wdAlive();
+    if(s.ph==="wait"){const live=al.filter(p=>!s.dq.includes(p));
+      if((s.first&&now>=s.first+350)||now>=s.sig+3200||(!live.length&&now>=s.sig)){
+        const order=Object.keys(s.rt).filter(p=>al.includes(p)).sort((a,b)=>s.rt[a]-s.rt[b]),dead=new Set();
+        for(const p of order){if(dead.has(p))continue;const t=wdTarget(s,p);if(!t)continue;s.shots.push({by:p,t,rt:s.rt[p],hit:!dead.has(t)});if(!dead.has(t)){dead.add(t);s.kl[p]=(s.kl[p]|0)+1}}
+        for(const p of dead){G.out.push(p);G.ot[p]=now-G.st}s.ph="res";s.nx=now+3000;s.at=now}}
+    else if(s.ph==="res"&&now>=s.nx){if(al.length<=1||s.rd>=12){const out=G.out.slice().reverse();
+      hostEnd([...al.map(p=>({n:peerName(p),v:`🤠 최후의 총잡이 · ${s.kl[p]|0}킬`})),...out.map(p=>({n:peerName(p),v:`쓰러짐 · ${s.kl[p]|0}킬${s.best[p]?` · ${(s.best[p]/1000).toFixed(3)}초`:""}`}))],al.length===1?`🤠 ${peerName(al[0])} 최후의 총잡이!`:"🤠 아무도 안 남았다");return}wdRound(s,now)}},
+  on(topic,from,d){const s=G.wd,now=nowMs();if(!s||G.out.includes(from))return;
+    if(topic==="wda"){const t=String(d.t||"");if(t!==from&&allPeers().includes(t))s.aim[from]=t;return}
+    if(s.ph!=="wait"||s.rt[from]!==undefined||s.dq.includes(from))return;
     if(topic==="wdq")s.dq.push(from);
-    if(topic==="wdf"){if(now<s.sig-80)return;const rt=clamp(+d.rt||0,60,4000);s.rt[from]=rt;s.best=s.best||{};if(!s.best[from]||rt<s.best[from])s.best[from]=rt;if(!s.first)s.first=now}},
+    if(topic==="wdf"){if(now<s.sig-80)return;const rt=clamp(+d.rt||0,60,4000);s.rt[from]=rt;if(!s.best[from]||rt<s.best[from])s.best[from]=rt;if(!s.first)s.first=now}},
   lock(){return true},
   act(){wdPress();return true},
   btn(){return"🔫 발사"},
-  tick(dt,now){const s=G.wd;if(!s)return;if(jumpQueued){jumpQueued=false;wdPress()}const q=wdSlot(myPeer);me.x=q.x-PW/2;me.y=q.y-PH+8;me.f=q.f;me.vx=me.vy=0;
-    if(s.ph==="res"&&me._wdres!==s.rd){me._wdres=s.rd;if(s.win){const w=posOf(s.win);if(w)popup(w.x+PW/2,w.y-40,"탕!","#ffcf3d");for(const p of allPeers())if(p!==s.win)hitMark(p,p===myPeer&&!BOT);sfx2(s.win===myPeer?"power":"stomp")}}},
-  above(c){const s=G.wd;if(!s)return;const x=c.gx+PW/2,y=c.gy-28;ctx.textAlign="center";
-    if(s.dq.includes(c.peer))outlined(ctx,"실격",x,y,"#ff5a6e",16,FONT_B,4);else if(s.ph==="res"&&s.rt[c.peer]!==undefined)outlined(ctx,(s.rt[c.peer]/1000).toFixed(3)+"초",x,y,c.peer===s.win?"#ffcf3d":"#fff",16,FONT_B,4);
-    ctx.font=`22px ${FONT_D}`;ctx.fillText("🤠",x,c.gy-2)},
-  overlay(){const s=G.wd;if(!s)return;const now=nowMs();ctx.textAlign="left";outlined(ctx,`🤠 ${s.rd}번째 결투 · 먼저 ${WD_WIN}점`,16,36,"#f4eefc",22);board(s.sc,v=>v+"점",70);
+  tick(dt,now){const s=G.wd;if(!s)return;if(jumpQueued){jumpQueued=false;wdPress()}const q=wdSlot(myPeer);me.x=q.x-PW/2;me.y=q.y-PH+8;me.vx=me.vy=0;
+    const t=wdTarget(s,myPeer),tq=t?wdSlot(t):null;me.f=tq?(tq.x>q.x?1:-1):q.f;
+    if(!BOT){const L=keys.left,R=keys.right;if(L&&!me._wkl)wdAim(-1);if(R&&!me._wkr)wdAim(1);me._wkl=L;me._wkr=R}
+    if(s.ph==="res"&&me._wdres!==s.rd){me._wdres=s.rd;sfx2("boom",.5);for(const sh of s.shots)if(sh.hit)hitMark(sh.t,sh.t===myPeer&&!BOT)}},
+  deco(t){const s=G.wd;if(!s)return;const now=nowMs();
+    // my aim line (only I see it), and the shots flying when a round resolves
+    if(!isOut(myPeer)&&s.ph==="wait"){const tg=wdTarget(s,myPeer);if(tg){const a=wdSlot(myPeer),b=wdSlot(tg);ctx.setLineDash([10,10]);ctx.lineDashOffset=-t*30;ctx.strokeStyle="rgba(255,60,70,.6)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(a.x,a.y-20);ctx.lineTo(b.x,b.y-20);ctx.stroke();ctx.setLineDash([]);
+      ctx.strokeStyle="#ff3a4a";ctx.lineWidth=3;ctx.beginPath();ctx.arc(b.x,b.y-24,30,0,7);ctx.moveTo(b.x-40,b.y-24);ctx.lineTo(b.x-20,b.y-24);ctx.moveTo(b.x+20,b.y-24);ctx.lineTo(b.x+40,b.y-24);ctx.moveTo(b.x,b.y-64);ctx.lineTo(b.x,b.y-44);ctx.moveTo(b.x,b.y-4);ctx.lineTo(b.x,b.y+16);ctx.stroke()}}
+    if(s.ph==="res"){s.shots.forEach((sh,k)=>{const a=wdSlot(sh.by),b=wdSlot(sh.t),u=clamp((now-s.at-k*160)/180,0,1);if(u<=0)return;const x=a.x+(b.x-a.x)*u,y=a.y-20+(b.y-a.y)*u;
+      ctx.strokeStyle="rgba(255,230,140,.85)";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(a.x+(b.x-a.x)*Math.max(0,u-.25),a.y-20+(b.y-a.y)*Math.max(0,u-.25));ctx.lineTo(x,y);ctx.stroke();
+      if(u<.5){ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.arc(a.x+(b.x>a.x?22:-22),a.y-20,10*(1-u*2)+4,0,7);ctx.fill()}
+      if(u>=1&&now-s.at-k*160<900){ctx.textAlign="center";outlined(ctx,sh.hit?"탕!":"빗나감",b.x,b.y-70,sh.hit?"#ff3a4a":"#fff",30,FONT_D,6)}})}},
+  above(c){const s=G.wd;if(!s)return;const x=c.gx+PW/2,y=c.gy-30;ctx.textAlign="center";
+    if(s.dq.includes(c.peer))outlined(ctx,"성급함",x,y,"#ff5a6e",16,FONT_B,4);else if(s.ph==="res"&&s.rt[c.peer]!==undefined)outlined(ctx,(s.rt[c.peer]/1000).toFixed(3)+"초",x,y,"#ffcf3d",16,FONT_B,4);
+    // the gun in hand, pointing at whoever this player aims at
+    const tg=wdTarget(s,c.peer);if(tg){const a=wdSlot(c.peer),b=wdSlot(tg),ang=Math.atan2(b.y-a.y,b.x-a.x);ctx.save();ctx.translate(a.x+Math.cos(ang)*20,a.y-18+Math.sin(ang)*6);ctx.rotate(ang);
+      ctx.fillStyle="#000";ctx.fillRect(-2,-5,24,9);ctx.fillRect(-4,0,9,12);ctx.fillStyle="#6a6a7a";ctx.fillRect(0,-3,20,5);ctx.fillStyle="#8a5a2a";ctx.fillRect(-2,2,5,8);ctx.restore()}},
+  overlay(){const s=G.wd;if(!s)return;const now=nowMs(),al=wdAlive();ctx.textAlign="left";outlined(ctx,`🤠 ${s.rd}라운드 · 생존 ${al.length}명`,16,36,"#f4eefc",22);
+    const onMe=al.filter(p=>p!==myPeer&&wdTarget(s,p)===myPeer).length;if(!isOut(myPeer)&&onMe)outlined(ctx,`🎯 ${onMe}명이 너를 노리는 중`,16,64,"#ff5a6e",18);
     ctx.textAlign="center";
-    if(s.ph==="wait"){if(now>=s.sig)outlined(ctx,"발사!!",W/2,H/2-150,"#ff3a4a",96,FONT_D,12);
-      else{const fk=s.fk.find(([t])=>now>=t&&now<t+900);if(fk)outlined(ctx,fk[1],W/2,H/2-150,"#fff4d8",72,FONT_D,10);else outlined(ctx,"...",W/2,H/2-150,"rgba(255,255,255,.7)",60,FONT_D,8)}}
-    else outlined(ctx,s.win?`🔫 ${peerName(s.win)}! ${(s.rt[s.win]/1000).toFixed(3)}초`:"아무도 못 쐈다",W/2,H/2-150,"#ffcf3d",48,FONT_D,8);
-    hint(s.dq.includes(myPeer)?"🙈 성급했어! 이번 판은 구경":["\"발사!\"에만 Space / ",{k:"grab"}," · 가짜 신호에 쏘면 실격"])}
+    if(s.ph==="wait"){if(now>=s.sig)outlined(ctx,"발사!!",W/2,150,"#ff3a4a",96,FONT_D,12);
+      else{const fk=s.fk.find(([t])=>now>=t&&now<t+900);if(fk)outlined(ctx,fk[1],W/2,150,"#fff4d8",72,FONT_D,10);else outlined(ctx,"...",W/2,150,"rgba(255,255,255,.7)",60,FONT_D,8)}}
+    else{const h=s.shots.filter(x=>x.hit).length;outlined(ctx,h?`💥 ${h}명 쓰러짐!`:"아무도 안 맞았다",W/2,150,"#ffcf3d",44,FONT_D,8)}
+    if(isOut(myPeer))hint("💀 맞았다! 관전 중","#a99cc8");else hint(s.dq.includes(myPeer)?"🙈 성급했어! 이번 판은 못 쏴":[{k:"left"},{k:"right"}," 조준 · \"발사!\"에만 Space / ",{k:"grab"}])}
 });
 
 // ================= 🕵 라스트 맨 스탠딩: everyone looks like the crowd; find each other and strike =================
@@ -232,7 +255,8 @@ TB.tank=b=>{const s=G.tk,br=b.br,M=tdMap(),now=nowMs();if(!s||s.ph!=="play"||now
     if(best&&Math.random()<[.45,.7,.9][lvl()]){me.dir={x:Math.cos(best.a),y:Math.sin(best.a)};grabQueued=true;br.hold=now+150;return}}
   if(now<(br.hold||0)){tdJoy={x:0,y:0};return}
   const t=foes.sort((a,b2)=>dist(a,c)-dist(b2,c))[0];if(dist(t,c)>220)tdSteer(b,t.x,t.y+8,{near:30});else{if(!br.wp||dist(br.wp,f)<30||Math.random()<lastDt*.3){const q=tdSpawn(M);br.wp=feet(q.x,q.y)}tdSteer(b,br.wp.x,br.wp.y,{near:20})}};
-TB.west=b=>{const s=G.wd,br=b.br,now=nowMs();if(!s||s.ph!=="wait")return;if(br.rd!==s.rd){br.rd=s.rd;br.rt=[380,300,235][lvl()]+(Math.random()-.5)*[160,120,80][lvl()];br.fk=Math.random()<[.16,.08,.03][lvl()]}
+TB.west=b=>{const s=G.wd,br=b.br,now=nowMs();if(!s||s.ph!=="wait")return;if(br.rd!==s.rd){br.rd=s.rd;br.rt=[380,300,235][lvl()]+(Math.random()-.5)*[160,120,80][lvl()];br.fk=Math.random()<[.16,.08,.03][lvl()];
+    const al=wdAlive().filter(p=>p!==myPeer),mine=al.filter(p=>wdTarget(s,p)===myPeer),t=lvl()>0&&mine.length&&Math.random()<.7?mine[Math.floor(Math.random()*mine.length)]:al[Math.floor(Math.random()*al.length)];if(t)toHost("wda",{t})}
   if(br.fk&&s.fk.some(([t])=>now>=t+150&&now<t+600)){br.fk=false;wdPress();return}if(now>=s.sig+br.rt)wdPress()};
 TB.lms=b=>{const s=G.lm,br=b.br,now=nowMs();if(!s)return;const f=feet(me.x,me.y),t=lmT();br.obs=br.obs||{};
   // watch everyone the same way (players and townsfolk alike): who keeps turning, who got exposed
