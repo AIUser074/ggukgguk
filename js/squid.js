@@ -17,11 +17,11 @@ function twNeedle(k,now){const u=(now-k.t0)/k.dur;return{u,a:u*Math.PI*2}} // a:
 function twResolve(p,lbl,col){toHost("twp",{p});me._twj={lbl,col,at:performance.now()};if(p>0){me.shoveT=performance.now();sfx2("grab",.4)}else sfx2("wrong",.4);twNewCheck(nowMs())}
 function twPull(){const s=G.tw;if(!s||!playing()||s.fin||isOut(myPeer)||twTeam(myPeer)<0)return;const now=nowMs(),k=me._sk;
   if(!k||now<k.t0){me._slip=now;twResolve(-.35,"너무 일러!","#ff5a6e");return}
-  const a=twNeedle(k,now).a;if(a>=k.zs&&a<=k.zs+k.grw)twResolve(1.5,"완벽!!","#ffcf3d");else if(a>=k.zs&&a<=k.zs+k.gw)twResolve(1,"영차!","#5ef0c0");else twResolve(-.4,"삐끗!","#ff5a6e")}
+  const a=twNeedle(k,now).a;if(a>=k.zs&&a<=k.zs+k.gw)twResolve(1,"영차!","#5ef0c0");else twResolve(-.4,"삐끗!","#ff5a6e")}
 function twCheckTick(){const s=G.tw;if(!s||!playing()||s.fin||isOut(myPeer)||twTeam(myPeer)<0)return;const now=nowMs();if(!me._sk||me._skr!==G.r){me._skr=G.r;twNewCheck(now);return}
   const k=me._sk;if(now>=k.t0&&twNeedle(k,now).a>k.zs+k.gw+.05)twResolve(-.5,"놓쳤다!","#ff5a6e")}
 addMode("sqtug",{name:"줄다리기",icon:"🪢",desc:"박자 맞춰 영차! 진 팀은 낭떠러지로 (탑다운)",min:2,elim:true,opts:[],
-  keys:["🪢 바늘이 하얀 칸에 들어왔을 때 Space(또는 ",{k:"grab"},") · 노란 칸이면 완벽! · 갈수록 빨라져"]},{key:"tw",td:true,
+  keys:["🪢 바늘이 하얀 칸에 들어왔을 때 Space(또는 ",{k:"grab"},") · 갈수록 빨라져"]},{key:"tw",td:true,
   make(){return{id:"tug",w:W,h:H,walls:[],rocks:[],noDark:1,void:"#0a0812",floor(t){
     ctx.fillStyle="#0a0812";ctx.fillRect(0,0,W,H);
     for(const side of [-1,1]){const x0=side<0?0:640+TW.PIT,w=640-TW.PIT;ctx.fillStyle="#000";ctx.fillRect(x0-(side<0?0:4),TW.Y-130,w+4,280);
@@ -63,15 +63,14 @@ addMode("sqtug",{name:"줄다리기",icon:"🪢",desc:"박자 맞춰 영차! 진
     // skill-check dial
     const K=me._sk,cx=W/2,cy=H-170,R=52;
     ctx.fillStyle="rgba(10,6,20,.75)";ctx.beginPath();ctx.arc(cx,cy,R+16,0,7);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=12;ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.stroke();ctx.strokeStyle="#5a5070";ctx.lineWidth=7;ctx.stroke();
-    if(K){const on=now>=K.t0,top=-Math.PI/2,A=a=>top+K.dir*a;const z0=A(K.zs),z1=A(K.zs+K.gw),g1=A(K.zs+K.grw);
+    if(K){const on=now>=K.t0,top=-Math.PI/2,A=a=>top+K.dir*a;const z0=A(K.zs),z1=A(K.zs+K.gw);
       ctx.lineWidth=11;ctx.strokeStyle="#f4eefc";ctx.beginPath();K.dir>0?ctx.arc(cx,cy,R,z0,z1):ctx.arc(cx,cy,R,z1,z0);ctx.stroke();
-      ctx.strokeStyle="#ffcf3d";ctx.beginPath();K.dir>0?ctx.arc(cx,cy,R,z0,g1):ctx.arc(cx,cy,R,g1,z0);ctx.stroke();
       if(on){const a=A(twNeedle(K,now).a);ctx.strokeStyle="#000";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*(R+10),cy+Math.sin(a)*(R+10));ctx.stroke();
         ctx.strokeStyle="#ff3a4a";ctx.lineWidth=4;ctx.stroke();ctx.fillStyle="#ff3a4a";ctx.beginPath();ctx.arc(cx,cy,6,0,7);ctx.fill()}
       if(K.dir<0&&on){ctx.textAlign="center";outlined(ctx,"↺ 반대!",cx,cy-R-24,"#ff9ad0",18,FONT_D,4)}}
     ctx.textAlign="center";outlined(ctx,"SPACE",cx,cy+8,"rgba(255,255,255,.75)",16,FONT_D,4);
     const j=me._twj;if(j&&performance.now()-j.at<500){ctx.textAlign="center";outlined(ctx,j.lbl,W/2,H-262-(performance.now()-j.at)/12,j.col,34,FONT_D,7)}
-    hint(["바늘이 하얀 칸일 때 Space / ",{k:"grab"}," · 노란 칸 = 완벽 · 미리 누르면 삐끗"],k?"#6ea8ff":"#ff8a6e")}
+    hint(["바늘이 하얀 칸일 때 Space / ",{k:"grab"}," · 미리 누르면 삐끗"],k?"#6ea8ff":"#ff8a6e")}
 });
 
 // ================= 💃 짝짓기: the carousel spins, a number is called, get into a room with exactly that many =================
@@ -260,7 +259,7 @@ drawHud=function(t){_sqHud(t);const q=G.sq;if(!q||!q.on||G.ph==="free")return;co
 
 // ================= bots =================
 TB.sqtug=b=>{const s=G.tw,br=b.br;if(!s||s.fin||twTeam(myPeer)<0)return;const k=me._sk;if(!k)return;
-  if(br.k!==k){br.k=k;const sd=[95,60,34][lvl()],aim=k.zs+k.grw*(lvl()===2?.5:.9);br.at=k.t0+k.dur*aim/(Math.PI*2)+(Math.random()+Math.random()-1)*sd*1.5}
+  if(br.k!==k){br.k=k;const sd=[95,60,34][lvl()],aim=k.zs+k.gw*(lvl()===2?.5:.35);br.at=k.t0+k.dur*aim/(Math.PI*2)+(Math.random()+Math.random()-1)*sd*1.5}
   if(nowMs()>=br.at&&nowMs()>=k.t0){br.at=Infinity;twPull()}};
 TB.sqglass=b=>{const s=G.sg,br=b.br,now=nowMs();if(!s||s.fin.includes(myPeer))return;const f=feet(me.x,me.y),g=sgGeo(s.N),u=sgSurf(f,s);
   if((me.z||0)>1){if(br.tgt)tdSteer(b,br.tgt.x,br.tgt.y,{near:0});return}
