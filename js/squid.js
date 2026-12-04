@@ -16,7 +16,7 @@ function twNewCheck(now){const d=twDiff(),gw=(72-42*d)*Math.PI/180,zs=(.4+Math.r
 function twNeedle(k,now){const u=(now-k.t0)/k.dur;return{u,a:u*Math.PI*2}} // a: angle travelled from the top, in the check's direction
 function twResolve(p,lbl,col){toHost("twp",{p});me._twj={lbl,col,at:performance.now()};if(p>0){me.shoveT=performance.now();sfx2("grab",.4)}else sfx2("wrong",.4);twNewCheck(nowMs())}
 function twPull(){const s=G.tw;if(!s||!playing()||s.fin||isOut(myPeer)||twTeam(myPeer)<0)return;const now=nowMs(),k=me._sk;
-  if(!k||now<k.t0){me._slip=now;twResolve(-.35,"너무 일러!","#ff5a6e");return}
+  if(!k||now<k.t0)return; // between checks: ignore (a late press right after a miss must not count as a second miss)
   const a=twNeedle(k,now).a;if(a>=k.zs-.09&&a<=k.zs+k.gw+.09)twResolve(1,"영차!","#5ef0c0");else twResolve(-.4,"삐끗!","#ff5a6e")}
 function twCheckTick(){const s=G.tw;if(!s||!playing()||s.fin||isOut(myPeer)||twTeam(myPeer)<0)return;const now=nowMs();if(!me._sk||me._skr!==G.r){me._skr=G.r;twNewCheck(now);return}
   const k=me._sk;if(now>=k.t0&&twNeedle(k,now).a>k.zs+k.gw+.12)twResolve(-.5,"놓쳤다!","#ff5a6e")}
@@ -70,7 +70,7 @@ addMode("sqtug",{name:"줄다리기",icon:"🪢",desc:"박자 맞춰 영차! 진
       if(K.dir<0&&on){ctx.textAlign="center";outlined(ctx,"↺ 반대!",cx,cy-R-24,"#ff9ad0",18,FONT_D,4)}}
     ctx.textAlign="center";outlined(ctx,"SPACE",cx,cy+8,"rgba(255,255,255,.75)",16,FONT_D,4);
     const j=me._twj;if(j&&performance.now()-j.at<500){ctx.textAlign="center";outlined(ctx,j.lbl,W/2,H-262-(performance.now()-j.at)/12,j.col,34,FONT_D,7)}
-    hint(["바늘이 하얀 칸일 때 Space / ",{k:"grab"}," · 미리 누르면 삐끗"],k?"#6ea8ff":"#ff8a6e")}
+    hint(["바늘이 하얀 칸일 때 Space / ",{k:"grab"},""],k?"#6ea8ff":"#ff8a6e")}
 });
 
 // ================= 💃 짝짓기: the carousel spins, a number is called, get into a room with exactly that many =================
