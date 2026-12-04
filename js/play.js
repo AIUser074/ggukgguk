@@ -136,6 +136,7 @@ function physics(b,dt,wantVx){
     }
   }
   if(b.y>worldH()+200){
+    if(b===me&&isOut(myPeer)&&ELIM[G.m]&&G.ph==="play"&&G.m!=="sumo"){b.y=worldH()+220;b.vy=0;b.vx=0;return} // out: stay gone and watch the others
     if(arena()){const sp=spawnPoint();b.x=sp.x;b.y=-60;b.vy=0;b.vx=0;if(b===me)popup(b.x+PW/2,40,"다시 떨어지는 중~","#a99cc8")} // fell into a pit: drop back in from the sky
     else{b.x=200+Math.random()*880;b.y=worldH()-200;b.vy=0}}
 }
