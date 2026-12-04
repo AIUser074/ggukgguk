@@ -12,14 +12,14 @@ function twSlot(p){const s=G.tw,k=twTeam(p);if(k<0)return null;const i=s.t[k].in
   return{x:640+dir*(TW.FRONT+i*TW.GAP)+s.off,y:TW.Y+(i%2?14:-10)}}
 // skill check (like Dead by Daylight): a needle sweeps the dial, press while it is inside the zone. Later: faster, smaller, sometimes backwards
 const twDiff=()=>clamp((nowMs()-G.st)/30000,0,1);
-function twNewCheck(now){const d=twDiff(),gw=(56-38*d)*Math.PI/180,zs=(.4+Math.random()*1.15)*Math.PI;me._sk={t0:now+260+Math.random()*320,dur:(1.3-.6*d)*1000,dir:d>.35&&Math.random()<.45*d?-1:1,zs,gw,grw:gw*.32}}
+function twNewCheck(now){const d=twDiff(),gw=(72-42*d)*Math.PI/180,zs=(.4+Math.random()*1.15)*Math.PI;me._sk={t0:now+260+Math.random()*320,dur:(1.3-.6*d)*1000,dir:d>.35&&Math.random()<.45*d?-1:1,zs,gw,grw:gw*.32}}
 function twNeedle(k,now){const u=(now-k.t0)/k.dur;return{u,a:u*Math.PI*2}} // a: angle travelled from the top, in the check's direction
 function twResolve(p,lbl,col){toHost("twp",{p});me._twj={lbl,col,at:performance.now()};if(p>0){me.shoveT=performance.now();sfx2("grab",.4)}else sfx2("wrong",.4);twNewCheck(nowMs())}
 function twPull(){const s=G.tw;if(!s||!playing()||s.fin||isOut(myPeer)||twTeam(myPeer)<0)return;const now=nowMs(),k=me._sk;
   if(!k||now<k.t0){me._slip=now;twResolve(-.35,"너무 일러!","#ff5a6e");return}
-  const a=twNeedle(k,now).a;if(a>=k.zs&&a<=k.zs+k.gw)twResolve(1,"영차!","#5ef0c0");else twResolve(-.4,"삐끗!","#ff5a6e")}
+  const a=twNeedle(k,now).a;if(a>=k.zs-.09&&a<=k.zs+k.gw+.09)twResolve(1,"영차!","#5ef0c0");else twResolve(-.4,"삐끗!","#ff5a6e")}
 function twCheckTick(){const s=G.tw;if(!s||!playing()||s.fin||isOut(myPeer)||twTeam(myPeer)<0)return;const now=nowMs();if(!me._sk||me._skr!==G.r){me._skr=G.r;twNewCheck(now);return}
-  const k=me._sk;if(now>=k.t0&&twNeedle(k,now).a>k.zs+k.gw+.05)twResolve(-.5,"놓쳤다!","#ff5a6e")}
+  const k=me._sk;if(now>=k.t0&&twNeedle(k,now).a>k.zs+k.gw+.12)twResolve(-.5,"놓쳤다!","#ff5a6e")}
 addMode("sqtug",{name:"줄다리기",icon:"🪢",desc:"박자 맞춰 영차! 진 팀은 낭떠러지로 (탑다운)",min:2,elim:true,opts:[],
   keys:["🪢 바늘이 하얀 칸에 들어왔을 때 Space(또는 ",{k:"grab"},") · 갈수록 빨라져"]},{key:"tw",td:true,
   make(){return{id:"tug",w:W,h:H,walls:[],rocks:[],noDark:1,void:"#0a0812",floor(t){
