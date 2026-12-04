@@ -146,6 +146,10 @@ function goTo(b,tx,ty,opt){opt=opt||{};const br=b.br,L=plats(),cx=cxOf(me),feet=
   let ax=tx,next=null;
   if(br.path&&br.path.length>2&&br.path[1].spring&&(me.vy<-300||Math.abs(cx-(pxOf(br.path[1])+br.path[1].w/2))<br.path[1].w/2+10)){br.path=br.path.slice(1);br.cur=br.path[0]} // on the spring: aim past it
   if(br.path&&br.path.length>1){next=br.path[1];const nx=pxOf(next),m=Math.min(30,next.w/2-4);ax=clamp(tx,nx+m,nx+next.w-m);if(Math.abs(ax-cx)<8&&next.w>80)ax=nx+next.w/2}
+  if(next&&cur&&me.onGround&&next.y-cur.y>8){const cxP=pxOf(cur),nx=pxOf(next);
+    if(cx>cxP-4&&cx<cxP+cur.w+4&&nx<cxP+cur.w+PW&&nx+next.w>cxP-PW){ // the next platform is (partly) under this one: it can only be reached over an edge
+      const eL=cxP-PW/2-6,eR=cxP+cur.w+PW/2+6,okL=eL>nx-PW/2&&eL<nx+next.w+PW/2,okR=eR>nx-PW/2&&eR<nx+next.w+PW/2;
+      if(ax>=cxP-2&&ax<=cxP+cur.w+2)ax=okL&&okR?(Math.abs(cx-eL)<Math.abs(cx-eR)?eL:eR):okL?eL:okR?eR:(Math.abs(cx-eL)<Math.abs(cx-eR)?eL:eR)}}
   if(next&&next.spring&&br.path[2]){const n2=br.path[2],d2=Math.sign(pxOf(n2)+n2.w/2-(pxOf(next)+next.w/2))||1;ax=pxOf(next)+next.w/2+d2*(next.w/2+40)} // hit the spring running
   if(br.wigT>0){br.wigT-=lastDt;press3(b,br.wig,false);return}
   let dir=Math.abs(ax-cx)<(opt.near??10)?0:Math.sign(ax-cx);

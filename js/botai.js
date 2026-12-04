@@ -74,7 +74,14 @@ function aiFlush(b){const ai=b.br.ai;if(!ai||!ai.pend.length)return;const t=perf
 // chase with interception (route-finding comes from goTo)
 function pChase(b,id,o){const p=seeP(id);if(!p)return null;
   // lead them only along the floor we share; across platforms, route to where they stand (the router plans the jumps)
-  const l=Math.abs(p.y-me.y)<40?aiLead(id,SPEED):p;goTo(b,clamp(l.x,0,worldW()-PW)+PW/2,p.y+PH,Object.assign({near:0},o||{}));return l}
+  const l=Math.abs(p.y-me.y)<40?aiLead(id,SPEED):p;goTo(b,aiAirX(b,clamp(l.x,0,worldW()-PW)+PW/2),p.y+PH,Object.assign({near:0},o||{}));return l}
+// in the air a person commits: they pick a landing spot when they jump, nudge it a few times on the way, and miss by a bit.
+// (a bot re-aiming every frame lands dead-centre on heads, which looks robotic)
+function aiAirX(b,x){const ai=aiOf(b),k=aiSk(b),t=performance.now();if(me.onGround){ai.air=null;return x}
+  if(!ai.air)ai.air={off:(Math.random()+Math.random()-1)*(16+46*(1-k.s)),x,t:t+k.react*1.5};
+  if(t>=ai.air.t){ai.air.t=t+k.think*1.6;ai.air.x=x;ai.air.off*=.85}return ai.air.x+ai.air.off}
+// the old brains' chase() gets the same eyes and the same air control
+chase=function(b,id,opt){const q=seeP(id);if(!q)return idleBrain(b);goTo(b,aiAirX(b,q.x+PW/2),q.y+PH,opt);const dx=q.x-me.x,dy=q.y-me.y;return{dx,dy,d:Math.hypot(dx,dy)}};
 // shove when it lands: in range, on my level, and (dir) only if it pushes them the way I want
 function pStrike(b,id,o){o=o||{};if(!aiCan.shove())return false;const k=aiSk(b),p=seeP(id);if(!p)return false;const t=(k.motor+40)/1000;
   const dx=p.x+p.vx*t*k.pred-me.x,dy=p.y-me.y;if(Math.abs(dx)>(o.range||64)||Math.abs(dy)>46)return false;
