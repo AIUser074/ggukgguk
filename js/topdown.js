@@ -114,7 +114,8 @@ receive=function(kind,from,d){if(!tdOn())return _receiveTD(kind,from,d);
 
 // ---------- per frame ----------
 function tdCam(dt,M){
-  const p=specTarget(),q=(p&&posOf(p))||me,f=feet(q.x,q.y);
+  const h=XT[G.m],hc=h&&h.cam&&G.ph==="play"?h.cam(dt,M):null;
+  const p=specTarget(),q=(p&&posOf(p))||me,f=hc||feet(q.x,q.y);
   const tx=M.w<=W?(M.w-W)/2:clamp(f.x-W/2,0,M.w-W),ty=M.h<=H?(M.h-H)/2:clamp(f.y-20-H/2,0,M.h-H);
   if(xtL.cam!==G.r||Math.abs(tx-camX)>W||Math.abs(ty-camY)>H){camX=tx;camY=ty;xtL.cam=G.r}
   else{const k=Math.min(1,dt*8);camX+=(tx-camX)*k;camY+=(ty-camY)*k}
