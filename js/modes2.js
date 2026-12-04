@@ -132,7 +132,7 @@ addMode("bomber",{name:"물풍선",icon:"💧",desc:"물풍선 놓고 상자 부
 });
 
 // ================= 🌸 무궁화꽃이 피었습니다 =================
-const MG_SYL="무궁화꽃이피었습니다".split(""),MG_COST=12,MG_REGEN=24,MG_TOP={x:640,y:170};
+const MG_SYL="무궁화꽃이피었습니다".split(""),MG_COST=12,MG_REGEN=24,MG_IDLE=2200,MG_TOP={x:640,y:170};
 function makeField(R){const w=1280,h=2600,rocks=[];
   for(let k=0;k<16;k++){const x=120+R()*(w-240),y=520+R()*(h-900);if(rocks.some(r=>Math.hypot(r.x-x,r.y-y)<200))continue;rocks.push({x,y,r:24,tree:1})}
   return{id:"field",w,h,rocks,walls:[],void:"#1a2a14",noDark:1,floor(){floorTiles(0,0,w,h,80,"#7ab85a","#72b054");
@@ -154,14 +154,16 @@ addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 돌아볼 때 �
   host(){const s=G.mg,now=nowMs();if(!s||now<G.st)return;const ps=allPeers(),doll=s.it==="doll";if(!doll&&!ps.includes(s.it))return mgOver(s,null);
     if(doll&&s.ph==="c"&&now>=s.dn){s.idx++;s.ev={k:"s",i:s.idx,at:now};const left=MG_SYL.length-s.idx;
       if(!left){s.ph="l";s.ls=now;s.le=now+1500+Math.random()*1200;s.rush=0}else{if(!s.rush&&left<=5&&Math.random()<.22)s.rush=1;s.dn=now+(s.rush?75:Math.random()<.25?110+Math.random()*120:280+Math.random()*560)}}
+    // a stalling it gets nudged: no chant for 2.2 s and the next syllable comes out by itself
+    if(!doll&&s.ph==="c"&&now-(s.lc||G.st)>MG_IDLE){s.lc=now;s.idx++;s.ev={k:"s",i:s.idx,at:now};if(s.idx>=MG_SYL.length){s.ph="l";s.ls=now;s.le=now+1500+Math.random()*1100}}
     const run=ps.filter(p=>p!==s.it&&!G.out.includes(p)&&!s.pz.includes(p));
     if(s.ph==="l"){if(now>s.ls+220){for(const p of run){const v=p===myPeer?Math.hypot(me.vx,me.vy):(o=>o?Math.hypot(+o.p.vx||0,+o.p.vy||0):0)(others.get(p));
         if(v>28){G.out.push(p);G.ot[p]=now-G.st;G.ex={p,at:now,k:"fall"};s.ev={k:"o",t:p,at:now}}}}
-      if(now>=s.le){s.ph="c";s.idx=0;s.seq++;s.dn=now+500+Math.random()*700}}
+      if(now>=s.le){s.ph="c";s.idx=0;s.seq++;s.lc=now;s.dn=now+500+Math.random()*700}}
     if(doll&&now>=s.end&&run.length){s.to=run.slice();for(const p of run){G.out.push(p);G.ot[p]=now-G.st}}
     if(!run.length||now>=s.end)mgOver(s,null)},
   on(topic,from,d){const s=G.mg,now=nowMs();if(!s||now<G.st)return;
-    if(topic==="mg"){if(from!==s.it||s.ph!=="c")return;const g=mgGauge(s);if(g<MG_COST)return;s.ga=g-MG_COST;s.gt=now;s.idx++;s.ev={k:"s",i:s.idx,at:now};if(s.idx>=MG_SYL.length){s.ph="l";s.ls=now;s.le=now+1500+Math.random()*1100}}
+    if(topic==="mg"){if(from!==s.it||s.ph!=="c")return;const g=mgGauge(s);if(g<MG_COST)return;s.ga=g-MG_COST;s.gt=now;s.lc=now;s.idx++;s.ev={k:"s",i:s.idx,at:now};if(s.idx>=MG_SYL.length){s.ph="l";s.ls=now;s.le=now+1500+Math.random()*1100}}
     if(topic==="mtag"){if(from===s.it||G.out.includes(from))return;if(s.it==="doll"){const a=ffeet(from);if(a&&a.y<330&&!s.pz.includes(from)){s.pz.push(from);s.ev={k:"p",t:from,at:now}}return}const a=ffeet(from);if(a&&dist(a,{x:MG_TOP.x,y:MG_TOP.y+30})<110)mgOver(s,from)}},
   round(){const s=G.mg,M=tdMap();if(s&&s.it===myPeer)placeMe({x:MG_TOP.x-PW/2,y:MG_TOP.y-PH+8});else{const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer));placeMe({x:140+((i*173)%1000)-PW/2,y:M.h-140-PH})}},
   lock(){const s=G.mg;return!!s&&(s.it===myPeer)},
@@ -194,6 +196,8 @@ addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 돌아볼 때 �
     if(s.it===myPeer){const g=mgGauge(s);ctx.fillStyle="#000";roundRect(ctx,W/2-152,H-92,304,22,10);ctx.fill();ctx.fillStyle=g>=MG_COST?"#ffcf3d":"#ff5a6e";roundRect(ctx,W/2-149,H-89,298*g/100,16,8);ctx.fill();
       for(let k=MG_COST;k<100;k+=MG_COST){ctx.fillStyle="rgba(0,0,0,.4)";ctx.fillRect(W/2-149+298*k/100,H-89,2,16)}
       hint(s.ph==="l"?"👀 움직이는 사람 잡는 중...":["Space / ",{k:"grab"}," 한 글자씩 · W/S 화면 이동"],"#ffcf3d");
+      if(s.ph==="c"){const k=clamp((nowMs()-(s.lc||G.st))/MG_IDLE,0,1);if(k>.35){ctx.fillStyle="#000";roundRect(ctx,W/2-102,H-118,204,14,7);ctx.fill();ctx.fillStyle=k>.8?"#ff5a6e":"#ffcf3d";roundRect(ctx,W/2-100,H-116,200*k,10,5);ctx.fill();
+        ctx.textAlign="center";outlined(ctx,"⏳ 안 외치면 자동으로 한 글자!",W/2,H-126,"#fff",15,FONT_B,4)}}
       // runner map: where everyone is on the field
       const M=tdMap(),mx=W-40,my0=150,mh=H-300;ctx.fillStyle="rgba(0,0,0,.55)";roundRect(ctx,mx-14,my0-10,28,mh+20,12);ctx.fill();
       ctx.fillStyle="rgba(255,255,255,.25)";const vy0=my0+mh*(camY/M.h),vh=mh*(H/M.h);roundRect(ctx,mx-12,vy0,24,vh,8);ctx.fill();
