@@ -60,7 +60,7 @@ function tdCollide(M,R,ghost,bounce){
 function tdBodies(h,now){ // players don't overlap; bumper cars bounce off each other
   const cfg=h.cfg||{},R=cfg.r||FR;if((me.z||0)>16)return;
   const f=feet(me.x,me.y);
-  for(const [p,o] of others){if(isOut(p)||isHid(p)||(+o.p.z||0)>16)continue;const g=feet(o.dx,o.dy);let dx=f.x-g.x,dy=f.y-g.y;const d=Math.hypot(dx,dy);if(d>=R*2+12&&xtL.tc)xtL.tc[p]=0;if(d>=R*2||d<.01)continue;
+  for(const [p,o] of others){if(isOut(p)||isHid(p)||(+o.p.z||0)>16||(h.hidden&&h.hidden({peer:p})))continue;const g=feet(o.dx,o.dy);if(!isFinite(g.x)||!isFinite(g.y))continue;let dx=f.x-g.x,dy=f.y-g.y;const d=Math.hypot(dx,dy);if(d>=R*2+12&&xtL.tc)xtL.tc[p]=0;if(d>=R*2||d<.01)continue;
     dx/=d;dy/=d;const push=(R*2-d)*.5;me.x+=dx*push;me.y+=dy*push;
     if(cfg.bump){ // the faster one (the rammer) decides the hit for both and tells the other: positions on the other screen lag, so it can't judge it itself
       const vo=(+o.p.vx||0)*dx+(+o.p.vy||0)*dy,vm=me.vx*dx+me.vy*dy,c=vo-vm; // closing speed (n points from them to me)
