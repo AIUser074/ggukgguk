@@ -46,7 +46,9 @@ function tdCollide(M,R,ghost,bounce){
   let {x:fx,y:fy}=feet(me.x,me.y);
   const hit=(nx,ny)=>{const vn=me.vx*nx+me.vy*ny;if(vn<0){me.vx-=(1+bounce)*vn*nx;me.vy-=(1+bounce)*vn*ny}};
   if(!ghost){
-    for(const w of M.walls){const cx=clamp(fx,w.x,w.x+w.w),cy=clamp(fy,w.y,w.y+w.h);let dx=fx-cx,dy=fy-cy;const d=Math.hypot(dx,dy);if(d>=R)continue;
+    // a mode can add solids of its own, per player (물풍선: balloons block everyone except whoever is still standing on one)
+    const xh=XT[G.m],extra=xh&&xh.solids&&G.ph==="play"?xh.solids(fx,fy,R):null;
+    for(const w of extra?M.walls.concat(extra):M.walls){const cx=clamp(fx,w.x,w.x+w.w),cy=clamp(fy,w.y,w.y+w.h);let dx=fx-cx,dy=fy-cy;const d=Math.hypot(dx,dy);if(d>=R)continue;
       if(d<.01){const l=fx-w.x,r=w.x+w.w-fx,t=fy-w.y,b=w.y+w.h-fy,m=Math.min(l,r,t,b);
         if(m===l){fx=w.x-R;hit(-1,0)}else if(m===r){fx=w.x+w.w+R;hit(1,0)}else if(m===t){fy=w.y-R;hit(0,-1)}else{fy=w.y+w.h+R;hit(0,1)}}
       else{dx/=d;dy/=d;fx+=dx*(R-d);fy+=dy*(R-d);hit(dx,dy)}}

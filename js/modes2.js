@@ -108,8 +108,15 @@ addMode("bomber",{name:"물풍선",icon:"💧",desc:"물풍선 놓고 상자 부
     if(topic==="wbp"){const c=d.c|0;if(c<0||c>=s.bx.length||s.bx[c]==="1"||wbStatic(c%WB.GW,Math.floor(c/WB.GW))||s.bm.some(b=>b.c===c))return;
       const ps=wbPS(from);if(s.bm.filter(b=>b.o===from).length>=ps.b)return;s.bm.push({i:s.nid++,c,o:from,t:now,r:ps.r})}
     if(topic==="wbi"){const c=d.c|0,k=s.it[c];if(!k)return;delete s.it[c];const ps=Object.assign({},wbPS(from));if(k==="b")ps.b=Math.min(6,ps.b+1);if(k==="r")ps.r=Math.min(7,ps.r+1);if(k==="s")ps.s=Math.min(4,ps.s+1);s.ps[from]=ps}},
-  round(){const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer))%wbSpawns.length,[x,y]=wbSpawns[i];placeMe({x:x*WB.C+WB.C/2-PW/2,y:y*WB.C+WB.C/2-PH+8});xtL.hit=0},
+  round(){const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer))%wbSpawns.length,[x,y]=wbSpawns[i];placeMe({x:x*WB.C+WB.C/2-PW/2,y:y*WB.C+WB.C/2-PH+8});xtL.hit=0;me._wbSeen=new Set();me._wbPass=new Set()},
   speed(){return 1+.13*wbPS(myPeer).s},
+  // balloons are solid. The one you're standing on when it appears lets you walk off it, but once you're off you can't step back on.
+  solids(fx,fy,R){const s=G.wb;if(!s||!s.bm.length)return null;const C=WB.C,seen=me._wbSeen||(me._wbSeen=new Set()),pass=me._wbPass||(me._wbPass=new Set()),out=[];
+    for(const b of s.bm){const p=wbXY(b.c),w={x:p.x-C/2+6,y:p.y-C/2+6,w:C-12,h:C-12};
+      const over=Math.hypot(fx-clamp(fx,w.x,w.x+w.w),fy-clamp(fy,w.y,w.y+w.h))<R;
+      if(!seen.has(b.i)){seen.add(b.i);if(over)pass.add(b.i)}else if(pass.has(b.i)&&!over)pass.delete(b.i);
+      if(!pass.has(b.i))out.push(w)}
+    return out},
   act(now){const s=G.wb;if(!s||!playing()||isOut(myPeer))return true;const c=wbCell(feet(me.x,me.y));if(!s.bm.some(b=>b.c===c)&&now-(xtL.lp||0)>200){xtL.lp=now;toHost("wbp",{c});sfx2("grab",.4)}return true},
   btn(){return"풍선"},
   tick(dt,now){const s=G.wb,M=tdMap();if(!s)return;wbBoxes(M,s);
