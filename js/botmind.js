@@ -46,7 +46,7 @@ const NO_KEYS=new Set(["sqglass","lms","rlgl","sqtug","west"]);                 
 function humanPost(b,td){const ps=persona(b),now=Date.now();
   // a beat before you start moving when the round begins
   if(G.ph==="play"&&now>=G.st&&now-G.st<ps.startLag*1000*(1.4-lvl()*.25)){keys.left=keys.right=false;jumpQueued=false;grabQueued=false;shoveQueued=false;if(td)tdJoy={x:0,y:0};return}
-  if(!NO_DELAY.has(G.m)){const pa=b.pa||(b.pa={});
+  if(!NO_DELAY.has(G.m)&&!(typeof AI_TIMED!=="undefined"&&AI_TIMED.has(G.m))){const pa=b.pa||(b.pa={});
     for(const k of ["g","s"]){const on=k==="g"?grabQueued:shoveQueued;if(!on)continue;if(k==="g")grabQueued=false;else shoveQueued=false;
       if(!pa[k]){const [a,z]=reactS();pa[k]=Math.random()<missP()+ps.miss?{at:now+350+Math.random()*500,drop:1}:{at:now+(a+Math.random()*(z-a))*1000*ps.react}}}
     for(const k of ["g","s"]){const a=pa[k];if(!a||now<a.at)continue;delete pa[k];if(a.drop)continue;if(k==="g")grabQueued=true;else shoveQueued=true;
@@ -54,7 +54,7 @@ function humanPost(b,td){const ps=persona(b),now=Date.now();
   // WASD: 8 directions, holding the current one until the wanted direction is clearly elsewhere
   if(td&&ps.kb&&!NO_KEYS.has(G.m)&&tdJoy&&(tdJoy.x||tdJoy.y)){const a=Math.atan2(tdJoy.y,tdJoy.x),q=Math.round(a/(Math.PI/4))*(Math.PI/4);
     const diff=x=>Math.abs(((a-x)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
-    if(b.kd===undefined||(diff(b.kd)>Math.PI/4*.78&&now>=(b.kdT||0))){b.kd=q;b.kdT=now+70+Math.random()*60}
+    if(b._aimSnap||b.kd===undefined||(diff(b.kd)>Math.PI/4*.78&&now>=(b.kdT||0))){b._aimSnap=0;b.kd=q;b.kdT=now+70+Math.random()*60}
     tdJoy={x:Math.cos(b.kd),y:Math.sin(b.kd)}}
   else if(td&&!(tdJoy&&(tdJoy.x||tdJoy.y)))b.kd=undefined}
 for(const k of Object.keys(PB)){const f=PB[k];PB[k]=function(b,dt,now){f(b,dt,now);humanPost(b,false)}}
