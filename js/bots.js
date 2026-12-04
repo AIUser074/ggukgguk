@@ -32,7 +32,7 @@ function withBot(b,fn){
   const sMe=Object.assign({},me),sPeer=myPeer,sKeys=Object.assign({},keys),sTdk=Object.assign({},tdK),sMouse=Object.assign({},mouse),sLets=SWAP_LETS(),sX=xtL,sInk=ink.mine;
   const selfO=others.get(b.id);others.delete(b.id);if(botHostEntry)others.set(sPeer,botHostEntry);
   for(const k in me)delete me[k];Object.assign(me,b.me);myPeer=b.id;Object.assign(keys,b.keys);tdK.up=b.tk.up;tdK.down=b.tk.down;mouse.has=false;
-  setLets(b.lets);xtL=b.xt;ink.mine=b.ink||null;BOT=b.id;
+  setLets(b.lets);if(!(xtReq>=0&&xtReq<=performance.now()+1))xtReq=0;xtL=b.xt;ink.mine=b.ink||null;BOT=b.id;
   try{fn()}catch(e){if(!b.err){b.err=1;console.error("bot",e)}}
   BOT=null;b.me=Object.assign({},me);b.lets=SWAP_LETS();b.ink=ink.mine;b.keys=Object.assign({},keys);
   for(const k in me)delete me[k];Object.assign(me,sMe);myPeer=sPeer;Object.assign(keys,sKeys);Object.assign(tdK,sTdk);Object.assign(mouse,sMouse);setLets(sLets);xtL=sX;ink.mine=sInk;

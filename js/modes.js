@@ -24,7 +24,7 @@ function xtTick(dt){
   if(room&&!xtBound){xtBound=true;for(const t of XTOPICS)room.on(t,m=>{if(isHost&&!m.sameTab)hostHandle(t,String(m.peer),m.data||{})})}
   const h=XT[G.m];
   if(G.r!==xtRound){
-    xtRound=G.r;xtL={};
+    xtRound=G.r;xtL={};if(!(xtReq>=0&&xtReq<=performance.now()))xtReq=0; // a stale or wrong-clock stamp must never block requests
     if(isHost)for(const k of XKEYS)if(!h||k!==h.key)delete G[k];
     if(h&&G.ph==="play"){if(isHost&&h.start){h.start();pushPresence(true)}if(entered&&h.round)h.round()}
   }

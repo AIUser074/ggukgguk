@@ -3,7 +3,7 @@
 XKEYS.push("tw","sm","sg","sd2");XTOPICS.push("twp","sgb","sgo","sgf","sdh");
 const sqAlive=()=>allPeers().filter(p=>!G.out.includes(p));
 const inSeries=()=>!!(G.sq&&G.sq.on&&!G.sq.fin);
-function sqFall(f,msg){if(nowMs()-xtReq<400)return;xtReq=nowMs();toHost("fall",{});popup(f.x,f.y-50,msg||"으아아악~","#bfeaff");sfx2("fall")}
+function sqFall(f,msg){const t=performance.now();if(t-xtReq<400)return;xtReq=t;toHost("fall",{});popup(f.x,f.y-50,msg||"으아아악~","#bfeaff");sfx2("fall")}
 
 // ================= 🪢 줄다리기: press on the beat (Space / E). Teams pull, the losing team drops into the pit =================
 const TW={LIM:130,FRONT:200,GAP:56,PIT:72,Y:420,K:24};
@@ -174,7 +174,7 @@ addMode("sqglass",{name:"유리다리 (탑다운)",icon:"🥛",desc:"점프로 �
     if(s.b.length!==xtL.nb){if(s.b.length>(xtL.nb|0))sfx2("boom",.35);xtL.nb=s.b.length}
     if(!playing()||isOut(myPeer)||s.fin.includes(myPeer)||(me.z||0)>1)return;const f=feet(me.x,me.y),u=sgSurf(f,s);
     if(!u){sqFall(f);return}
-    if(u.k==="tile"){if(s.fk[u.i]===u.side){if(nowMs()-xtReq>400){toHost("sgb",{i:u.id});popup(f.x,f.y-60,"와장창!","#bfeaff");stars(f.x,f.y-10);sqFall(f,"으아아악~")}}
+    if(u.k==="tile"){if(s.fk[u.i]===u.side){if(performance.now()-xtReq>400){toHost("sgb",{i:u.id});popup(f.x,f.y-60,"와장창!","#bfeaff");stars(f.x,f.y-10);sqFall(f,"으아아악~")}}
       else if(!s.ok.includes(u.id)&&me._okq!==u.id){me._okq=u.id;toHost("sgo",{i:u.id})}}
     if(u.k==="fin"&&now-(me._fq||0)>600){me._fq=now;toHost("sgf",{});confetti(f.x,f.y-20)}},
   overlay(){const s=G.sg;if(!s)return;timerText(s.end);const left=sqAlive().filter(p=>!s.fin.includes(p)).length;ctx.textAlign="left";
