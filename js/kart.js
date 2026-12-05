@@ -5,13 +5,33 @@
 // Each kart drives itself on its own screen; the host keeps laps, item boxes, bananas and shells, and hands out hits.
 XKEYS.push("kt");XTOPICS.push("kbx","kus","kbn","ksr");
 const KT={HW:130,WALL:200,LAPS:3,MS:520,ACC:640,BRK:1200,DRAG:260,REV:170,OFF:240,BOX:3000,CUT:30000,STEP:14};
+// every track: its own look (ground pattern, road, curbs, barrier, scenery), road width, and patches (ice / sand / oil…).
+// Laps come from the length: short tracks get more laps, long ones fewer, so a race is always about the same length.
 const KT_TRACKS=[
   {id:"circuit",n:"🏁 꾹꾹 서킷",pts:[[900,2400],[1900,2420],[2800,2350],[3250,2000],[3250,1500],[2850,1250],[2350,1400],[1950,1750],[1450,1700],[1200,1300],[1450,850],[2150,720],[2800,720],[3300,500],[2900,230],[1500,300],[700,500],[450,1100],[450,1800],[550,2250]],
-    th:{bg:"#5aa84a",bg2:"#4e9a40",run:"#7cc464",road:"#5a5e6e",road2:"#666a7a",curbA:"#ff4a5a",curbB:"#ffffff",wallA:"#2a2a36",wallB:"#ff5a6e",line:"rgba(255,255,255,.7)",trees:1}},
+    th:{bg:"#5aa84a",bg2:"#4e9a40",pat:"checker",run:"#7cc464",road:"#5a5e6e",road2:"#666a7a",curbA:"#ff4a5a",curbB:"#ffffff",wallA:"#2a2a36",wallB:"#ff5a6e",line:"rgba(255,255,255,.7)",decor:["tree"]}},
   {id:"beach",n:"🏖️ 해변 코스",pts:[[800,2300],[1600,2450],[2500,2350],[3100,2050],[3000,1500],[2400,1570],[1900,1900],[1400,1800],[1350,1300],[1850,1000],[2650,970],[3200,850],[3150,350],[2300,300],[1400,450],[700,350],[380,800],[700,1300],[420,1850]],
-    th:{bg:"#3ab0e0",bg2:"#5ac4ee",run:"#f2d69a",road:"#c8a066",road2:"#d4ae76",curbA:"#ff8a3a",curbB:"#fff4d8",wallA:"#7a5a3a",wallB:"#c89a5a",line:"rgba(255,255,255,.55)",palms:1}},
+    th:{bg:"#3ab0e0",bg2:"#5ac4ee",pat:"waves",run:"#f2d69a",road:"#c8a066",road2:"#d4ae76",curbA:"#ff8a3a",curbB:"#fff4d8",wallA:"#7a5a3a",wallB:"#c89a5a",line:"rgba(255,255,255,.55)",decor:["palm","palm","rock"]}},
   {id:"rainbow",n:"🌈 무지개 로드",fall:1,pts:[[1000,2400],[2200,2450],[3100,2200],[3200,1600],[2600,1400],[2000,1700],[1400,1500],[1500,1000],[2300,900],[3000,800],[3100,350],[2000,300],[900,350],[450,800],[800,1300],[450,1900]],
-    th:{bg:"#120a2a",bg2:"#1e1240",road:"#2a1e4a",line:"rgba(255,255,255,.8)",stars:1}}];
+    th:{bg:"#120a2a",bg2:"#1e1240",pat:"stars",road:"#2a1e4a",line:"rgba(255,255,255,.8)",rainbow:1}},
+  {id:"snow",n:"❄️ 눈꽃 고개",pts:[[600,2600],[2400,2600],[3300,2400],[3400,1900],[2600,1800],[1400,1700],[900,1300],[1500,950],[2700,900],[3300,600],[2800,250],[1200,250],[500,700],[400,1800]],zone:"ice",
+    th:{bg:"#eaf3fb",bg2:"#dbe9f5",pat:"snow",run:"#f6fbff",road:"#8a9cb2",road2:"#96a8be",curbA:"#4a8ae0",curbB:"#ffffff",wallA:"#b8cde0",wallB:"#ffffff",line:"rgba(255,255,255,.75)",decor:["pine","pine","snowman"]}},
+  {id:"desert",n:"🏜️ 사막 협곡",pts:[[1000,3480],[3125,3600],[5000,3240],[5375,2160],[4750,1320],[5250,600],[3750,360],[2500,960],[1625,480],[625,960],[875,2040],[500,2880]],zone:"sand",
+    th:{bg:"#e8c27a",bg2:"#dcb46a",pat:"dunes",run:"#f0d29a",road:"#b0703e",road2:"#ba7a48",curbA:"#d04a2a",curbB:"#fff0d0",wallA:"#6a4a2a",wallB:"#a07040",line:"rgba(255,240,210,.6)",decor:["cactus","cactus","rock"]}},
+  {id:"city",n:"🌃 네온 시티",pts:[[400,2140],[660,2400],[1340,2400],[1860,2400],[2640,2400],[2900,2140],[2900,1660],[2900,1140],[2900,660],[2640,400],[2160,400],[1900,660],[1900,1240],[1640,1500],[1360,1500],[1100,1240],[1100,660],[840,400],[660,400],[400,660],[400,1140],[400,1660]],hw:125,zone:"oil",
+    th:{bg:"#1a1a2e",bg2:"#22223a",pat:"city",run:"#2a2a40",road:"#30303e",road2:"#363646",curbA:"#ff3ac8",curbB:"#3af0ff",wallA:"#0a0a14",wallB:"#ff3ac8",line:"rgba(255,220,60,.8)",decor:["building","building","building"]}},
+  {id:"candy",n:"🍭 캔디 랜드",pts:[[500,1700],[1400,1800],[2200,1600],[2350,1000],[1850,850],[2150,380],[1450,250],[1100,700],[650,320],[250,600],[350,1250]],zone:"choco",
+    th:{bg:"#ffd6ec",bg2:"#ffc8e4",pat:"dots",run:"#fff0f8",road:"#7a4a2e",road2:"#86563a",curbA:"#ff3a5a",curbB:"#ffffff",wallA:"#ff8ac8",wallB:"#ffffff",line:"rgba(255,230,200,.6)",decor:["lolly","lolly","cupcake"]}},
+  {id:"volcano",n:"🌋 용암 화산",fall:1,pts:[[800,2300],[2000,2450],[3000,2200],[3100,1600],[2500,1350],[2900,850],[2600,350],[1700,450],[1500,1000],[1000,1250],[500,900],[400,1700]],hw:115,
+    th:{bg:"#2a1210",bg2:"#3a1a14",pat:"lava",road:"#4a3c3c",road2:"#544646",line:"rgba(255,180,90,.6)",edge:"#ff7a2a",decor:[]}},
+  {id:"toy",n:"🧸 장난감 방",pts:[[500,1250],[1200,1350],[1900,1250],[2000,800],[1900,400],[1200,300],[800,500],[500,350],[300,800]],hw:115,
+    th:{bg:"#c8945a",bg2:"#b8844a",pat:"wood",run:"#e0c090",road:"#3a6ad0",road2:"#4676dc",curbA:"#ffcf3d",curbB:"#ff4a5a",wallA:"#5a3a1a",wallB:"#ffcf3d",line:"rgba(255,255,255,.8)",decor:["block","block","duck"]}},
+  {id:"jungle",n:"🌴 정글 탐험",pts:[[840,3480],[2160,3600],[3120,3120],[4080,3480],[4800,3000],[4560,2160],[4920,1320],[4200,600],[3120,960],[2400,480],[1320,600],[600,1320],[1080,2160],[600,2880]],zone:"mud",
+    th:{bg:"#2e6a2a",bg2:"#286024",pat:"checker",run:"#4a8a3a",road:"#8a6a3a",road2:"#94744a",curbA:"#5a3a1a",curbB:"#c8a060",wallA:"#3a2410",wallB:"#7a5a30",line:"rgba(255,240,200,.35)",decor:["tree","palm","tree","bush"]}},
+  {id:"haunted",n:"👻 유령 저택",pts:[[700,2200],[1600,2300],[2300,1900],[3000,2200],[3200,1500],[2600,1100],[3000,500],[2000,300],[1400,700],[800,400],[400,1000],[800,1500],[400,1900]],
+    th:{bg:"#1e1630",bg2:"#241a3a",pat:"checker",run:"#2e2442",road:"#3a3448",road2:"#423c52",curbA:"#9a5aff",curbB:"#1a1424",wallA:"#0a0810",wallB:"#5a4a6a",line:"rgba(200,180,255,.45)",decor:["tomb","tomb","deadtree"],ghosts:1}}];
+const KT_ZONE={ice:{c:"rgba(200,240,255,.75)",e:"#ffffff",n:"빙판"},sand:{c:"rgba(230,190,110,.85)",e:"#c89a5a",n:"모래"},oil:{c:"rgba(20,10,30,.8)",e:"#7a3aff",n:"기름"},
+  choco:{c:"rgba(90,50,30,.9)",e:"#5a3018",n:"초코"},mud:{c:"rgba(90,60,30,.85)",e:"#4a3018",n:"진흙"}};
 const KT_ITEMS={mush:{i:"🍄",n:"버섯"},mush3:{i:"🍄",n:"버섯 x3"},ban:{i:"🍌",n:"바나나"},green:{i:"🟢",n:"초록 등껍질"},red:{i:"🔴",n:"빨간 등껍질"},bomb:{i:"💣",n:"폭탄"},star:{i:"⭐",n:"스타"},light:{i:"⚡",n:"번개"}};
 const ktWrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
 
@@ -28,34 +48,81 @@ function ktNear(T,x,y,hint){let bi=0,bd=1e18;const scan=(a,b)=>{for(let k=a;k<=b
 const ktLat=(T,i,x,y)=>(x-T.X[i])*-T.TY[i]+(y-T.Y[i])*T.TX[i];
 const ktPt=(T,i,l)=>{i=((i%T.N)+T.N)%T.N;return{x:T.X[i]-T.TY[i]*l,y:T.Y[i]+T.TX[i]*l,a:Math.atan2(T.TY[i],T.TX[i])}};
 
-function ktMap(R){const tr=KT_TRACKS[Math.floor(R()*KT_TRACKS.length)],T=ktSpline(tr.pts),th=tr.th,N=T.N;
-  const boxes=[],pads=[],rocks=[];let bi=0;
-  for(const u of [.14,.44,.74])for(const l of [-88,-44,0,44,88]){const p=ktPt(T,Math.floor(u*N),l);boxes.push({i:bi++,x:p.x,y:p.y})}
-  for(const u of [.06,.3,.58,.86]){const i=Math.floor((u+(R()-.5)*.04)*N),l=(R()-.5)*120,p=ktPt(T,i,l);pads.push({i,l,x:p.x,y:p.y,a:p.a})}
-  // trees / palms outside the barriers
-  if(!tr.fall)for(let t=0;t<400&&rocks.length<46;t++){const x=120+R()*3460,y=120+R()*2460;let ok=true;for(let i=0;i<N;i+=4)if((T.X[i]-x)**2+(T.Y[i]-y)**2<(KT.WALL+70)**2){ok=false;break}
-    if(ok&&!rocks.some(q=>Math.hypot(q.x-x,q.y-y)<120))rocks.push({x,y,r:26,tree:1})}
+function ktMap(R){const tr=KT_TRACKS[Math.floor(R()*KT_TRACKS.length)],th=tr.th;
+  // fit the map around the track
+  const xs=tr.pts.map(p=>p[0]),ys=tr.pts.map(p=>p[1]),ox=460-Math.min(...xs),oy=460-Math.min(...ys),pts=tr.pts.map(p=>[p[0]+ox,p[1]+oy]);
+  const MW=Math.max(...xs)+ox+460,MH=Math.max(...ys)+oy+460;
+  KT.HW=tr.hw||130;KT.WALL=KT.HW+70;const T=ktSpline(pts),N=T.N;KT.LAPS=tr.laps||clamp(Math.round(38000/(N*KT.STEP)),2,6);
+  const boxes=[],pads=[],decor=[],zones=[];let bi=0;
+  const nb=N*KT.STEP>12000?3:2;for(let k=0;k<nb;k++){const u=.14+k*(.8/nb);for(const l of [-.68,-.34,0,.34,.68]){const p=ktPt(T,Math.floor(u*N),l*KT.HW);boxes.push({i:bi++,x:p.x,y:p.y})}}
+  const np=Math.max(3,Math.round(N*KT.STEP/3400));for(let k=0;k<np;k++){const i=Math.floor(((k+.25)/np+(R()-.5)*.04)*N),l=(R()-.5)*KT.HW,p=ktPt(T,i,l);pads.push({i,l,x:p.x,y:p.y,a:p.a})}
+  if(tr.zone){const nz=Math.max(3,Math.round(N*KT.STEP/2600));for(let k=0;k<nz;k++){const i=Math.floor(((k+.6)/nz+(R()-.5)*.05)*N),l=(R()-.5)*KT.HW*1.1,p=ktPt(T,i,l);
+    if(boxes.some(b=>Math.hypot(b.x-p.x,b.y-p.y)<160)||pads.some(b=>Math.hypot(b.x-p.x,b.y-p.y)<160))continue;zones.push({x:p.x,y:p.y,r:55+R()*35,a:R()*3,k:tr.zone})}}
+  // scenery outside the barriers
+  if(th.decor&&th.decor.length){const want=Math.round(MW*MH/90000);for(let t=0;t<want*8&&decor.length<want;t++){const x=80+R()*(MW-160),y=80+R()*(MH-160);let ok=true;
+    for(let i=0;i<N;i+=4)if((T.X[i]-x)**2+(T.Y[i]-y)**2<(KT.WALL+80)**2){ok=false;break}
+    if(ok&&!decor.some(q=>Math.hypot(q.x-x,q.y-y)<130))decor.push({x,y,k:th.decor[Math.floor(R()*th.decor.length)],s:.8+R()*.5,p:R()*7})}decor.sort((a,b)=>a.y-b.y)}
   const path=new Path2D();path.moveTo(T.X[0],T.Y[0]);for(let i=1;i<N;i++)path.lineTo(T.X[i],T.Y[i]);path.closePath();
-  const stars=[];for(let i=0;i<260;i++)stars.push({x:R()*3700,y:R()*2700,r:.6+R()*1.8,p:R()*7});
-  const M={id:"kart",w:3700,h:2700,open:true,walls:[],rocks,bush:[],spots:[],noDark:1,void:th.bg,kt:{T,tr,boxes,pads,path,stars},
+  const stars=[];for(let i=0;i<Math.round(MW*MH/38000);i++)stars.push({x:R()*MW,y:R()*MH,r:.6+R()*1.8,p:R()*7});
+  const M={id:"kart",w:MW,h:MH,open:true,walls:[],rocks:[],bush:[],spots:[],noDark:1,void:th.bg,kt:{T,tr,boxes,pads,path,stars,decor,zones},
     spawn(){return ktGrid(M,Math.max(0,allPeers().indexOf(myPeer)))},
     floor(t){ktFloor(M,t)}};
   return M}
-function ktGrid(M,k){const T=M.kt.T,row=Math.floor(k/2),side=k%2,p=ktPt(T,T.N-12-row*9,(side?58:-58)+(row%2?14:-14));return{x:p.x-PW/2,y:p.y-PH+8,a:p.a}}
+function ktGrid(M,k){const T=M.kt.T,row=Math.floor(k/2),side=k%2,p=ktPt(T,T.N-12-row*9,(side?.45:-.45)*KT.HW+(row%2?14:-14));return{x:p.x-PW/2,y:p.y-PH+8,a:p.a}}
 
-function ktFloor(M,t){const o=M.kt,T=o.T,th=o.tr.th,R=tdRotNow?Math.hypot(W,H):0,x0=tdRotNow?tdRotNow.x-R:camX,y0=tdRotNow?tdRotNow.y-R:camY,VW=tdRotNow?2*R:W,VH=tdRotNow?2*R:H;ctx.fillStyle=th.bg;ctx.fillRect(x0-20,y0-20,VW+40,VH+40);
-  if(th.stars){for(const s of o.stars){if(s.x<x0-10||s.x>x0+VW+10||s.y<y0-10||s.y>y0+VH+10)continue;ctx.globalAlpha=.4+.6*Math.abs(Math.sin(t*1.5+s.p));ctx.fillStyle="#fff";ctx.fillRect(s.x,s.y,s.r*2,s.r*2)}ctx.globalAlpha=1}
-  else{ctx.fillStyle=th.bg2;for(let y=Math.floor(y0/120)*120;y<y0+VH+120;y+=120)for(let x=Math.floor(x0/120)*120+((y/120)%2)*60;x<x0+VW+120;x+=120)ctx.fillRect(x,y,60,60);
-    if(th.palms){ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;for(let y=Math.floor(y0/90)*90;y<y0+VH+90;y+=90){ctx.beginPath();for(let x=x0-40;x<x0+VW+40;x+=30){const yy=y+Math.sin(x*.02+t*2+y)*6;x===x0-40?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}ctx.stroke()}}}
+// ---------- drawing the world ----------
+function ktGround(th,t,x0,y0,VW,VH){ctx.fillStyle=th.bg;ctx.fillRect(x0-20,y0-20,VW+40,VH+40);const P=th.pat,c2=th.bg2;
+  const grid=(s,f)=>{for(let y=Math.floor(y0/s)*s;y<y0+VH+s;y+=s)for(let x=Math.floor(x0/s)*s;x<x0+VW+s;x+=s)f(x,y)};
+  if(P==="checker"){ctx.fillStyle=c2;grid(120,(x,y)=>{if(((x+y)/120)%2===0)ctx.fillRect(x,y,60,60)})}
+  else if(P==="waves"){ctx.fillStyle=c2;grid(120,(x,y)=>{if(((x+y)/120)%2===0)ctx.fillRect(x,y,60,60)});ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;
+    for(let y=Math.floor(y0/90)*90;y<y0+VH+90;y+=90){ctx.beginPath();for(let x=x0-40;x<x0+VW+40;x+=30){const yy=y+Math.sin(x*.02+t*2+y)*6;x===x0-40?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}ctx.stroke()}}
+  else if(P==="snow"){ctx.fillStyle=c2;grid(140,(x,y)=>{ctx.beginPath();ctx.ellipse(x+40+((y*7)%60),y+50,46,18,0,0,7);ctx.fill()})}
+  else if(P==="dunes"){ctx.strokeStyle=c2;ctx.lineWidth=10;for(let y=Math.floor(y0/70)*70;y<y0+VH+70;y+=70){ctx.beginPath();for(let x=x0-40;x<x0+VW+40;x+=40){const yy=y+Math.sin(x*.008+y*.3)*22;x===x0-40?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}ctx.stroke()}}
+  else if(P==="city"){ctx.fillStyle=c2;grid(200,(x,y)=>ctx.fillRect(x+12,y+12,176,176));ctx.fillStyle="rgba(255,220,60,.25)";grid(200,(x,y)=>{ctx.fillRect(x,y+98,12,4);ctx.fillRect(x+98,y,4,12)})}
+  else if(P==="dots"){ctx.fillStyle=c2;grid(90,(x,y)=>{ctx.beginPath();ctx.arc(x+((y/90)%2)*45,y,9,0,7);ctx.fill()})}
+  else if(P==="lava"){grid(160,(x,y)=>{const ph=Math.sin(t*1.5+x*.01+y*.013);ctx.strokeStyle=`rgba(255,${90+ph*40|0},30,${.35+.25*ph})`;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,y+40);ctx.lineTo(x+60,y+70);ctx.lineTo(x+90,y+30);ctx.lineTo(x+150,y+80);ctx.stroke()})}
+  else if(P==="wood"){for(let y=Math.floor(y0/80)*80;y<y0+VH+80;y+=80){ctx.fillStyle=(y/80)%2?c2:th.bg;ctx.fillRect(x0-20,y,VW+40,80);ctx.fillStyle="rgba(0,0,0,.12)";ctx.fillRect(x0-20,y,VW+40,3);
+      for(let x=Math.floor(x0/400)*400+((y/80)%3)*130;x<x0+VW+400;x+=400)ctx.fillRect(x,y,3,80)}}
+  else if(P==="stars"){}}
+function ktDecor(q,t){const s=q.s;ctx.save();ctx.translate(q.x,q.y);if(tdRotNow)ctx.rotate(tdRotNow.a);ctx.scale(s,s);
+  const sh=(w,h)=>{ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(0,4,w,h,0,0,7);ctx.fill()};
+  switch(q.k){
+    case"tree":sh(30,10);ctx.fillStyle="#6a4424";ctx.fillRect(-6,-20,12,24);ctx.fillStyle="#1e5a2a";ctx.beginPath();ctx.arc(0,-34,30,0,7);ctx.fill();ctx.fillStyle="#3a8a3a";ctx.beginPath();ctx.arc(-6,-40,24,0,7);ctx.fill();break;
+    case"palm":sh(24,8);ctx.strokeStyle="#8a6a3a";ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(10,-30,4,-60);ctx.stroke();ctx.fillStyle="#2e9a3a";for(let k=0;k<6;k++){ctx.save();ctx.translate(4,-60);ctx.rotate(k*1.05+Math.sin(t+q.p)*.06);ctx.beginPath();ctx.ellipse(22,0,24,7,0,0,7);ctx.fill();ctx.restore()}break;
+    case"rock":sh(28,9);ctx.fillStyle="#7a7068";ctx.beginPath();ctx.ellipse(0,-10,28,20,0,0,7);ctx.fill();ctx.fillStyle="#9a9088";ctx.beginPath();ctx.ellipse(-6,-16,14,8,0,0,7);ctx.fill();break;
+    case"pine":sh(26,9);ctx.fillStyle="#5a3a20";ctx.fillRect(-5,-14,10,16);for(let k=0;k<3;k++){ctx.fillStyle=k%2?"#2a6a4a":"#1e5a3e";ctx.beginPath();ctx.moveTo(0,-74+k*18);ctx.lineTo(-28+k*-2,-20+k*0-k*-0);ctx.lineTo(28,-20);ctx.closePath();ctx.fill()}
+      ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(0,-74);ctx.lineTo(-10,-56);ctx.lineTo(10,-56);ctx.closePath();ctx.fill();break;
+    case"snowman":sh(22,8);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(0,-16,18,0,7);ctx.arc(0,-44,13,0,7);ctx.fill();ctx.fillStyle="#222";ctx.fillRect(-11,-66,22,6);ctx.fillRect(-7,-82,14,16);ctx.fillStyle="#ff8a2a";ctx.fillRect(0,-46,10,4);break;
+    case"cactus":sh(20,7);ctx.fillStyle="#2e8a4a";roundRect(ctx,-8,-64,16,66,8);ctx.fill();roundRect(ctx,-26,-44,12,26,6);ctx.fill();roundRect(ctx,14,-52,12,24,6);ctx.fill();ctx.fillRect(-18,-24,12,8);ctx.fillRect(6,-32,12,8);break;
+    case"building":{const w=90+((q.p*40)|0)%50,h=110+((q.p*70)|0)%70;ctx.fillStyle="#0e0e1c";ctx.fillRect(-w/2,-h,w,h);ctx.fillStyle="#2a2a48";ctx.fillRect(-w/2,-h,w,8);
+      for(let y=-h+18;y<-12;y+=20)for(let x=-w/2+10;x<w/2-12;x+=18){ctx.fillStyle=Math.sin(x*7+y*3+q.p)>.2?"#ffe28a":"#2a2a40";ctx.fillRect(x,y,9,10)}ctx.fillStyle=["#ff3ac8","#3af0ff","#ffcf3d"][Math.floor(q.p)%3];ctx.fillRect(-w/2,-h-4,w,4);break}
+    case"lolly":sh(18,6);ctx.fillStyle="#fff";ctx.fillRect(-3,-50,6,52);ctx.fillStyle=["#ff4a8a","#5ac8ff","#ffcf3d"][Math.floor(q.p)%3];ctx.beginPath();ctx.arc(0,-62,22,0,7);ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.beginPath();ctx.arc(0,-62,13,0,5);ctx.stroke();break;
+    case"cupcake":sh(22,7);ctx.fillStyle="#d08a4a";ctx.beginPath();ctx.moveTo(-20,-26);ctx.lineTo(20,-26);ctx.lineTo(14,0);ctx.lineTo(-14,0);ctx.closePath();ctx.fill();ctx.fillStyle="#ffb0d8";ctx.beginPath();ctx.arc(0,-30,22,Math.PI,0);ctx.fill();ctx.fillStyle="#ff3a5a";ctx.beginPath();ctx.arc(0,-52,7,0,7);ctx.fill();break;
+    case"block":{sh(26,8);const c=["#ff4a5a","#3a8aff","#ffcf3d","#3ac46a"][Math.floor(q.p)%4];ctx.fillStyle="rgba(0,0,0,.25)";ctx.fillRect(-24,-40,48,44);ctx.fillStyle=c;ctx.fillRect(-24,-44,48,44);ctx.fillStyle="rgba(255,255,255,.85)";ctx.font=`26px ${FONT_D}`;ctx.textAlign="center";ctx.fillText("ABCDEFG"[Math.floor(q.p*3)%7],0,-12);break}
+    case"duck":sh(22,7);ctx.fillStyle="#ffd23d";ctx.beginPath();ctx.ellipse(0,-14,24,16,0,0,7);ctx.fill();ctx.beginPath();ctx.arc(12,-34,13,0,7);ctx.fill();ctx.fillStyle="#ff8a2a";ctx.fillRect(22,-34,12,6);ctx.fillStyle="#222";ctx.beginPath();ctx.arc(15,-37,2.5,0,7);ctx.fill();break;
+    case"bush":sh(30,9);ctx.fillStyle="#246a2a";for(const [x,y,r] of [[-14,-14,18],[12,-16,20],[0,-26,18]]){ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}break;
+    case"tomb":sh(20,6);ctx.fillStyle="#6a6478";ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(-16,-36);ctx.arc(0,-36,16,Math.PI,0);ctx.lineTo(16,0);ctx.closePath();ctx.fill();ctx.fillStyle="#4a4458";ctx.fillRect(-2,-40,4,22);ctx.fillRect(-8,-34,16,4);break;
+    case"deadtree":sh(24,8);ctx.strokeStyle="#2a2030";ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-50);ctx.moveTo(0,-30);ctx.lineTo(-20,-56);ctx.moveTo(0,-40);ctx.lineTo(18,-64);ctx.moveTo(-10,-44);ctx.lineTo(-24,-46);ctx.stroke();break}
+  ctx.restore()}
+function ktFloor(M,t){const o=M.kt,T=o.T,th=o.tr.th,R=tdRotNow?Math.hypot(W,H):0,x0=tdRotNow?tdRotNow.x-R:camX,y0=tdRotNow?tdRotNow.y-R:camY,VW=tdRotNow?2*R:W,VH=tdRotNow?2*R:H;
+  ktGround(th,t,x0,y0,VW,VH);
+  if(th.pat==="stars"){for(const s of o.stars){if(s.x<x0-10||s.x>x0+VW+10||s.y<y0-10||s.y>y0+VH+10)continue;ctx.globalAlpha=.4+.6*Math.abs(Math.sin(t*1.5+s.p));ctx.fillStyle="#fff";ctx.fillRect(s.x,s.y,s.r*2,s.r*2)}ctx.globalAlpha=1}
   ctx.lineJoin="round";ctx.lineCap="round";const P=o.path,st=(w,c,dash)=>{ctx.lineWidth=w;ctx.strokeStyle=c;ctx.setLineDash(dash||[]);ctx.stroke(P);ctx.setLineDash([])};
-  if(o.tr.fall){ // rainbow road: glowing stripes, nothing at the edges
-    ctx.save();ctx.shadowColor="#c07aff";ctx.shadowBlur=40;st(KT.HW*2+30,"rgba(160,90,255,.35)");ctx.restore();
+  if(th.rainbow){ctx.save();ctx.shadowColor="#c07aff";ctx.shadowBlur=40;st(KT.HW*2+30,"rgba(160,90,255,.35)");ctx.restore();
     const C=["#ff4a6a","#ffa03a","#ffe04a","#5ae07a","#4ab0ff","#9a6aff"];st(KT.HW*2+12,"#ffffff");
     for(let k=0;k<C.length;k++)st(KT.HW*2-k*(KT.HW*2/C.length),C[k]);ctx.globalAlpha=.35;st(KT.HW*2,"#2a1e4a",[4,40]);ctx.globalAlpha=1;st(8,"rgba(255,255,255,.85)",[40,40])}
+  else if(o.tr.fall){ctx.save();ctx.shadowColor=th.edge;ctx.shadowBlur=36;st(KT.HW*2+16,th.edge);ctx.restore();st(KT.HW*2+6,"#2a1a14");st(KT.HW*2,th.road);st(KT.HW*2-40,th.road2);st(6,th.line,[50,50])}
   else{st(KT.WALL*2+18,th.wallA);st(KT.WALL*2+6,th.wallB,[40,40]);st(KT.WALL*2-12,th.run);
     st(KT.HW*2+26,th.curbA);st(KT.HW*2+26,th.curbB,[34,34]);st(KT.HW*2,th.road);st(KT.HW*2-40,th.road2);st(7,th.line,[50,50])}
+  // slippery / sticky patches
+  for(const z of o.zones){const Z=KT_ZONE[z.k];ctx.save();ctx.translate(z.x,z.y);ctx.rotate(z.a);ctx.fillStyle=Z.c;ctx.beginPath();for(let k=0;k<10;k++){const a=k/10*Math.PI*2,r=z.r*(.8+.25*Math.sin(k*2.3+z.a*5));k?ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r*.7):ctx.moveTo(Math.cos(a)*r,Math.sin(a)*r*.7)}ctx.closePath();ctx.fill();
+    ctx.strokeStyle=Z.e;ctx.lineWidth=3;ctx.stroke();if(z.k==="ice"){ctx.strokeStyle="rgba(255,255,255,.9)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-z.r*.4,-6);ctx.lineTo(z.r*.3,-14);ctx.moveTo(-z.r*.2,10);ctx.lineTo(z.r*.4,4);ctx.stroke()}
+    if(z.k==="oil"){ctx.fillStyle=`hsla(${(t*80)%360},80%,60%,.25)`;ctx.beginPath();ctx.ellipse(-z.r*.2,-4,z.r*.4,z.r*.15,0,0,7);ctx.fill()}ctx.restore()}
   // start / finish
-  const p=ktPt(T,0,0),a=p.a;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);for(let r=0;r<2;r++)for(let k=-Math.ceil(KT.HW/18);k<Math.ceil(KT.HW/18);k++){ctx.fillStyle=(k+r)%2?"#111":"#fff";ctx.fillRect(r*18-18,k*18,18,18)}ctx.restore()}
+  const p=ktPt(T,0,0),a=p.a;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(a);for(let r=0;r<2;r++)for(let k=-Math.ceil(KT.HW/18);k<Math.ceil(KT.HW/18);k++){ctx.fillStyle=(k+r)%2?"#111":"#fff";ctx.fillRect(r*18-18,k*18,18,18)}ctx.restore();
+  for(const q of o.decor){if(q.x<x0-150||q.x>x0+VW+150||q.y<y0-150||q.y>y0+VH+150)continue;ktDecor(q,t)}
+  if(th.ghosts){for(let k=0;k<6;k++){const gx=x0+((k*530+t*40)%(VW+200))-100,gy=y0+((k*317)%VH)+Math.sin(t*2+k)*30;ctx.globalAlpha=.35+.15*Math.sin(t*3+k);ctx.font=`40px ${FONT_D}`;ctx.textAlign="center";ctx.fillText("👻",gx,gy);ctx.globalAlpha=1}}
+  if(th.pat==="snow"){ctx.fillStyle="rgba(255,255,255,.85)";for(let k=0;k<70;k++){const fx=x0+((k*191+t*30)%VW),fy=y0+((k*263+t*70)%VH);ctx.fillRect(fx,fy,3,3)}}}
 
 // ---------- local driving ----------
 function ktInput(){if(BOT)return me._kin||{gas:0,steer:0,drift:false};
@@ -67,7 +134,9 @@ function ktInput(){if(BOT)return me._kin||{gas:0,steer:0,drift:false};
 function ktDrive(dt,M,s){const T=M.kt.T,pn=performance.now(),inp=ktInput();let f=feet(me.x,me.y);
   me._ki=ktNear(T,f.x,f.y,me._ki);let lat=ktLat(T,me._ki,f.x,f.y);
   const boost=pn<(me._kbo||0),star=pn<(me._kst||0),spin=pn<(me._kspn||0),small=pn<(me._ksm||0),off=Math.abs(lat)>KT.HW+10;
-  let max=KT.MS*(boost?1.5:1)*(star?1.22:1)*(small?.72:1)*(me._krb||1);if(off&&!star)max=Math.min(max,boost?380:KT.OFF*(small?.8:1));
+  let zk=null;for(const z of M.kt.zones)if(Math.hypot(f.x-z.x,f.y-z.y)<z.r*.85){zk=z.k;break}const slick=(zk==="ice"||zk==="oil")&&!star,sticky=(zk==="sand"||zk==="mud"||zk==="choco")&&!star;
+  if(zk!==me._kzk){me._kzk=zk;if(zk&&!BOT){const fz=feet(me.x,me.y);popup(fz.x,fz.y-40,slick?"미끌~!":"끈적…","#fff")}}
+  let max=KT.MS*(boost?1.5:1)*(star?1.22:1)*(small?.72:1)*(sticky?.58:1)*(me._krb||1);if(off&&!star)max=Math.min(max,boost?380:KT.OFF*(small?.8:1));
   let sp=me._ksp||0,va=me._kva==null?(me.ka||0):me._kva;
   if(spin){sp*=Math.pow(.15,dt);me._kdr=0}
   else{if(boost&&sp<max*.9)sp=max*.9;
@@ -83,7 +152,7 @@ function ktDrive(dt,M,s){const T=M.kt.T,pn=performance.now(),inp=ktInput();let f
     // normal steering: quick when slow, lazy at full speed
     else me.ka=(me.ka||0)+inp.steer*(3.0-1.6*u)*clamp(Math.abs(sp)/150,0,1)*Math.sign(sp||1)*dt;
     // the direction of travel follows the nose with some lag (less grip when fast, much less in a drift); sliding scrubs speed
-    const grip=me._kdr?2.6:off?3:7-3.5*u,slipA=ktWrap(me.ka-va);va+=slipA*(1-Math.exp(-grip*dt));
+    const grip=(me._kdr?2.6:off?3:7-3.5*u)*(slick?.22:1),slipA=ktWrap(me.ka-va);va+=slipA*(1-Math.exp(-grip*dt));
     sp-=Math.sign(sp)*Math.min(Math.abs(sp),Math.abs(Math.sin(slipA))*Math.abs(sp)*(me._kdr?.15:.8)*dt)}
   if(sp<0||Math.abs(sp)<40)va=me.ka;
   let vx=Math.cos(va)*Math.abs(sp)*(sp<0?-1:1),vy=Math.sin(va)*Math.abs(sp)*(sp<0?-1:1);if(sp<0){vx=Math.cos(me.ka)*sp;vy=Math.sin(me.ka)*sp}
