@@ -191,7 +191,7 @@ function obOver(s){const ps=allPeers(),fin=s.fin.filter(p=>ps.includes(p)),rest=
   const L=[...fin.map((p,i)=>({n:peerName(p),v:`🏁 ${i+1}등 · ${(s.ft[p]/1000).toFixed(1)}초${s.fl[p]?` · 풍덩 ${s.fl[p]}`:""}`})),...rest.map(p=>({n:peerName(p),v:`${Math.round(obProg(ffeet(p)?.y??1e9)*100)}% 지점${s.fl[p]?` · 풍덩 ${s.fl[p]}`:""}`}))];
   hostEnd(L,fin.length?`🏁 ${peerName(fin[0])} 1등 골인!`:"🏁 아무도 골인 못 함!")}
 
-addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대, 가짜 문, 사라지는 발판… 장애물 코스를 제일 먼저 통과해! 떨어지면 체크포인트부터 (탑다운)",min:1,
+addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가짜 문·사라지는 발판! 장애물 코스 1등 하기 (탑다운)",min:1,opts:[],
   keys:["🏁 위로 달려 결승선까지! Space 점프 (막대·공도 넘어감) · ",{k:"grab"}," 다이브 · ",{k:"shove"}," 밀치기"]},{key:"ob",td:true,
   cfg:{spd:.82},
   make(R){return obMap(R)},arena(){return tdMap()},
