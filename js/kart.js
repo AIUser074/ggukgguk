@@ -107,6 +107,9 @@ function ktOver(s){const ps=allPeers(),r=ktRank(),N=tdMap().kt.T.N;
   const L=r.map(p=>{const i=s.fin.indexOf(p);return{n:peerName(p),v:i>=0?`🏁 ${i+1}등 · ${(s.ft[p]/1000).toFixed(1)}초`:`${clamp(s.lap[p]||0,1,KT.LAPS)}/${KT.LAPS}바퀴 · ${Math.round(Math.max(0,((s.lap[p]||1)-1)*N+(s.ix[p]||0))/(KT.LAPS*N)*100)}%`}});
   hostEnd(L,s.fin.length?`🏎️ ${peerName(s.fin[0])} 우승!`:"🏎️ 아무도 완주 못 함!")}
 const ktFx=[],ktSkid=[];
+let ktCamFixed=false;try{ktCamFixed=localStorage.getItem("kk-kcam")==="1"}catch(e){}
+addEventListener("keydown",e=>{if(e.code!=="KeyC"||G.m!=="kart"||isTyping(e.target)||(typeof uiModalOpen==="function"&&uiModalOpen()))return;ktCamFixed=!ktCamFixed;try{localStorage.setItem("kk-kcam",ktCamFixed?"1":"0")}catch(e2){}
+  if(typeof toast==="function")toast(ktCamFixed?"📷 고정 카메라 (북쪽이 위)":"📷 회전 카메라 (진행 방향이 위)")});
 
 addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스트, 아이템 박스로 역전! 3바퀴 카트 레이싱 (탑다운)",min:1,opts:[],
   keys:["🏎️ ↑ 엑셀 · ←→ 핸들 · Space 꾹 = 드리프트 (놓으면 부스트) · ",{k:"grab"}," 아이템"]},{key:"kt",td:true,
@@ -114,7 +117,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
   make(R){return ktMap(R)},arena(){return tdMap()},
   start(){G.kt={lap:{},ix:{},half:{},fin:[],ft:{},box:{},it:{},bn:[],pj:[],hits:[],lt:null,cut:0,nid:1,fx:null}},
   round(){const M=tdMap();if(!M.kt)return;const g=ktGrid(M,Math.max(0,allPeers().indexOf(myPeer)));placeMe({x:g.x,y:g.y});me.ka=g.a;me._ksp=0;me._kvx=me._kvy=0;me._kva=null;me._ki=null;me._kdr=0;me._kbo=me._kst=me._kspn=me._ksm=0;
-    me._khit=Date.now();me._klt=Date.now();me._kgp=0;me._kgo=0;me._kfall=0;me._kcam=null;me._kca=null;me._kfin=0},
+    me._khit=Date.now();me._klt=Date.now();me._kgp=0;me._kgo=0;me._kfall=0;me._kcam=null;me._kca=null;me._kcp=null;me._kfin=0},
   lock(){return true},
   host(){const s=G.kt,M=tdMap();if(!s||!M.kt||Date.now()<G.st)return;const T=M.kt.T,N=T.N,now=Date.now(),dt=Math.min(.05,lastDt||.016),ps=allPeers();
     for(const p of ps){const f=ffeet(p);if(!f)continue;const prev=s.ix[p],i=ktNear(T,f.x,f.y,prev);s.lap[p]=s.lap[p]||0;
@@ -150,8 +153,12 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     if(it.k==="star"){me._kst=pn+7000;me._kspn=0;me._ksm=0;if(typeof sfx==="function")sfx("power",1)}
     const f=feet(me.x,me.y);toHost("kus",{x:Math.round(f.x),y:Math.round(f.y),a:Math.round((me.ka||0)*1000)/1000});return true},
   btn(){const s=G.kt,it=s&&s.it[myPeer];return it?`${KT_ITEMS[it.k].i} 사용`:"아이템"},
-  camRot(){const pn=performance.now(),dt=Math.min(.05,(pn-(me._kct||pn))/1000);me._kct=pn;const f=feet(me.x,me.y),want=(me.ka||0)+Math.PI/2;
-    if(me._kca==null)me._kca=want;me._kca+=ktWrap(want-me._kca)*Math.min(1,dt*4.5);return{x:f.x,y:f.y-12,a:me._kca,sy:H*.66}},
+  // the camera turns with the *road* (averaged over the stretch ahead), not with every twitch of the kart, and only slowly:
+  // steering, drifting and spin-outs don't swing the screen. C switches to a fixed north-up camera.
+  camRot(){if(ktCamFixed)return null;const M=tdMap();if(!M.kt)return null;const T=M.kt.T,pn=performance.now(),dt=Math.min(.05,(pn-(me._kct||pn))/1000);me._kct=pn;const f=feet(me.x,me.y);
+    const i=me._ki??ktNear(T,f.x,f.y,null);let sx=0,sy=0;for(let k=-6;k<=40;k+=2){const j=((i+k)%T.N+T.N)%T.N;sx+=T.TX[j];sy+=T.TY[j]}const want=Math.atan2(sy,sx)+Math.PI/2;
+    if(me._kca==null)me._kca=want;me._kca+=ktWrap(want-me._kca)*Math.min(1,dt*1.6);
+    if(!me._kcp)me._kcp={x:f.x,y:f.y};me._kcp.x+=(f.x-me._kcp.x)*Math.min(1,dt*10);me._kcp.y+=(f.y-me._kcp.y)*Math.min(1,dt*10);return{x:me._kcp.x,y:me._kcp.y-12,a:me._kca,sy:H*.64}},
   cam(dt,M){const f=feet(me.x,me.y),sp=me._ksp||0,tx=f.x+Math.cos(me.ka||0)*sp*.42,ty=f.y+Math.sin(me.ka||0)*sp*.42;if(!me._kcam)me._kcam={x:tx,y:ty};
     const k=Math.min(1,dt*3);me._kcam.x+=(tx-me._kcam.x)*k;me._kcam.y+=(ty-me._kcam.y)*k;return me._kcam},
   tick(dt,now){const s=G.kt,M=tdMap();if(!s||!M.kt)return;ktEvents(s);const pn=performance.now(),T=M.kt.T;
@@ -228,7 +235,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     const fx2=me._kFin;if(fx2&&pn-fx2.at<3000){ctx.textAlign="center";outlined(ctx,fx2.n===1?"👑 우승!!":`🏁 ${fx2.n}등 완주!`,W/2,H/2-60,"#ffcf3d",62,FONT_D,10)}
     if(s.cut){const l=Math.max(0,s.cut-now);ctx.textAlign="center";outlined(ctx,`⏱ 마감 ${Math.ceil(l/1000)}초`,W/2,124,l<8000&&Math.floor(now/250)%2?"#ff5a6e":"#ffcf3d",24,FONT_D,5)}
     const bn=me._kmsg;if(bn&&pn-bn.at<1400){ctx.textAlign="center";outlined(ctx,bn.txt,W/2,H/2+90,bn.col,34,FONT_D,7)}
-    hint(["↑ 엑셀 · ←→ 핸들 · Space 꾹 드리프트 → 놓으면 부스트 · ",{k:"grab"}," 아이템"])}});
+    hint(["↑ 엑셀 · ←→ 핸들 · Space 꾹 드리프트 · ",{k:"grab"}," 아이템 · C 카메라"])}});
 function ktSpinMe(txt,ms){const pn=performance.now();me._kspn=pn+(ms||1100);me._kdr=0;me._ksp*=.5;me._kvx=(me._kvx||0)*.5;me._kvy=(me._kvy||0)*.5;if(!BOT){const f=feet(me.x,me.y);popup(f.x,f.y-50,txt,"#fff");if(typeof sfx==="function")sfx("stomp",.7)}}
 function ktEvents(s){const e=s.fx;if(!e||e.at===me._kfx)return;me._kfx=e.at;if(BOT)return;
   if(e.k==="boom"){ktFx.push({x:e.x,y:e.y,t:performance.now()});if(typeof sfx==="function")sfx("boom",.7)}
