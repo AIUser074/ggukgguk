@@ -71,17 +71,17 @@ const OB_SECS={
           ctx.restore()}},
       bot(f,ai,k){const cur=this.tiles.find(q=>obIn(f,q)),ok=new Set(G.ob&&G.ob.ok||[]);
         if(f.y>b-4){ // on the pad: pick a first-row tile (one somebody already stood on, if any)
-          const row=this.tiles.filter(q=>q.r===0&&!obGone(q));if(ai.t0==null||!this.tiles[ai.t0]||obGone(this.tiles[ai.t0])){const safe=row.filter(q=>ok.has(q.i)),know=row.filter(q=>!q.fake);
+          const row=this.tiles.filter(q=>q.r===0&&!obGone(q));if(ai.t0==null||!this.tiles.find(q=>q.i===ai.t0)||obGone(this.tiles.find(q=>q.i===ai.t0))){const safe=row.filter(q=>ok.has(q.i)),know=row.filter(q=>!q.fake);
             const pk=safe.length?safe[Math.floor(Math.random()*safe.length)]:Math.random()<.4+.45*k.s&&know.length?know[Math.floor(Math.random()*know.length)]:row[Math.floor(Math.random()*row.length)];ai.t0=pk?pk.i:null}
-          const q=this.tiles[ai.t0];if(!q)return{x:f.x,y:b-60};return Math.abs(f.x-(q.x+75))>40?{x:q.x+75,y:b+30}:{x:q.x+75,y:q.y+60}}
+          const q=this.tiles.find(q=>q.i===ai.t0);if(!q)return{x:f.x,y:b-60};return Math.abs(f.x-(q.x+75))>40?{x:q.x+75,y:b+30}:{x:q.x+75,y:q.y+60}}
         if(!cur)return{x:f.x,y:f.y-80};if(cur.r===4)return{x:cur.x+75,y:b-650};
         // only straight moves: up, or sideways along the row (diagonals would cross another tile's corner)
         ai.dead=ai.dead||{};const T=(r,c)=>this.tiles.find(q=>q.r===r&&q.c===c&&!obGone(q)&&!ai.dead[q.i]),smart=.4+.45*k.s;ai.vis=ai.vis||{};ai.vis[cur.i]=1;
-        if(ai.go!=null&&(!this.tiles[ai.go]||obGone(this.tiles[ai.go])))ai.at=null;
+        if(ai.go!=null&&(!this.tiles.find(q=>q.i===ai.go)||obGone(this.tiles.find(q=>q.i===ai.go))))ai.at=null;
         if(ai.at!==cur.i||performance.now()>(ai.atT||0)){ai.at=cur.i;ai.atT=performance.now()+3000;const up=T(cur.r+1,cur.c),sides=[T(cur.r,cur.c-1),T(cur.r,cur.c+1)].filter(q=>q&&!ai.vis[q.i]);
           let go=null;if(up&&(ok.has(up.i)||(!up.fake&&Math.random()<smart)))go=up;else if(up&&up.fake&&Math.random()<smart&&sides.length)go=sides[Math.floor(Math.random()*sides.length)];
           else go=up&&(Math.random()<.5||!sides.length)?up:sides.length?sides[Math.floor(Math.random()*sides.length)]:up||T(cur.r,cur.c-1)||T(cur.r,cur.c+1);if(!go){const back=[T(cur.r,cur.c-1),T(cur.r,cur.c+1)].filter(q=>q)[0];ai.dead[cur.i]=1;ai.vis={};go=back||T(cur.r-1,cur.c)||null;if(!go&&cur.r===0){ai.go=null;ai.at=null;return{x:cur.x+75,y:b+40}}}ai.go=go?go.i:null}
-        const q=ai.go!=null&&this.tiles[ai.go];return q&&!obGone(q)?{x:q.x+75,y:q.y+60}:{x:cur.x+75,y:cur.y+60}}}}},
+        const q=ai.go!=null&&this.tiles.find(q=>q.i===ai.go);return q&&!obGone(q)?{x:q.x+75,y:q.y+60}:{x:cur.x+75,y:cur.y+60}}}}},
   // big balls roll down the lanes; hop over them or hide behind the bumpers
   balls:{h:860,build(b,R){const lanes=[],rocks=[];for(let i=0;i<5;i++)lanes.push({x:OB.L+90+i*180,V:280+R()*130,D:560+R()*260,ph:R()*900,r:42+R()*8,c:["#ff5a8a","#5ab0ff","#ffb03a","#7ad05a","#b07aff"][i]});
     for(let i=1;i<5;i++){const y=b-160-R()*560;rocks.push({x:OB.L+i*180,y,r:30,bump:1})}
@@ -153,14 +153,17 @@ function obBroken(){const s=G.ob,S=new Set(obLocalBr);if(s)for(const i of s.br)S
 function obGone(q){const s=G.ob;return q.fake&&(obLocalTf.has(q.i)||(s&&s.tf.includes(q.i)))}
 
 // ---------- the course ----------
-function obMap(R){const pool=Object.keys(OB_SECS),order=window.OB_FORCE?window.OB_FORCE.slice():[];while(order.length<7){const k=pool[Math.floor(R()*pool.length)];if(order[order.length-1]!==k&&order.filter(x=>x===k).length<1)order.push(k)}
-  const hs=order.map(k=>OB.PAD+OB_SECS[k].h+OB.TOP),HT=OB.FIN+hs.reduce((a,c)=>a+c,0)+OB.START;
+// 5 parts, each one obstacle type built twice in a row (fresh layout the second time) so a part lasts a while
+function obMap(R){const pool=Object.keys(OB_SECS),types=window.OB_FORCE?window.OB_FORCE.slice():[];while(types.length<5){const k=pool[Math.floor(R()*pool.length)];if(!types.includes(k))types.push(k)}
+  const order=[],cont=[];for(const k of types.slice(0,5)){order.push(k,k);cont.push(0,1)}
+  const PADS=cont.map(c=>c?50:OB.PAD),hs=order.map((k,i)=>PADS[i]+OB_SECS[k].h+OB.TOP),HT=OB.FIN+hs.reduce((a,c)=>a+c,0)+OB.START;
   const fl=[],walls=[],rocks=[],secs=[];let y=HT-OB.START;
   fl.push({x:OB.L,y,w:900,h:OB.START-30,th:"base",start:1});
-  order.forEach((k,i)=>{const y1=y,b=y1-OB.PAD,S=OB_SECS[k].build(b,R),top=b-OB_SECS[k].h;
-    fl.push({x:OB.L,y:b,w:900,h:OB.PAD,th:k,pad:1});fl.push({x:OB.L,y:top-OB.TOP,w:900,h:OB.TOP,th:k,pad:1});
+  order.forEach((k,i)=>{const P=PADS[i],y1=y,b=y1-P,S=OB_SECS[k].build(b,R),top=b-OB_SECS[k].h;
+    for(const q of [...(S.tiles||[]),...(S.doors||[])])q.i+=i*1000; // ids unique across the whole course
+    fl.push({x:OB.L,y:b,w:900,h:P,th:k,pad:1});fl.push({x:OB.L,y:top-OB.TOP,w:900,h:OB.TOP,th:k,pad:1});
     for(const q of S.fl)fl.push(Object.assign({th:k},q));for(const w of S.walls||[])walls.push(w);for(const r of S.rocks||[])rocks.push(r);
-    secs.push(Object.assign(S,{k,i,y0:top-OB.TOP,y1,cp:y1-OB.PAD/2}));y=top-OB.TOP});
+    secs.push(Object.assign(S,{k,i,cont:cont[i],y0:top-OB.TOP,y1,cp:y1-P/2}));y=top-OB.TOP});
   const finY=y-OB.FIN;fl.push({x:OB.L,y:finY,w:900,h:OB.FIN,th:"base",fin:1});const line=finY+OB.FIN-110;
   walls.push({x:OB.L-6,y:line-8,w:40,h:24,z:150,top:"#ff6fb5",side:"#c0408a"},{x:OB.R-34,y:line-8,w:40,h:24,z:150,top:"#ff6fb5",side:"#c0408a"});
   const M={id:"obby",w:1280,h:HT,open:true,walls,rocks,bush:[],spots:[],noDark:1,void:"#ff5fae",ob:{fl,secs,line,startY:HT-OB.START,finY},
@@ -186,6 +189,8 @@ function obDrawFloor(q,t){const T=OB_TH[q.th]||OB_TH.base;
 // is there ground under this point? (a little forgiving at the edges)
 function obFloorAt(f,tt){const M=tdMap(),o=M.ob;if(!o)return true;for(const s of o.secs)if(s.voidAt&&s.voidAt(f,tt))return false;for(const s of o.secs)if(s.floorAt){const v=s.floorAt(f,tt);if(v!==undefined&&v)return true}
   for(const q of o.fl)if(obIn(f,q,7))return true;return false}
+// still standing if the centre or a decent part of the foot circle has ground under it
+function obGround(f,tt){if(obFloorAt(f,tt))return true;let n=0;for(let k=0;k<8;k++){const a=k*Math.PI/4;if(obFloorAt({x:f.x+Math.cos(a)*15,y:f.y+Math.sin(a)*11},tt)&&++n>=2)return true}return false}
 function obSecAt(y){const o=tdMap().ob;return o&&o.secs.find(s=>y<=s.y1&&y>s.y0)}
 function obProg(y){const o=tdMap().ob;return clamp((o.startY-y)/(o.startY-o.line),0,1)}
 function obOver(s){const ps=allPeers(),fin=s.fin.filter(p=>ps.includes(p)),rest=ps.filter(p=>!fin.includes(p)).sort((a,c)=>(ffeet(a)?.y??1e9)-(ffeet(c)?.y??1e9));
@@ -222,7 +227,7 @@ addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가�
     if(me._obFallT){me.vx*=.9;me.vy*=.9;if(pn-me._obFallT>820){me._obFallT=0;const cp=me._obCp??M.ob.startY+150,x=OB.L+90+Math.random()*720;me.x=x-PW/2;me.y=cp-PH+8;me.vx=me.vy=0;me.z=me.vz=0;me.s="ok";me._obInv=pn+1300;
         if(typeof sfx==="function")sfx("land",.5)}return}
     const sec=obSecAt(f.y);
-    if(sec&&sec.i!==me._obSec&&f.y<sec.y1-10){me._obSec=sec.i;me._obCp=sec.cp;if(!BOT)me._obBan={n:OB_NAME[sec.k],at:pn}}
+    if(sec&&sec.i!==me._obSec&&f.y<sec.y1-10){me._obSec=sec.i;me._obCp=sec.cp;if(!BOT&&!sec.cont)me._obBan={n:OB_NAME[sec.k],at:pn}}
     // belts, wind, spinning discs, moving platforms
     me._obIce=!!(sec&&sec.ice&&f.y<sec.y1-OB.PAD&&f.y>sec.y0+OB.TOP);
     if(sec&&sec.drift&&(me.z||0)<=0){me.x+=sec.drift(f,tt)*dt}
@@ -242,11 +247,11 @@ addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가�
     // fake tiles crack, then drop
     if(sec&&sec.tiles&&(me.z||0)<=0){const q=sec.tiles.find(q=>obIn(f,q));if(q&&q.fake&&!obGone(q)){if(!me._obCr||me._obCr.i!==q.i)me._obCr={i:q.i,at:pn};else if(pn-me._obCr.at>220){obLocalTf.add(q.i);toHost("obt",{i:q.i});me._obCr=null;if(typeof sfx==="function")sfx("stomp",.4)}}}
     // over the slime? whoops
-    if((me.z||0)<=0&&!obFloorAt(f,tt)){me._obFallT=pn;me.fa=Date.now();me.s="ok";me._obIce=false;toHost("obx",{x:f.x,y:f.y});if(typeof sfx==="function")sfx("fall",.7);popup(f.x,f.y-50,"으아아~","#fff");return}
+    if((me.z||0)<=0&&!obGround(f,tt)){me._obFallT=pn;me.fa=Date.now();me.s="ok";me._obIce=false;toHost("obx",{x:f.x,y:f.y});if(typeof sfx==="function")sfx("fall",.7);popup(f.x,f.y-50,"으아아~","#fff");return}
     if(f.y<M.ob.line&&me._obSec===M.ob.secs.length-1&&pn-(me._obFq||0)>600){me._obFq=pn;toHost("obf",{})}},
   round(){const M=tdMap();if(M.ob)placeMe(M.spawn())},
   deco(t){const M=tdMap(),s=G.ob;if(!M.ob)return;const tt=G.ph==="play"?obT():0;
-    for(const sec of M.ob.secs){if(sec.y1<camY-100||sec.y0>camY+H+100)continue;if(sec.draw)sec.draw(t,tt);
+    for(const sec of M.ob.secs){if(sec.y1<camY-100||sec.y0>camY+H+100)continue;if(sec.draw)sec.draw(t,tt);if(sec.cont)continue;
       // the section's sign on its first pad
       const y=sec.y1-OB.PAD+18,T=OB_TH[sec.k];ctx.textAlign="center";ctx.font=`22px ${FONT_D}`;const w=ctx.measureText(OB_NAME[sec.k]).width+40;
       ctx.fillStyle=T.side;roundRect(ctx,640-w/2,y+4,w,40,14);ctx.fill();ctx.fillStyle=T.edge;roundRect(ctx,640-w/2,y,w,40,14);ctx.fill();outlined(ctx,OB_NAME[sec.k],640,y+28,"#fff",20,FONT_D,4)}
@@ -260,7 +265,7 @@ addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가�
   overlay(){const s=G.ob,M=tdMap();if(!s||!M.ob)return;const now=Date.now(),ps=allPeers();
     // everyone's progress up the course
     const bx=W-34,y0=120,y1=H-120;ctx.fillStyle="rgba(18,13,34,.7)";roundRect(ctx,bx-10,y0-14,20,y1-y0+28,10);ctx.fill();
-    for(const sec of M.ob.secs){const u=obProg(sec.y1);ctx.fillStyle=OB_TH[sec.k].edge;ctx.fillRect(bx-6,y1-(y1-y0)*u-3,12,6)}
+    for(const sec of M.ob.secs){if(sec.cont)continue;const u=obProg(sec.y1);ctx.fillStyle=OB_TH[sec.k].edge;ctx.fillRect(bx-6,y1-(y1-y0)*u-3,12,6)}
     ctx.textAlign="center";ctx.font=`18px ${FONT_D}`;ctx.fillText("🏁",bx,y0-20);
     const rows=ps.map(p=>({p,u:s.fin.includes(p)?1:obProg(ffeet(p)?.y??1e9)})).sort((a,c)=>a.u-c.u);
     for(const r of rows){const y=y1-(y1-y0)*r.u,mine=r.p===myPeer;ctx.fillStyle="#000";ctx.beginPath();ctx.arc(bx,y,mine?10:7,0,7);ctx.fill();ctx.fillStyle=mine?"#ffcf3d":peerColor(r.p);ctx.beginPath();ctx.arc(bx,y,mine?8:5.5,0,7);ctx.fill()}
@@ -276,7 +281,7 @@ function obEvents(s){const e=s.fx;if(!e||e.at===me._obfx)return;me._obfx=e.at;if
   if(e.k==="fin"){if(e.t===myPeer){me._obFin={n:e.n,at:performance.now()};const f=feet(me.x,me.y);for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,v=200+Math.random()*500;fx.push({kind:"spark",x:f.x,y:f.y-30,vx:Math.cos(a)*v,vy:Math.sin(a)*v-300,g:600,t:0,life:1.4,color:["#ffcf3d","#ff6fb5","#5ad0ff","#7ad05a","#fff"][i%5]})}if(typeof sfx==="function")sfx("coin",1)}
     else{toast(`🏁 ${peerName(e.t)} ${e.n}등 골인!`);if(typeof sfx==="function")sfx("coin",.4)}}
   else if(e.k==="door"&&typeof sfx==="function"&&e.t!==myPeer)sfx("boom",.2)}
-if(typeof HARD_CAP!=="undefined")HARD_CAP.obby=210;
+if(typeof HARD_CAP!=="undefined")HARD_CAP.obby=240;
 (function(){const g=MODE_GROUPS.find(g=>g[1].includes("maze"));if(g&&!g[1].includes("obby"))g[1].push("obby");if(typeof PARTY_MODES!=="undefined"&&!PARTY_MODES.includes("obby"))PARTY_MODES.push("obby")})();
 
 // ---------- bots: follow each section's own route, hop over gaps and anything about to hit them ----------
