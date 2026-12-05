@@ -182,11 +182,18 @@ addMode("lms",{name:"라스트 맨 스탠딩",icon:"🕵",desc:"똑같이 생긴
 });
 
 // ================= 🧭 미로 탈출: dark maze, find the exit, a minotaur roams =================
-const MZ={CW:12,CH:9,T:88,SPD:.6,CATCH:34,TIME:120000};
+const MZ={CW:14,CH:10,T:88,SPD:.6,CATCH:34,TIME:120000};
 function mzGen(seed){const R=rng(seed),{CW,CH}=MZ,TW=CW*2+1,TH=CH*2+1,g=new Uint8Array(TW*TH).fill(1),seen=new Uint8Array(CW*CH),st=[[0,0]];seen[0]=1;g[1*TW+1]=0;
-  while(st.length){const [x,y]=st[st.length-1],nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[x+dx,y+dy,dx,dy]).filter(([a,b])=>a>=0&&b>=0&&a<CW&&b<CH&&!seen[b*CW+a]);
-    if(!nb.length){st.pop();continue}const [a,b,dx,dy]=nb[Math.floor(R()*nb.length)];g[(2*y+1+dy)*TW+2*x+1+dx]=0;g[(2*b+1)*TW+2*a+1]=0;seen[b*CW+a]=1;st.push([a,b])}
-  for(let y=1;y<TH-1;y++)for(let x=1;x<TW-1;x++)if(g[y*TW+x]&&((x%2===0)!==(y%2===0))&&R()<.1)g[y*TW+x]=0;
+  // growing tree (half newest, half random cell): shorter corridors and more forks than a pure backtracker
+  while(st.length){const ix=R()<.5?st.length-1:Math.floor(R()*st.length),[x,y]=st[ix],nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[x+dx,y+dy,dx,dy]).filter(([a,b])=>a>=0&&b>=0&&a<CW&&b<CH&&!seen[b*CW+a]);
+    if(!nb.length){st.splice(ix,1);continue}const [a,b,dx,dy]=nb[Math.floor(R()*nb.length)];g[(2*y+1+dy)*TW+2*x+1+dx]=0;g[(2*b+1)*TW+2*a+1]=0;seen[b*CW+a]=1;st.push([a,b])}
+  // braid: most dead ends get a second way out, so the minotaur can't corner you in a one-way tunnel
+  const ways=(x,y)=>[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>!g[(2*y+1+dy)*TW+2*x+1+dx]);
+  for(let y=0;y<CH;y++)for(let x=0;x<CW;x++){if(ways(x,y).length!==1||R()>.75)continue;
+    const c=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>{const a=x+dx,b=y+dy;return a>=0&&b>=0&&a<CW&&b<CH&&g[(2*y+1+dy)*TW+2*x+1+dx]});if(c.length){const [dx,dy]=c[Math.floor(R()*c.length)];g[(2*y+1+dy)*TW+2*x+1+dx]=0}}
+  for(let y=1;y<TH-1;y++)for(let x=1;x<TW-1;x++)if(g[y*TW+x]&&((x%2===0)!==(y%2===0))&&R()<.07)g[y*TW+x]=0;
+  // a few small open halls to circle around in
+  for(let k=0;k<3;k++){const a=1+Math.floor(R()*(CW-3)),b=1+Math.floor(R()*(CH-3));for(let y=2*b+1;y<=2*b+3;y++)for(let x=2*a+1;x<=2*a+3;x++)g[y*TW+x]=0}
   // the exit: the cell farthest from the start
   const D=new Int32Array(TW*TH).fill(-1),q=[TW+1];D[TW+1]=0;while(q.length){const u=q.shift();for(const d of [1,-1,TW,-TW]){const v=u+d;if(!g[v]&&D[v]<0){D[v]=D[u]+1;q.push(v)}}}
   let ex=TW+1;for(let i=0;i<D.length;i++)if(D[i]>D[ex]&&(i%TW)%2===1&&((i/TW|0)%2===1))ex=i;
