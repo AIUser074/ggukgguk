@@ -4,7 +4,7 @@
 // fake tiles, rolling balls, blinking tiles, conveyors with pistons, island hops with springs. Fall in → back to the
 // section's checkpoint. Everything that moves runs on the shared round clock, so every screen sees the same thing.
 // First one over the line starts a 25 s closing countdown. Space hops (over bars and balls too), E dives.
-XKEYS.push("ob");XTOPICS.push("obd","obt","obf","obx");
+XKEYS.push("ob");XTOPICS.push("obd","obt","obf","obx","obh");
 const OB={L:190,R:1090,PAD:120,TOP:80,START:400,FIN:340,CUT:25000};
 const OB_TH={
   sweep:{top:"#fff5fb",edge:"#c46ae0",side:"#8a3aa8",tint:"rgba(196,106,224,.10)"},
@@ -153,7 +153,7 @@ function obBroken(){const s=G.ob,S=new Set(obLocalBr);if(s)for(const i of s.br)S
 function obGone(q){const s=G.ob;return q.fake&&(obLocalTf.has(q.i)||(s&&s.tf.includes(q.i)))}
 
 // ---------- the course ----------
-function obMap(R){const pool=Object.keys(OB_SECS),order=[];while(order.length<7){const k=pool[Math.floor(R()*pool.length)];if(order[order.length-1]!==k&&order.filter(x=>x===k).length<1)order.push(k)}
+function obMap(R){const pool=Object.keys(OB_SECS),order=window.OB_FORCE?window.OB_FORCE.slice():[];while(order.length<7){const k=pool[Math.floor(R()*pool.length)];if(order[order.length-1]!==k&&order.filter(x=>x===k).length<1)order.push(k)}
   const hs=order.map(k=>OB.PAD+OB_SECS[k].h+OB.TOP),HT=OB.FIN+hs.reduce((a,c)=>a+c,0)+OB.START;
   const fl=[],walls=[],rocks=[],secs=[];let y=HT-OB.START;
   fl.push({x:OB.L,y,w:900,h:OB.START-30,th:"base",start:1});
@@ -165,6 +165,7 @@ function obMap(R){const pool=Object.keys(OB_SECS),order=[];while(order.length<7)
   walls.push({x:OB.L-6,y:line-8,w:40,h:24,z:150,top:"#ff6fb5",side:"#c0408a"},{x:OB.R-34,y:line-8,w:40,h:24,z:150,top:"#ff6fb5",side:"#c0408a"});
   const M={id:"obby",w:1280,h:HT,open:true,walls,rocks,bush:[],spots:[],noDark:1,void:"#ff5fae",ob:{fl,secs,line,startY:HT-OB.START,finY},
     spawn(){for(let t=0;t<40;t++){const x=OB.L+60+Math.random()*780,y=HT-OB.START+150+Math.random()*170;if(tdFree(M,x,y,FR+6))return{x:x-PW/2,y:y-PH+8}}return{x:640-PW/2,y:HT-200}},
+    top(t){const tt=G.ph==="play"?obT():0;for(const sec of secs)if(sec.drawTop&&sec.y1>camY-200&&sec.y0<camY+H+200)sec.drawTop(t,tt)},
     floor(t){obSlime(t);for(const q of fl){if((q.cx!=null?q.cy+q.r:q.y+q.h)<camY-40||(q.cx!=null?q.cy-q.r:q.y)>camY+H+40)continue;obDrawFloor(q,t)}}};
   return M}
 // pink slime with slow waves and bubbles
@@ -183,7 +184,7 @@ function obDrawFloor(q,t){const T=OB_TH[q.th]||OB_TH.base;
   if(q.start){ctx.textAlign="center";ctx.globalAlpha=.18;outlined(ctx,"START",640,q.y+90,"#ff6fb5",80,FONT_D,0);ctx.globalAlpha=1}
   if(q.fin){const line=tdMap().ob.line;for(let x=OB.L;x<OB.R;x+=30)for(let k=0;k<2;k++){ctx.fillStyle=((x-OB.L)/30+k)%2?"#222":"#fff";ctx.fillRect(x,line+k*15,30,15)}}}
 // is there ground under this point? (a little forgiving at the edges)
-function obFloorAt(f,tt){const M=tdMap(),o=M.ob;if(!o)return true;for(const s of o.secs)if(s.floorAt){const v=s.floorAt(f,tt);if(v!==undefined&&v)return true}
+function obFloorAt(f,tt){const M=tdMap(),o=M.ob;if(!o)return true;for(const s of o.secs)if(s.voidAt&&s.voidAt(f,tt))return false;for(const s of o.secs)if(s.floorAt){const v=s.floorAt(f,tt);if(v!==undefined&&v)return true}
   for(const q of o.fl)if(obIn(f,q,7))return true;return false}
 function obSecAt(y){const o=tdMap().ob;return o&&o.secs.find(s=>y<=s.y1&&y>s.y0)}
 function obProg(y){const o=tdMap().ob;return clamp((o.startY-y)/(o.startY-o.line),0,1)}
@@ -193,9 +194,9 @@ function obOver(s){const ps=allPeers(),fin=s.fin.filter(p=>ps.includes(p)),rest=
 
 addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가짜 문·사라지는 발판! 장애물 코스 1등 하기 (탑다운)",min:1,opts:[],
   keys:["🏁 위로 달려 결승선까지! Space 점프 (막대·공도 넘어감) · ",{k:"grab"}," 다이브 · ",{k:"shove"}," 밀치기"]},{key:"ob",td:true,
-  cfg:{spd:.82},
+  cfg:{spd:.82,get slide(){return!!me._obIce}},
   make(R){return obMap(R)},arena(){return tdMap()},
-  start(){G.ob={fin:[],ft:{},br:[],tf:[],ok:[],fl:{},cut:0,fx:null};obLocalBr.clear();obLocalTf.clear()},
+  start(){G.ob={fin:[],ft:{},br:[],tf:[],ok:[],hx:{},fl:{},cut:0,fx:null};obLocalBr.clear();obLocalTf.clear()},
   host(){const s=G.ob;if(!s||Date.now()<G.st)return;const now=Date.now(),ps=allPeers(),M=tdMap(),tt=obT();
     // tiles somebody stood on and didn't drop through get footprints
     for(const p of ps){const f=ffeet(p);if(!f)continue;const sec=obSecAt(f.y);if(sec&&sec.k==="tiptoe"){const q=sec.tiles.find(q=>obIn(f,q,-12));if(q&&!q.fake&&!s.ok.includes(q.i))s.ok.push(q.i)}}
@@ -205,6 +206,7 @@ addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가�
   on(topic,from,d){const s=G.ob,now=Date.now();if(!s||now<G.st)return;
     if(topic==="obd"){const i=d.i|0;if(!s.br.includes(i)){s.br.push(i);s.fx={k:"door",i,at:now,t:from}}}
     if(topic==="obt"){const i=d.i|0;if(!s.tf.includes(i))s.tf.push(i)}
+    if(topic==="obh"){const i=d.i|0;s.hx=s.hx||{};if(!s.hx[i])s.hx[i]=now}
     if(topic==="obx"){s.fl[from]=(s.fl[from]|0)+1;s.fx={k:"fall",x:d.x|0,y:d.y|0,at:now,t:from}}
     if(topic==="obf"){if(s.fin.includes(from))return;const f=ffeet(from);if(!f||f.y>tdMap().ob.line+40)return;s.fin.push(from);s.ft[from]=now-G.st;s.fx={k:"fin",t:from,n:s.fin.length,at:now};
       if(s.fin.length===1&&allPeers().length>1)s.cut=now+OB.CUT}},
@@ -217,12 +219,16 @@ addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가�
     // spring flight
     if(me._obFly){const F=me._obFly,u=clamp((pn-F.t0)/F.d,0,1);me.x=F.x-PW/2;me.y=F.y0+(F.y1-F.y0)*u-PH+8;me.z=Math.sin(u*Math.PI)*150;me.vz=0;me.vx=me.vy=0;if(u>=1){me._obFly=null;me.z=0;if(typeof sfx==="function")sfx("land",.6)}return}
     // falling: a short "whoa" then back to the checkpoint
-    if(me._obFallT){me.vx*=.9;me.vy*=.9;if(pn-me._obFallT>380){me._obFallT=0;const cp=me._obCp??M.ob.startY+150,x=OB.L+90+Math.random()*720;me.x=x-PW/2;me.y=cp-PH+8;me.vx=me.vy=0;me.z=me.vz=0;me.s="ok";me._obInv=pn+1300;
+    if(me._obFallT){me.vx*=.9;me.vy*=.9;if(pn-me._obFallT>820){me._obFallT=0;const cp=me._obCp??M.ob.startY+150,x=OB.L+90+Math.random()*720;me.x=x-PW/2;me.y=cp-PH+8;me.vx=me.vy=0;me.z=me.vz=0;me.s="ok";me._obInv=pn+1300;
         if(typeof sfx==="function")sfx("land",.5)}return}
     const sec=obSecAt(f.y);
     if(sec&&sec.i!==me._obSec&&f.y<sec.y1-10){me._obSec=sec.i;me._obCp=sec.cp;if(!BOT)me._obBan={n:OB_NAME[sec.k],at:pn}}
-    // belts drag
-    if(sec&&sec.drift&&(me.z||0)<=0){me.x+=sec.drift(f)*dt}
+    // belts, wind, spinning discs, moving platforms
+    me._obIce=!!(sec&&sec.ice&&f.y<sec.y1-OB.PAD&&f.y>sec.y0+OB.TOP);
+    if(sec&&sec.drift&&(me.z||0)<=0){me.x+=sec.drift(f,tt)*dt}
+    if(sec&&sec.carry&&(me.z||0)<=0){me.x+=sec.carry(f,tt)*dt}
+    if(sec&&sec.spin&&(me.z||0)<=0){const g=sec.spin(f,dt);if(g){me.x+=g.dx;me.y+=g.dy}}
+    if(sec&&sec.step&&(me.z||0)<=0)sec.step(f,tt);
     // hazards knock you about
     if(sec&&sec.hz&&pn>(me._obInv||0)&&me.s!=="tumble"){const k=sec.hz(f,tt,me.z||0);if(k){me.vx=clamp(k.vx,-1300,1300);me.vy=clamp(k.vy,-1300,1300);me.s="tumble";me.until=pn+k.t;me.dashEnd=0;
         if(k.px!=null){me.x=k.px-PW/2;me.y=k.py-PH+8}if(typeof sfx==="function")sfx("stomp",.55);if(Math.random()<.5)popup(f.x,f.y-50,["꽈당!","으앗!","퍽!"][Math.floor(Math.random()*3)],"#fff");pushPresence(true)}}
@@ -236,7 +242,7 @@ addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가�
     // fake tiles crack, then drop
     if(sec&&sec.tiles&&(me.z||0)<=0){const q=sec.tiles.find(q=>obIn(f,q));if(q&&q.fake&&!obGone(q)){if(!me._obCr||me._obCr.i!==q.i)me._obCr={i:q.i,at:pn};else if(pn-me._obCr.at>220){obLocalTf.add(q.i);toHost("obt",{i:q.i});me._obCr=null;if(typeof sfx==="function")sfx("stomp",.4)}}}
     // over the slime? whoops
-    if((me.z||0)<=0&&!obFloorAt(f,tt)){me._obFallT=pn;me.s="ok";toHost("obx",{x:f.x,y:f.y});if(typeof sfx==="function")sfx("fall",.7);popup(f.x,f.y-50,"으아아~","#fff");return}
+    if((me.z||0)<=0&&!obFloorAt(f,tt)){me._obFallT=pn;me.fa=Date.now();me.s="ok";me._obIce=false;toHost("obx",{x:f.x,y:f.y});if(typeof sfx==="function")sfx("fall",.7);popup(f.x,f.y-50,"으아아~","#fff");return}
     if(f.y<M.ob.line&&me._obSec===M.ob.secs.length-1&&pn-(me._obFq||0)>600){me._obFq=pn;toHost("obf",{})}},
   round(){const M=tdMap();if(M.ob)placeMe(M.spawn())},
   deco(t){const M=tdMap(),s=G.ob;if(!M.ob)return;const tt=G.ph==="play"?obT():0;
@@ -275,6 +281,7 @@ if(typeof HARD_CAP!=="undefined")HARD_CAP.obby=210;
 
 // ---------- bots: follow each section's own route, hop over gaps and anything about to hit them ----------
 if(typeof botAI==="function")botAI("obby",(b,k,dt,now)=>{const s=G.ob,M=tdMap();if(!s||!M.ob||!playing()||s.fin.includes(myPeer)||me._obFallT||me._obFly){tdJoy={x:0,y:0};return}
+  if((me.z||0)>0){const a0=aiOf(b);if(a0.aj)tdJoy=a0.aj;return} // committed to the jump: keep the same direction in the air
   const ai=aiOf(b),f=feet(me.x,me.y),tt=obT(),sec=obSecAt(f.y);if(ai.r!==G.r){ai.r=G.r;for(const key of Object.keys(ai))if(/^(d\d|fk|tt|tr|lx|vis|at|go|t0|dead|atT)$/.test(key)||/^d\d/.test(key))delete ai[key]}
   let tg=sec&&sec.bot?sec.bot(f,ai,k,tt):{x:640,y:f.y-200};if(!sec&&f.y>M.ob.startY-10)tg={x:clamp(f.x,OB.L+120,OB.R-120),y:M.ob.startY-300};
   if(f.y<M.ob.line+200)tg={x:640,y:M.ob.line-60};
@@ -282,14 +289,15 @@ if(typeof botAI==="function")botAI("obby",(b,k,dt,now)=>{const s=G.ob,M=tdMap();
   // on the section's top pad: done with it, keep climbing into the next one
   if(sec&&f.y<sec.y0+OB.TOP+4)tg={x:clamp(f.x,OB.L+150,OB.R-150),y:sec.y0-80};
   // reached the section's own target with nothing left to do: keep climbing into the next one
-  if(Math.hypot(tg.x-f.x,tg.y-f.y)<26&&sec)tg={x:clamp(f.x,OB.L+150,OB.R-150),y:Math.min(tg.y,sec.y0-80)};
+  if(Math.hypot(tg.x-f.x,tg.y-f.y)<26&&sec&&!tg.joy&&tg.y<sec.y0+OB.TOP+30)tg={x:clamp(f.x,OB.L+150,OB.R-150),y:Math.min(tg.y,sec.y0-80)};
   ai.lbl=`${sec?sec.k:'-'}→${Math.round(tg.x)},${Math.round(tg.y)}`;
   const wob=sec&&(sec.k==='tiptoe'||sec.k==='blink')?0:Math.sin(performance.now()/700+aiHash(b.id)%7)*18*(1.2-k.s);
-  const dx=tg.x+wob-f.x,dy=tg.y-f.y,l=Math.hypot(dx,dy)||1;tdJoy=l<10?{x:0,y:0}:{x:dx/l,y:dy/l};
-  if(me.s!=="ok"||(me.z||0)>0)return;
+  const dx=tg.x+wob-f.x,dy=tg.y-f.y,l=Math.hypot(dx,dy)||1;tdJoy=tg.joy?tg.joy:l<10?{x:0,y:0}:{x:dx/l,y:dy/l};
+  ai.aj=tdJoy;if(me.s!=="ok"||(me.z||0)>0)return;
   // hop: the ground ends just ahead, or something is about to hit me
-  const ahead={x:f.x+tdJoy.x*44,y:f.y+tdJoy.y*44},gap=!(sec&&(sec.k==='tiptoe'||sec.k==='blink'))&&!obFloorAt(ahead,tt)&&obFloorAt({x:f.x+tdJoy.x*170,y:f.y+tdJoy.y*170},tt+.5);
+  const ahead={x:f.x+tdJoy.x*44,y:f.y+tdJoy.y*44},gap=!(sec&&(sec.k==='tiptoe'||sec.k==='blink'||sec.noGap))&&!obFloorAt(ahead,tt)&&obFloorAt({x:f.x+tdJoy.x*170,y:f.y+tdJoy.y*170},tt+.5);
   let danger=false;if(sec&&sec.hz&&Math.random()<.35+.6*k.s)danger=!!sec.hz(f,tt+.16,0)||!!sec.hz(ahead,tt+.12,0);
-  if(gap||(danger&&!(sec.k==="conv")))jumpQueued=true;
-  if(!gap&&!obFloorAt(ahead,tt)){tdJoy={x:tdJoy.x*.2,y:Math.sign(dy)*.2}} // don't walk off an edge with nothing to land on
-  else if(sec&&sec.k==="conv"&&danger)tdJoy={x:(640-f.x)/Math.max(1,Math.abs(640-f.x)),y:-.3}});
+  if(gap||tg.j||(danger&&!(sec.k==="conv")))jumpQueued=true;
+  if(!gap&&!tg.j&&!tg.joy&&!obFloorAt(ahead,tt)){tdJoy={x:tdJoy.x*.2,y:Math.sign(dy)*.2}} // don't walk off an edge with nothing to land on
+  else if(sec&&sec.k==="conv"&&danger)tdJoy={x:(640-f.x)/Math.max(1,Math.abs(640-f.x)),y:-.3};
+  ai.aj=tdJoy});

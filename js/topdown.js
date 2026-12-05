@@ -196,17 +196,18 @@ function tdRender(t,now){
   const add=(c,peer,gx,gy,z)=>{c.peer=peer;c.gx=gx;c.gy=gy;c.y=gy-z;c.x=gx;c.z=z;c.noSh=true;if(h.color){const k=h.color(peer);if(k)c.color=k}
     const f=feet(gx,gy);if(peer!==myPeer&&!iAmOut&&M.bush.length&&inBush(M,f)&&Math.hypot(f.x-viewer.x,f.y-viewer.y)>90){c.hide=1}
     if(h.hidden&&h.hidden(c))c.hide=1;if(isHid(peer))c.hide=1;if(!c.hide)list.push({k:f.y,c})};
-  for(const [peer,o] of others){const p=o.p;if(isOut(peer)&&!iAmOut)continue;
+  for(const [peer,o] of others){const p=o.p;if(isOut(peer)&&!iAmOut&&!(Date.now()-(+p.fa||0)<1000))continue;
     add({f:p.f,s:p.s==="held"||p.s==="squash"?"ok":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
-      moving:Math.hypot(+p.vx||0,+p.vy||0)>30,im:p.im,og:1,sp:shoveAge(o,p),ghost:isOut(peer),host:peer===hostPeer},peer,o.dx,o.dy,+p.z||0)}
+      moving:Math.hypot(+p.vx||0,+p.vy||0)>30,im:p.im,og:1,fa:+p.fa||0,sp:shoveAge(o,p),ghost:isOut(peer),host:peer===hostPeer},peer,o.dx,o.dy,+p.z||0)}
   if(h.crowd)for(const n of h.crowd()){const c={f:n.f,s:"ok",color:n.color||"#c8b8a0",name:"",moving:n.mv,og:1,sp:-1e9,npc:1};c.peer=n.id;c.gx=n.x;c.gy=n.y;c.y=n.y;c.x=n.x;c.z=0;c.noSh=true;list.push({k:n.y+PH-8,c})}
-  if(entered)add({f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.hypot(me.vx,me.vy)>30,og:1,sp:now-(me.shoveT||-1e9),
+  if(entered)add({f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.hypot(me.vx,me.vy)>30,og:1,fa:me.fa||0,sp:now-(me.shoveT||-1e9),
     shove:now-(me.shoveT||0)<160,ghost:iAmOut,host:isHost&&others.size>0},myPeer,me.x,me.y,me.z||0);
   list.sort((a,b)=>a.k-b.k);
   spreadLabels(list.filter(it=>it.c).map(it=>it.c));
   for(const it of list){
     if(it.w)drawWall(it.w);else if(it.r)drawRock(it.r);else if(it.b)drawBush(it.b,t);
     else{const c=it.c;
+      if(c.fa&&Date.now()-c.fa<1000){tdDrawFall(c,t);continue}
       if(!c.ghost){const s=1-Math.min(.5,c.z/200);ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(c.gx+PW/2,c.gy+PH,PW*.55*s,7*s,0,0,7);ctx.fill()}
       if(h.drawAs&&h.drawAs(c,t))continue;if(h.under&&!c.ghost)h.under(c,t);drawChar(ctx,c,t);if(h.above&&!c.ghost)h.above(c,t)}}
   for(const f of fx){ctx.globalAlpha=Math.max(0,1-f.t/f.life);if(f.kind==="text"){ctx.textAlign="center";outlined(ctx,f.text,f.x,f.y,f.color,28,FONT_D,5)}else{ctx.fillStyle=f.color;ctx.fillRect(f.x-3,f.y-3,6,6)}}
@@ -220,6 +221,16 @@ function tdRender(t,now){
   if(entered){drawHud(t);xtOverlay()}
   ctx.restore();
 }
+// falling into the void (any top-down mode): a little hop of surprise, then spin, shrink and sink with a splash
+function tdDrawFall(c,t){const u=clamp((Date.now()-c.fa)/1000,0,1),cx=c.gx+PW/2,cy=c.gy+PH-8,M=tdMap();
+  ctx.save();ctx.strokeStyle=`rgba(255,255,255,${.85*(1-u)})`;ctx.lineWidth=4;if(u>.12){const v=(u-.12)/.88;for(const k of [1,.62]){ctx.beginPath();ctx.ellipse(cx,cy+6,14+v*60*k,6+v*22*k,0,0,7);ctx.stroke()}
+    ctx.fillStyle=`rgba(255,255,255,${.9*(1-v)})`;for(let i=0;i<7;i++){const a=Math.PI*(1.1+i*.13),r=10+v*48,h=Math.sin(v*Math.PI)*34;ctx.beginPath();ctx.arc(cx+Math.cos(a)*r*1.4,cy+6-h*(.6+.4*Math.sin(i*2.1)),4*(1-v)+1.5,0,7);ctx.fill()}}
+  const sc=u<.12?1:Math.max(0,1-(u-.12)/.62),dy=u<.12?-Math.sin(u/.12*Math.PI)*22:(u-.12)*70;
+  if(sc>.02){ctx.translate(cx,cy+dy);ctx.rotate((u<.12?0:(u-.12)*9)*((c.f||1)>0?1:-1));ctx.scale(sc,sc);ctx.globalAlpha=Math.min(1,sc*1.6);
+    drawChar(ctx,Object.assign({},c,{x:-PW/2,y:-PH+8,gx:-PW/2,gy:-PH+8,z:0,s:"tumble",ghost:false,name:"",emo:"",moving:true}),t)}
+  ctx.restore()}
+// whoever reports a fall starts the animation (others see it through presence)
+const _toHostTD=toHost;toHost=function(topic,data){if(topic==="fall"&&typeof tdOn==="function"&&tdOn())me.fa=Date.now();return _toHostTD(topic,data)};
 const _renderTD=render;
 render=function(t,now){if(tdOn())tdRender(t,now);else _renderTD(t,now)};
 
