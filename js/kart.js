@@ -62,30 +62,40 @@ function ktInput(){if(BOT)return me._kin||{gas:0,steer:0,drift:false};
   let gas=(tdK.up?1:0)-(tdK.down?1:0),steer=(keys.right?1:0)-(keys.left?1:0);
   if(tdJoy&&Math.hypot(tdJoy.x,tdJoy.y)>.25){const d=ktWrap(Math.atan2(tdJoy.y,tdJoy.x)-(me.ka||0));steer=clamp(d*2.2,-1,1);gas=Math.abs(d)>2.5?-1:1}
   return{gas,steer,drift:!!keys.jump}}
+// the kart has momentum: its velocity only slowly follows where the nose points (grip), and grip drops with speed.
+// So a fast normal turn slides wide and scrubs speed; a drift keeps the speed and lets the nose swing in hard.
 function ktDrive(dt,M,s){const T=M.kt.T,pn=performance.now(),inp=ktInput();let f=feet(me.x,me.y);
   me._ki=ktNear(T,f.x,f.y,me._ki);let lat=ktLat(T,me._ki,f.x,f.y);
   const boost=pn<(me._kbo||0),star=pn<(me._kst||0),spin=pn<(me._kspn||0),small=pn<(me._ksm||0),off=Math.abs(lat)>KT.HW+10;
   let max=KT.MS*(boost?1.5:1)*(star?1.22:1)*(small?.72:1)*(me._krb||1);if(off&&!star)max=Math.min(max,boost?380:KT.OFF*(small?.8:1));
-  let sp=me._ksp||0;
+  let sp=me._ksp||0,va=me._kva==null?(me.ka||0):me._kva;
   if(spin){sp*=Math.pow(.15,dt);me._kdr=0}
   else{if(boost&&sp<max*.9)sp=max*.9;
     if(inp.gas>0)sp+=(sp<max?KT.ACC*(boost?2.4:1):-(sp-max)*3)*dt;
     else if(inp.gas<0)sp=sp>0?sp-KT.BRK*dt:Math.max(-KT.REV,sp-KT.ACC*.6*dt);
     else sp=sp>0?Math.max(0,sp-KT.DRAG*dt):Math.min(0,sp+KT.DRAG*dt);
     if(sp>max&&inp.gas>=0)sp-=(sp-max)*Math.min(1,dt*2.5);
+    const u=clamp(Math.abs(sp)/KT.MS,0,1);
     // drifting: hold the button through a turn, sparks charge up, let go for a boost
     if(inp.drift&&!me._kdr&&Math.abs(inp.steer)>.3&&sp>250){me._kdr=Math.sign(inp.steer);me._kch=0;me.vz=170}
     if(me._kdr){if(!inp.drift||sp<170){const c=me._kch||0;if(c>1.7){me._kbo=pn+1150;if(!BOT&&typeof sfx==="function")sfx("power",.8)}else if(c>.8){me._kbo=pn+600;if(!BOT&&typeof sfx==="function")sfx("power",.5)}me._kdr=0}
-      else{me.ka+=me._kdr*(1.8+1.3*inp.steer*me._kdr)*dt*clamp(sp/320,.6,1);me._kch=(me._kch||0)+dt*(inp.steer*me._kdr>0?1.25:.8)*(off?.4:1)}}
-    else me.ka=(me.ka||0)+inp.steer*2.7*clamp(Math.abs(sp)/220,0,1)*Math.sign(sp||1)*dt}
-  me._ksp=sp;
-  let vx=Math.cos(me.ka)*sp,vy=Math.sin(me.ka)*sp;if(me._kdr){const k=-me._kdr*.17*sp;vx+=-Math.sin(me.ka)*k;vy+=Math.cos(me.ka)*k}
+      else{me.ka+=me._kdr*(2.0+1.15*inp.steer*me._kdr)*dt;me._kch=(me._kch||0)+dt*(inp.steer*me._kdr>0?1.25:.8)*(off?.4:1)}}
+    // normal steering: quick when slow, lazy at full speed
+    else me.ka=(me.ka||0)+inp.steer*(3.0-1.6*u)*clamp(Math.abs(sp)/150,0,1)*Math.sign(sp||1)*dt;
+    // the direction of travel follows the nose with some lag (less grip when fast, much less in a drift); sliding scrubs speed
+    const grip=me._kdr?2.6:off?3:7-3.5*u,slipA=ktWrap(me.ka-va);va+=slipA*(1-Math.exp(-grip*dt));
+    sp-=Math.sign(sp)*Math.min(Math.abs(sp),Math.abs(Math.sin(slipA))*Math.abs(sp)*(me._kdr?.15:.8)*dt)}
+  if(sp<0||Math.abs(sp)<40)va=me.ka;
+  let vx=Math.cos(va)*Math.abs(sp)*(sp<0?-1:1),vy=Math.sin(va)*Math.abs(sp)*(sp<0?-1:1);if(sp<0){vx=Math.cos(me.ka)*sp;vy=Math.sin(me.ka)*sp}
+  const fwd=sp,side=Math.sin(ktWrap(va-me.ka))*Math.abs(sp);me._kva=va;
+  me._ksp=fwd;me._kslip=side;
   me.x+=vx*dt;me.y+=vy*dt;me.vx=me.vy=0;
-  // barriers
+  // barriers: kill the speed going into the wall, keep most of the speed along it
   f=feet(me.x,me.y);me._ki=ktNear(T,f.x,f.y,me._ki);lat=ktLat(T,me._ki,f.x,f.y);
   if(!M.kt.tr.fall&&Math.abs(lat)>KT.WALL-24){const ex=Math.abs(lat)-(KT.WALL-24),sg=Math.sign(lat),nx=-T.TY[me._ki]*sg,ny=T.TX[me._ki]*sg;me.x-=nx*ex;me.y-=ny*ex;
-    if(Math.abs(sp)>150){me._ksp*=.5;me._kdr=0;if(pn-(me._kbmp||0)>400){me._kbmp=pn;if(!BOT&&typeof sfx==="function")sfx("stomp",.5)}}
-    const ta=Math.atan2(T.TY[me._ki],T.TX[me._ki]),d=ktWrap(ta-me.ka);if(Math.abs(d)<Math.PI/2)me.ka+=d*Math.min(1,dt*6)}
+    const into=vx*nx+vy*ny;if(into>0){vx-=into*nx*1.35;vy-=into*ny*1.35;vx*=.8;vy*=.8;me._kdr=0;if(into>150&&pn-(me._kbmp||0)>400){me._kbmp=pn;if(!BOT&&typeof sfx==="function")sfx("stomp",.5)}}
+    const ta=Math.atan2(T.TY[me._ki],T.TX[me._ki]),d=ktWrap(ta-me.ka);if(Math.abs(d)<Math.PI/2)me.ka+=d*Math.min(1,dt*5);me._ksp=Math.hypot(vx,vy)*(me._ksp<0?-1:1);me._kva=Math.atan2(vy,vx)}
+  me._kvx=vx;me._kvy=vy;
   return{lat,off,boost,star,spin,small}}
 
 function ktRank(){const s=G.kt,ps=allPeers();if(!s)return ps;const N=tdMap().kt?tdMap().kt.T.N:1;
@@ -103,7 +113,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
   cfg:{spd:.8},
   make(R){return ktMap(R)},arena(){return tdMap()},
   start(){G.kt={lap:{},ix:{},half:{},fin:[],ft:{},box:{},it:{},bn:[],pj:[],hits:[],lt:null,cut:0,nid:1,fx:null}},
-  round(){const M=tdMap();if(!M.kt)return;const g=ktGrid(M,Math.max(0,allPeers().indexOf(myPeer)));placeMe({x:g.x,y:g.y});me.ka=g.a;me._ksp=0;me._ki=null;me._kdr=0;me._kbo=me._kst=me._kspn=me._ksm=0;
+  round(){const M=tdMap();if(!M.kt)return;const g=ktGrid(M,Math.max(0,allPeers().indexOf(myPeer)));placeMe({x:g.x,y:g.y});me.ka=g.a;me._ksp=0;me._kvx=me._kvy=0;me._kva=null;me._ki=null;me._kdr=0;me._kbo=me._kst=me._kspn=me._ksm=0;
     me._khit=Date.now();me._klt=Date.now();me._kgp=0;me._kgo=0;me._kfall=0;me._kcam=null;me._kfin=0},
   lock(){return true},
   host(){const s=G.kt,M=tdMap();if(!s||!M.kt||Date.now()<G.st)return;const T=M.kt.T,N=T.N,now=Date.now(),dt=Math.min(.05,lastDt||.016),ps=allPeers();
@@ -148,7 +158,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     if(!me._kgo){me._kgo=1;const lead=me._kgp?G.st-me._kgp:-1;if(lead>0&&lead<1000){me._kbo=pn+1100;if(!BOT){popup(feet(me.x,me.y).x,me.y-30,"🚀 스타트 대시!","#ffcf3d");if(typeof sfx==="function")sfx("power",.9)}}
       else if(lead>2200){me._kspn=pn+900;if(!BOT)popup(feet(me.x,me.y).x,me.y-30,"삐끗!","#ff5a6e")}}
     // falling off the rainbow road: back on the track a moment later
-    if(me._kfall){me.vx=me.vy=0;if(pn-me._kfall>1000){me._kfall=0;const p=ktPt(T,me._ki||0,0);placeMe({x:p.x-PW/2,y:p.y-PH+8});me.ka=p.a;me._ksp=0;me._kinv=pn+1500}return}
+    if(me._kfall){me.vx=me.vy=0;if(pn-me._kfall>1000){me._kfall=0;const p=ktPt(T,me._ki||0,0);placeMe({x:p.x-PW/2,y:p.y-PH+8});me.ka=p.a;me._ksp=0;me._kvx=me._kvy=0;me._kva=null;me._kinv=pn+1500}return}
     const st=ktDrive(dt,M,s),f=feet(me.x,me.y);
     if(M.kt.tr.fall&&Math.abs(st.lat)>KT.HW+28&&(me.z||0)<=0){me._kfall=pn;me.fa=Date.now();me._kdr=0;if(!BOT&&typeof sfx==="function")sfx("fall",.7);return}
     // boost pads
@@ -164,7 +174,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     if(s.lt&&s.lt.at>(me._klt||0)){me._klt=s.lt.at;if(s.lt.by!==myPeer&&!st.star){me._ksm=pn+3200;ktSpinMe("⚡ 찌릿!",700)}}
     // skid marks, flags for everyone else's screen
     const ch=me._kch||0;me.kf=(st.boost?1:0)|(st.star?2:0)|(st.spin?4:0)|(me._kdr&&ch>.8&&ch<=1.7?8:0)|(me._kdr&&ch>1.7?16:0)|(st.small?32:0)|(me._kdr?64:0);
-    if(!BOT&&(me._kdr||st.off&&Math.abs(me._ksp)>200)&&Math.random()<.6)ktSkid.push({x:f.x,y:f.y,t:pn,c:st.off?"rgba(80,50,20,.25)":"rgba(20,20,30,.35)"});if(ktSkid.length>500)ktSkid.splice(0,ktSkid.length-500);
+    if(!BOT&&(me._kdr||Math.abs(me._kslip||0)>110||st.off&&Math.abs(me._ksp)>200)&&Math.random()<.6)ktSkid.push({x:f.x,y:f.y,t:pn,c:st.off?"rgba(80,50,20,.25)":"rgba(20,20,30,.35)"});if(ktSkid.length>500)ktSkid.splice(0,ktSkid.length-500);
     if(s.fin.includes(myPeer)&&!me._kfin){me._kfin=1}},
   drawAs(c,t){const cx=c.gx+PW/2,cy=c.gy+PH-8,hop=c.z||0,kf=c.kf|0,sc=kf&32?.68:1;let a=c.ka||0;if(kf&4)a+=t*14;
     ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(cx,cy+4,34*sc,20*sc,0,0,7);ctx.fill();
@@ -217,7 +227,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     if(s.cut){const l=Math.max(0,s.cut-now);ctx.textAlign="center";outlined(ctx,`⏱ 마감 ${Math.ceil(l/1000)}초`,W/2,124,l<8000&&Math.floor(now/250)%2?"#ff5a6e":"#ffcf3d",24,FONT_D,5)}
     const bn=me._kmsg;if(bn&&pn-bn.at<1400){ctx.textAlign="center";outlined(ctx,bn.txt,W/2,H/2+90,bn.col,34,FONT_D,7)}
     hint(["↑ 엑셀 · ←→ 핸들 · Space 꾹 드리프트 → 놓으면 부스트 · ",{k:"grab"}," 아이템"])}});
-function ktSpinMe(txt,ms){const pn=performance.now();me._kspn=pn+(ms||1100);me._kdr=0;me._ksp*=.5;if(!BOT){const f=feet(me.x,me.y);popup(f.x,f.y-50,txt,"#fff");if(typeof sfx==="function")sfx("stomp",.7)}}
+function ktSpinMe(txt,ms){const pn=performance.now();me._kspn=pn+(ms||1100);me._kdr=0;me._ksp*=.5;me._kvx=(me._kvx||0)*.5;me._kvy=(me._kvy||0)*.5;if(!BOT){const f=feet(me.x,me.y);popup(f.x,f.y-50,txt,"#fff");if(typeof sfx==="function")sfx("stomp",.7)}}
 function ktEvents(s){const e=s.fx;if(!e||e.at===me._kfx)return;me._kfx=e.at;if(BOT)return;
   if(e.k==="boom"){ktFx.push({x:e.x,y:e.y,t:performance.now()});if(typeof sfx==="function")sfx("boom",.7)}
   else if(e.k==="fin"){if(e.t===myPeer){me._kFin={n:e.n,at:performance.now()};const f=feet(me.x,me.y);for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,v=200+Math.random()*500;fx.push({kind:"spark",x:f.x,y:f.y-30,vx:Math.cos(a)*v,vy:Math.sin(a)*v-300,g:600,t:0,life:1.4,color:["#ffcf3d","#ff6fb5","#5ad0ff","#7ad05a","#fff"][i%5]})}if(typeof sfx==="function")sfx("coin",1)}
@@ -242,7 +252,7 @@ if(typeof botAI==="function")botAI("kart",(b,k,dt,now)=>{const s=G.kt,M=tdMap();
   const a1=Math.atan2(T.TY[((i+6)%N)],T.TX[((i+6)%N)]),a2=Math.atan2(T.TY[((i+34)%N)],T.TX[((i+34)%N)]),bend=ktWrap(a2-a1);
   let drift=!!me._kdr;if(!me._kdr&&Math.abs(bend)>.55&&sp>330&&Math.random()<.4+.5*k.s)drift=true;if(me._kdr&&(Math.abs(bend)<.2||(me._kch||0)>1.75+(1-k.s)*.6))drift=false;
   let steer=clamp(d*2.4,-1,1);if(me._kdr)steer=clamp(d*3,-1,1);
-  me._kin={gas:Math.abs(d)>1.4&&sp>260?-.4:1,steer,drift:drift&&Math.sign(steer||me._kdr)===(me._kdr||Math.sign(steer))};
+  const lift=!drift&&Math.abs(bend)>.5&&sp>360+Math.random()*40;me._kin={gas:Math.abs(d)>1.4&&sp>260?-.4:lift?(Math.abs(bend)>.9?-.6:0):1,steer,drift:drift&&Math.sign(steer||me._kdr)===(me._kdr||Math.sign(steer))};
   // items
   const it=s.it[myPeer];if(!it||Date.now()<it.t||performance.now()<(ai.iu||0))return;ai.iu=performance.now()+400+Math.random()*900*(1.2-k.s);
   const ahead=r[r.indexOf(myPeer)-1],behind=r[r.indexOf(myPeer)+1],fa=ahead&&ffeet(ahead),fb=behind&&ffeet(behind);
