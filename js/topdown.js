@@ -301,7 +301,7 @@ function addSpots(M){ // keep spots whose front is reachable
 // ================= 🔦 숨바꼭질 =================
 const hideT=()=>[45,60,90].includes(G.opt.ht)?G.opt.ht:60,HIDE_LEAD=12000,HIDE_PING=20000;
 function makeHouse(R){
-  const C=Math.max(3,Math.round(4*mapS())),Rw=Math.max(2,Math.round(3*mapS())),cw=540,ch=450,T=24,w=C*cw,h=Rw*ch,walls=[],rocks=[],spots=[],rooms=[];
+  const C=Math.max(4,Math.round(5.2*mapS())),Rw=Math.max(3,Math.round(3.8*mapS())),cw=540,ch=450,T=24,w=C*cw,h=Rw*ch,walls=[],rocks=[],spots=[],rooms=[];
   const WC={top:"#b8a4d8",side:"#5a4878"};
   const wall=(x,y,ww,hh)=>walls.push(Object.assign({x,y,w:ww,h:hh,z:34},WC));
   wall(0,0,w,T);wall(0,h-T,w,T);wall(0,0,T,h);wall(w-T,0,T,h);
@@ -314,15 +314,15 @@ function makeHouse(R){
   const FURN=[["#a0522d","#6a3418",false],["#d0a060","#906a30",true],["#4a6aa0","#2e4a7a",false],["#c06070","#80404a",true],["#808890","#50585e",false]];
   for(let r=0;r<Rw;r++)for(let c=0;c<C;c++){const x0=c*cw,y0=r*ch;rooms.push({x:x0,y:y0,w:cw,h:ch,f:FL[Math.floor(R()*FL.length)]});
     const put=[];
-    for(let k=0,n=1+Math.floor(R()*3);k<n;k++)for(let tr=0;tr<20;tr++){const fw=60+R()*120,fh=40+R()*60,fx=x0+90+R()*(cw-180-fw),fy=y0+100+R()*(ch-190-fh);
-      if(put.some(q=>fx<q.x+q.w+70&&fx+fw>q.x-70&&fy<q.y+q.h+70&&fy+fh>q.y-70))continue;
+    for(let k=0,n=3+Math.floor(R()*3);k<n;k++)for(let tr=0;tr<30;tr++){const fw=50+R()*110,fh=34+R()*56,fx=x0+56+R()*(cw-112-fw),fy=y0+70+R()*(ch-140-fh);
+      if(put.some(q=>fx<q.x+q.w+48&&fx+fw>q.x-48&&fy<q.y+q.h+52&&fy+fh>q.y-52))continue;
       const F=FURN[Math.floor(R()*FURN.length)];const low=F[2];
       walls.push({x:fx,y:fy,w:fw,h:fh,z:low?16:46,top:F[0],side:F[1],low,deco:low?null:(q,z)=>{ctx.fillStyle="rgba(0,0,0,.2)";for(let yy=q.y-z+8;yy<q.y+q.h-z-4;yy+=14)ctx.fillRect(q.x+6,yy,q.w-12,3)}});put.push({x:fx,y:fy,w:fw,h:fh});break}
-    if(R()<.65)for(let tr=0;tr<30;tr++){const fw=78,fh=34,fx=x0+70+R()*(cw-140-fw),fy=y0+90+R()*(ch-200);
+    for(let cn=0,nc=R()<.35?2:1;cn<nc;cn++)for(let tr=0;tr<30;tr++){const fw=78,fh=34,fx=x0+70+R()*(cw-140-fw),fy=y0+90+R()*(ch-200);
       if(put.some(q=>fx<q.x+q.w+60&&fx+fw>q.x-60&&fy<q.y+q.h+90&&fy+fh>q.y-120))continue;
       const cab={x:fx,y:fy,w:fw,h:fh,z:86,top:"#8a5a3a",side:"#a0683e",deco:cabinetDeco};walls.push(cab);spots.push({kind:"cab",x:fx+fw/2,y:fy+fh+26,ix:fx+fw/2,iy:fy+fh+22,r:58,ref:cab});
       put.push({x:fx,y:fy,w:fw,h:fh+50});break}
-    for(let k=0,n=Math.floor(R()*2.2);k<n;k++)for(let tr=0;tr<20;tr++){const bx=x0+80+R()*(cw-160),by=y0+100+R()*(ch-180);
+    for(let k=0,n=1+Math.floor(R()*2.5);k<n;k++)for(let tr=0;tr<20;tr++){const bx=x0+80+R()*(cw-160),by=y0+100+R()*(ch-180);
       if(put.some(q=>bx>q.x-60&&bx<q.x+q.w+60&&by>q.y-60&&by<q.y+q.h+80))continue;const pot={x:bx,y:by,r:22,pot:1};rocks.push(pot);
       spots.push({kind:"pot",x:bx,y:by+44,ix:bx,iy:by+10,r:66,ref:pot});put.push({x:bx-40,y:by-60,w:80,h:120});break}}
   return addSpots({id:"house",w,h,walls,rocks,spots,void:"#0a0716",

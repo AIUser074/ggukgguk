@@ -17,8 +17,8 @@ const MG_THEMES={
   house:{name:"🏠 집",top:"#b8a4d8",side:"#5a4878",edge:"#382a52",cor:["#5a4a3a","#544434"],void:"#0a0716",
     floors:[["#6a4a30","#5a3c26","p"],["#3a5a7a","#34506e","t"],["#7a6a40","#6a5a34","p"],["#5a3a5a","#4e324e","t"]],spots:["cab","pot","pot"],props:"house"},
 };
-function genMap(R,themeId){
-  const th=MG_THEMES[themeId]||MG_THEMES.dungeon,T=MG_T,ms=mapS(),GW=Math.round(MG_W*ms),GH=Math.round(MG_H*ms),N=GW*GH,NR=Math.round(13*ms*ms);
+function genMap(R,themeId,big){
+  const th=MG_THEMES[themeId]||MG_THEMES.dungeon,T=MG_T,ms=mapS()*(big?1.35:1),GW=Math.round(MG_W*ms),GH=Math.round(MG_H*ms),N=GW*GH,NR=Math.round(13*ms*ms);
   const g=new Uint8Array(N),rid=new Int16Array(N).fill(-1),at=(x,y)=>x<0||y<0||x>=GW||y>=GH?0:g[y*GW+x];
   const rooms=[];
   for(let tr=0;tr<600&&rooms.length<NR;tr++){const w=6+Math.floor(R()*7),h=5+Math.floor(R()*5),x=1+Math.floor(R()*(GW-w-2)),y=1+Math.floor(R()*(GH-h-2));
@@ -42,7 +42,7 @@ function genMap(R,themeId){
     while(e<GW&&!g[y*GW+e]&&fl(e,y+1)===below&&fl(e,y-1)===above)e++;
     walls.push({x:x*T,y:y*T,w:(e-x)*T,h:T,z:44,gen:1,front:below,ab:above,le:fl(x-1,y),re:fl(e,y),top:th.top,side:th.side,edge:th.edge});x=e}}
   const M={id:"gen-"+themeId,theme:th.name,w:GW*T,h:GH*T,walls,rocks:[],spots:[],lights:[],void:th.void,grid:null,rooms};
-  dressRooms(M,R,th,rooms,g,rid,GW,GH,T);
+  dressRooms(M,R,th,rooms,g,rid,GW,GH,T,big);
   M.floor=()=>{const x0=Math.floor(camX/T)-1,x1=Math.ceil((camX+W)/T)+1,y0=Math.floor(camY/T)-1,y1=Math.ceil((camY+H)/T)+2;
     for(let y=Math.max(0,y0);y<Math.min(GH,y1);y++)for(let x=Math.max(0,x0);x<Math.min(GW,x1);x++){const i=y*GW+x;if(!g[i])continue;const r=rid[i];
       let c;if(r>=0){const f=rooms[r].f;c=f[2]==="p"?(y%2?f[0]:f[1]):((x+y)%2?f[0]:f[1])}else c=(x+y)%2?th.cor[0]:th.cor[1];
@@ -55,7 +55,7 @@ function genMap(R,themeId){
   return addSpots(M);
 }
 // props, hiding spots and lights per room
-function dressRooms(M,R,th,rooms,g,rid,GW,GH,T){
+function dressRooms(M,R,th,rooms,g,rid,GW,GH,T,big){
   const isRoom=(x,y,i)=>x>=0&&y>=0&&x<GW&&y<GH&&rid[y*GW+x]===i;
   M.rugs=[];
   rooms.forEach((r,i)=>{const X=r.x*T,Y=r.y*T,RW=r.w*T,RH=r.h*T,put=[];
@@ -77,7 +77,7 @@ function dressRooms(M,R,th,rooms,g,rid,GW,GH,T){
       const rr=kind==="pod"?24:22,x=X+50+R()*(RW-100),y=Y+50+R()*(RH-120);if(!free(x-rr,y-rr,rr*2,rr*2+60))continue;
       const k={x,y,r:rr,[kind]:1};if(kind==="pot")k.pot=1;M.rocks.push(k);put.push({x:x-rr,y:y-rr,w:rr*2,h:rr*2+60});
       M.spots.push({kind,x,y:y+rr+22,ix:x,iy:y+10,r:64,ref:k});return}};
-    const nSpots=R()<.45?2:1;for(let k=0;k<nSpots;k++)spot(th.spots[Math.floor(R()*th.spots.length)]);
+    const nSpots=big?(R()<.5?3:2):(R()<.45?2:1);for(let k=0;k<nSpots;k++)spot(th.spots[Math.floor(R()*th.spots.length)]);
     // furniture per theme
     const P=th.props;
     if(P==="school"&&r.w>=7&&r.h>=6){for(let y=Y+110;y<Y+RH-70;y+=78)for(let x=X+50;x<X+RW-90;x+=96)if(free(x,y,56,30,8))wall(x,y,56,30,18,"#c89a5a","#8a6a3a",true,null);
@@ -88,6 +88,10 @@ function dressRooms(M,R,th,rooms,g,rid,GW,GH,T){
     else if(P==="ship"){for(let k=0;k<1+Math.floor(R()*2);k++){const w=70,h=34,x=X+50+R()*(RW-100-w),y=Y+50+R()*(RH-110);if(free(x,y,w,h,16))wall(x,y,w,h,26,"#5a6a80","#2e3a4c",true,consoleDeco)}}
     else if(P==="house"){if(R()<.7){const w=RW*.4,h=RH*.35;M.rugs.push({x:X+RW/2-w/2,y:Y+RH/2-h/2,w,h,c:["#8a3a4a","#3a5a8a","#5a7a3a"][Math.floor(R()*3)]})}
       for(let k=0;k<1+Math.floor(R()*2);k++){const w=60+R()*90,h=36+R()*40,x=X+60+R()*(RW-120-w),y=Y+70+R()*(RH-140-h);if(free(x,y,w,h,40))wall(x,y,w,h,R()<.5?16:42,"#a0522d","#6a3418",R()<.5,null)}}
+    // hide-and-seek gets extra clutter in every room: more things to break line of sight and sneak around
+    if(big){const CL=[["#a0522d","#6a3418"],["#4a6aa0","#2e4a7a"],["#808890","#50585e"],["#6a8a4a","#46602e"],["#c09060","#8a6438"]];
+      for(let k=0,n=3+Math.floor(R()*3);k<n;k++)for(let tr=0;tr<20;tr++){const w=40+R()*70,h=30+R()*44,x=X+40+R()*(RW-80-w),y=Y+50+R()*(RH-110-h);if(!free(x,y,w,h,34))continue;
+        const c=CL[Math.floor(R()*CL.length)],low=R()<.45;wall(x,y,w,h,low?18:44,c[0],c[1],low,null);break}}
     // lights: torches on the north wall of dungeon rooms, strip lights on the ship
     if(th.torches)for(let x=X+70;x<X+RW-40;x+=180)M.lights.push({k:"torch",x,y:Y,r:170});
     if(th.strips&&R()<.7)M.lights.push({k:"strip",x:X+RW/2,y:Y,r:150});
@@ -131,8 +135,8 @@ tdDark=function(M,vx,vy,R,alpha){_tdDarkG(M,vx,vy,R,alpha);if(!M.lights||!M.ligh
 function tdNear(M,x,y){for(let r=0;r<900;r+=24)for(let k=0;k<16;k++){const a=k/16*Math.PI*2,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;if(tdFree(M,px,py,FR+10))return{x:px-PW/2,y:py-PH+8}}return tdSpawn(M)}
 // which map a round gets: a theme by seed (some keep the hand-made house/town in the mix)
 const HIDE_MAPS=["house0","house","school","hospital","dungeon","mart","ship"],ZOMBIE_MAPS=["town","school","hospital","dungeon","mart","ship"];
-function pickMap(list,R){const id=list[Math.floor(R()*list.length)];return id==="house0"?makeHouse(R):id==="town"?makeTown(R):genMap(R,id)}
-XT.hide.make=R=>pickMap(HIDE_MAPS,R);XT.zombie.make=R=>pickMap(ZOMBIE_MAPS,R);
+function pickMap(list,R,big){const id=list[Math.floor(R()*list.length)];return id==="house0"?makeHouse(R):id==="town"?makeTown(R):genMap(R,id,big)}
+XT.hide.make=R=>pickMap(HIDE_MAPS,R,true);XT.zombie.make=R=>pickMap(ZOMBIE_MAPS,R);
 XT.hide.round=function(){const M=tdMap(),s=G.hd;const sk=s&&s.sk.includes(myPeer);placeMe(sk?tdNear(M,M.w/2,M.h/2):tdSpawn(M))};
 // the map's theme name pops up at the start of the round
 const _drawHudG=drawHud;
