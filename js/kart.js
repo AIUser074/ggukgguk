@@ -43,10 +43,10 @@ function ktMap(R){const tr=KT_TRACKS[Math.floor(R()*KT_TRACKS.length)],T=ktSplin
   return M}
 function ktGrid(M,k){const T=M.kt.T,row=Math.floor(k/2),side=k%2,p=ktPt(T,T.N-12-row*9,(side?58:-58)+(row%2?14:-14));return{x:p.x-PW/2,y:p.y-PH+8,a:p.a}}
 
-function ktFloor(M,t){const o=M.kt,T=o.T,th=o.tr.th,x0=camX,y0=camY;ctx.fillStyle=th.bg;ctx.fillRect(x0-20,y0-20,W+40,H+40);
-  if(th.stars){for(const s of o.stars){if(s.x<x0-10||s.x>x0+W+10||s.y<y0-10||s.y>y0+H+10)continue;ctx.globalAlpha=.4+.6*Math.abs(Math.sin(t*1.5+s.p));ctx.fillStyle="#fff";ctx.fillRect(s.x,s.y,s.r*2,s.r*2)}ctx.globalAlpha=1}
-  else{ctx.fillStyle=th.bg2;for(let y=Math.floor(y0/120)*120;y<y0+H+120;y+=120)for(let x=Math.floor(x0/120)*120+((y/120)%2)*60;x<x0+W+120;x+=120)ctx.fillRect(x,y,60,60);
-    if(th.palms){ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;for(let y=Math.floor(y0/90)*90;y<y0+H+90;y+=90){ctx.beginPath();for(let x=x0-40;x<x0+W+40;x+=30){const yy=y+Math.sin(x*.02+t*2+y)*6;x===x0-40?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}ctx.stroke()}}}
+function ktFloor(M,t){const o=M.kt,T=o.T,th=o.tr.th,R=tdRotNow?Math.hypot(W,H):0,x0=tdRotNow?tdRotNow.x-R:camX,y0=tdRotNow?tdRotNow.y-R:camY,VW=tdRotNow?2*R:W,VH=tdRotNow?2*R:H;ctx.fillStyle=th.bg;ctx.fillRect(x0-20,y0-20,VW+40,VH+40);
+  if(th.stars){for(const s of o.stars){if(s.x<x0-10||s.x>x0+VW+10||s.y<y0-10||s.y>y0+VH+10)continue;ctx.globalAlpha=.4+.6*Math.abs(Math.sin(t*1.5+s.p));ctx.fillStyle="#fff";ctx.fillRect(s.x,s.y,s.r*2,s.r*2)}ctx.globalAlpha=1}
+  else{ctx.fillStyle=th.bg2;for(let y=Math.floor(y0/120)*120;y<y0+VH+120;y+=120)for(let x=Math.floor(x0/120)*120+((y/120)%2)*60;x<x0+VW+120;x+=120)ctx.fillRect(x,y,60,60);
+    if(th.palms){ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;for(let y=Math.floor(y0/90)*90;y<y0+VH+90;y+=90){ctx.beginPath();for(let x=x0-40;x<x0+VW+40;x+=30){const yy=y+Math.sin(x*.02+t*2+y)*6;x===x0-40?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}ctx.stroke()}}}
   ctx.lineJoin="round";ctx.lineCap="round";const P=o.path,st=(w,c,dash)=>{ctx.lineWidth=w;ctx.strokeStyle=c;ctx.setLineDash(dash||[]);ctx.stroke(P);ctx.setLineDash([])};
   if(o.tr.fall){ // rainbow road: glowing stripes, nothing at the edges
     ctx.save();ctx.shadowColor="#c07aff";ctx.shadowBlur=40;st(KT.HW*2+30,"rgba(160,90,255,.35)");ctx.restore();
@@ -60,7 +60,7 @@ function ktFloor(M,t){const o=M.kt,T=o.T,th=o.tr.th,x0=camX,y0=camY;ctx.fillStyl
 // ---------- local driving ----------
 function ktInput(){if(BOT)return me._kin||{gas:0,steer:0,drift:false};
   let gas=(tdK.up?1:0)-(tdK.down?1:0),steer=(keys.right?1:0)-(keys.left?1:0);
-  if(tdJoy&&Math.hypot(tdJoy.x,tdJoy.y)>.25){const d=ktWrap(Math.atan2(tdJoy.y,tdJoy.x)-(me.ka||0));steer=clamp(d*2.2,-1,1);gas=Math.abs(d)>2.5?-1:1}
+  if(tdJoy&&Math.hypot(tdJoy.x,tdJoy.y)>.25){const d=ktWrap(Math.atan2(tdJoy.y,tdJoy.x)+(tdRotNow?tdRotNow.a:0)-(me.ka||0));steer=clamp(d*2.2,-1,1);gas=Math.abs(d)>2.5?-1:1}
   return{gas,steer,drift:!!keys.jump}}
 // the kart has momentum: its velocity only slowly follows where the nose points (grip), and grip drops with speed.
 // So a fast normal turn slides wide and scrubs speed; a drift keeps the speed and lets the nose swing in hard.
@@ -114,7 +114,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
   make(R){return ktMap(R)},arena(){return tdMap()},
   start(){G.kt={lap:{},ix:{},half:{},fin:[],ft:{},box:{},it:{},bn:[],pj:[],hits:[],lt:null,cut:0,nid:1,fx:null}},
   round(){const M=tdMap();if(!M.kt)return;const g=ktGrid(M,Math.max(0,allPeers().indexOf(myPeer)));placeMe({x:g.x,y:g.y});me.ka=g.a;me._ksp=0;me._kvx=me._kvy=0;me._kva=null;me._ki=null;me._kdr=0;me._kbo=me._kst=me._kspn=me._ksm=0;
-    me._khit=Date.now();me._klt=Date.now();me._kgp=0;me._kgo=0;me._kfall=0;me._kcam=null;me._kfin=0},
+    me._khit=Date.now();me._klt=Date.now();me._kgp=0;me._kgo=0;me._kfall=0;me._kcam=null;me._kca=null;me._kfin=0},
   lock(){return true},
   host(){const s=G.kt,M=tdMap();if(!s||!M.kt||Date.now()<G.st)return;const T=M.kt.T,N=T.N,now=Date.now(),dt=Math.min(.05,lastDt||.016),ps=allPeers();
     for(const p of ps){const f=ffeet(p);if(!f)continue;const prev=s.ix[p],i=ktNear(T,f.x,f.y,prev);s.lap[p]=s.lap[p]||0;
@@ -150,6 +150,8 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     if(it.k==="star"){me._kst=pn+7000;me._kspn=0;me._ksm=0;if(typeof sfx==="function")sfx("power",1)}
     const f=feet(me.x,me.y);toHost("kus",{x:Math.round(f.x),y:Math.round(f.y),a:Math.round((me.ka||0)*1000)/1000});return true},
   btn(){const s=G.kt,it=s&&s.it[myPeer];return it?`${KT_ITEMS[it.k].i} 사용`:"아이템"},
+  camRot(){const pn=performance.now(),dt=Math.min(.05,(pn-(me._kct||pn))/1000);me._kct=pn;const f=feet(me.x,me.y),want=(me.ka||0)+Math.PI/2;
+    if(me._kca==null)me._kca=want;me._kca+=ktWrap(want-me._kca)*Math.min(1,dt*4.5);return{x:f.x,y:f.y-12,a:me._kca,sy:H*.66}},
   cam(dt,M){const f=feet(me.x,me.y),sp=me._ksp||0,tx=f.x+Math.cos(me.ka||0)*sp*.42,ty=f.y+Math.sin(me.ka||0)*sp*.42;if(!me._kcam)me._kcam={x:tx,y:ty};
     const k=Math.min(1,dt*3);me._kcam.x+=(tx-me._kcam.x)*k;me._kcam.y+=(ty-me._kcam.y)*k;return me._kcam},
   tick(dt,now){const s=G.kt,M=tdMap();if(!s||!M.kt)return;ktEvents(s);const pn=performance.now(),T=M.kt.T;
@@ -187,7 +189,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.arc(30,-9,2.5,0,7);ctx.arc(30,7,2.5,0,7);ctx.fill();
     if(kf&2){ctx.strokeStyle=`hsl(${(t*600)%360},100%,60%)`;ctx.lineWidth=4;roundRect(ctx,-34,-20,68,38,13);ctx.stroke()}
     ctx.restore();
-    ctx.save();ctx.translate(cx,cy-hop-8*sc);ctx.scale(.56*sc,.56*sc);drawChar(ctx,Object.assign({},c,{x:-PW/2,y:-PH+8,gx:-PW/2,gy:-PH+8,z:0,s:kf&4?"tumble":"ok",name:"",moving:false}),t);ctx.restore();
+    ctx.save();ctx.translate(cx,cy-hop-8*sc);if(tdRotNow)ctx.rotate(tdRotNow.a);if(!c.isMe&&c.name){ctx.textAlign="center";outlined(ctx,c.name,0,-44,"#fff",14,FONT_B,4)}ctx.scale(.56*sc,.56*sc);drawChar(ctx,Object.assign({},c,{x:-PW/2,y:-PH+8,gx:-PW/2,gy:-PH+8,z:0,s:kf&4?"tumble":"ok",name:"",moving:false}),t);ctx.restore();
     if(kf&2){ctx.globalAlpha=.25;ctx.fillStyle=`hsl(${(t*600)%360},100%,60%)`;ctx.beginPath();ctx.arc(cx,cy-12,40,0,7);ctx.fill();ctx.globalAlpha=1}
     return true},
   deco(t){const M=tdMap(),s=G.kt;if(!M.kt)return;const pn=performance.now(),now=Date.now();
@@ -196,9 +198,9 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
       for(let k=0;k<3;k++){const ph=((t*3+k/3)%1);ctx.fillStyle=`rgba(255,${180+ph*70|0},60,${.4+.6*(1-ph)})`;const x=-28+k*20;ctx.beginPath();ctx.moveTo(x,-24);ctx.lineTo(x+16,0);ctx.lineTo(x,24);ctx.lineTo(x+8,0);ctx.closePath();ctx.fill()}ctx.restore()}
     for(const q of M.kt.boxes){if(s&&now<(s.box[q.i]||0))continue;const bob=Math.sin(t*3+q.i)*4;ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(q.x,q.y+12,16,6,0,0,7);ctx.fill();
       ctx.save();ctx.translate(q.x,q.y-10+bob);ctx.rotate(Math.PI/4+t*.8);ctx.fillStyle=`hsl(${(t*120+q.i*30)%360},90%,62%)`;roundRect(ctx,-15,-15,30,30,6);ctx.fill();ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=3;ctx.stroke();ctx.restore();
-      ctx.textAlign="center";outlined(ctx,"?",q.x,q.y-2+bob,"#fff",20,FONT_D,4)}
+      ctx.textAlign="center";ctx.save();ctx.translate(q.x,q.y-2+bob);if(tdRotNow)ctx.rotate(tdRotNow.a);outlined(ctx,"?",0,7,"#fff",20,FONT_D,4);ctx.restore()}
     if(!s)return;ctx.textAlign="center";ctx.font=`28px ${FONT_D}`;
-    for(const b of s.bn){ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(b.x,b.y+8,14,5,0,0,7);ctx.fill();ctx.fillText("🍌",b.x,b.y+8)}
+    for(const b of s.bn){ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(b.x,b.y+8,14,5,0,0,7);ctx.fill();ctx.save();ctx.translate(b.x,b.y);if(tdRotNow)ctx.rotate(tdRotNow.a);ctx.fillText("🍌",0,8);ctx.restore()}
     for(const q of s.pj){ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(q.x,q.y+10,16,6,0,0,7);ctx.fill();
       if(q.k==="b"){ctx.fillStyle="#1a1a26";ctx.beginPath();ctx.arc(q.x,q.y-4,15,0,7);ctx.fill();ctx.fillStyle=Math.floor(t*16)%2?"#ffcf3d":"#ff5a3a";ctx.beginPath();ctx.arc(q.x+10,q.y-18,4,0,7);ctx.fill()}
       else{const c1=q.k==="r"?"#ff3a4a":"#3ac45a";ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(q.x,q.y-4,16,0,7);ctx.fill();ctx.fillStyle=c1;ctx.beginPath();ctx.arc(q.x,q.y-6,13,0,7);ctx.fill();
@@ -216,10 +218,10 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     // minimap
     const mw=230,mh=mw*M.h/M.w,mx=W-mw-18,my=14,ms=mw/M.w;ctx.fillStyle="rgba(18,13,34,.72)";roundRect(ctx,mx-8,my-8,mw+16,mh+16,12);ctx.fill();
     ctx.save();ctx.translate(mx,my);ctx.scale(ms,ms);ctx.lineJoin="round";ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=KT.HW*1.6;ctx.stroke(M.kt.path);ctx.strokeStyle="#5a5e6e";ctx.lineWidth=KT.HW*1.1;ctx.stroke(M.kt.path);ctx.restore();
+    {const f=feet(me.x,me.y),a=me.ka||0,x=mx+f.x*ms,y=my+f.y*ms;ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.moveTo(x+Math.cos(a)*14,y+Math.sin(a)*14);ctx.lineTo(x+Math.cos(a+2.5)*8,y+Math.sin(a+2.5)*8);ctx.lineTo(x+Math.cos(a-2.5)*8,y+Math.sin(a-2.5)*8);ctx.closePath();ctx.fill()}
     for(const p of r.slice().reverse()){const f=p===myPeer?feet(me.x,me.y):ffeet(p);if(!f)continue;const mine=p===myPeer;ctx.fillStyle="#000";ctx.beginPath();ctx.arc(mx+f.x*ms,my+f.y*ms,mine?7:5,0,7);ctx.fill();ctx.fillStyle=mine?"#ffcf3d":peerColor(p);ctx.beginPath();ctx.arc(mx+f.x*ms,my+f.y*ms,mine?5.5:3.8,0,7);ctx.fill()}
     // banners
-    if(now-G.st<2500&&now>G.st-4000){ctx.textAlign="center";outlined(ctx,M.kt.tr.n,W/2,H/2-150,"#fff",40,FONT_D,8)}
-    if(now>=G.st&&now-G.st<900){ctx.textAlign="center";outlined(ctx,"GO!",W/2,H/2-40,"#5ef0c0",96,FONT_D,12)}
+    if(now-G.st<2500&&now>G.st-4000){ctx.textAlign="center";outlined(ctx,M.kt.tr.n,W/2,H/2-210,"#fff",40,FONT_D,8)}
     if(lap===KT.LAPS&&fin<0){if(!me._kfl)me._kfl=pn;if(pn-me._kfl<2200){ctx.textAlign="center";outlined(ctx,"🏁 마지막 바퀴!",W/2,H/2-120,"#ff7a8a",46,FONT_D,8)}}else me._kfl=lap===KT.LAPS?me._kfl:0;
     {const i=me._ki;if(i!=null&&Math.abs(me._ksp||0)>120){const d=Math.cos(me.ka-Math.atan2(T.TY[i],T.TX[i]));if(d<-.3){if(!me._kww)me._kww=pn}else me._kww=0}else me._kww=0;
       if(me._kww&&pn-me._kww>1200&&fin<0){ctx.textAlign="center";outlined(ctx,"↩ 역주행!",W/2,H/2-60,"#ff5a6e",44,FONT_D,8)}}

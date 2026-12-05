@@ -180,15 +180,18 @@ function tdDark(M,vx,vy,R,alpha){
   for(const L of M.lights||[]){const lx=L.x-camX,ly=L.y+30-camY;if(lx<-300||lx>W+300||ly<-300||ly>H+300)continue;
     const lg=dkx.createRadialGradient(lx,ly,10,lx,ly,L.r);lg.addColorStop(0,"rgba(0,0,0,.85)");lg.addColorStop(1,"rgba(0,0,0,0)");dkx.fillStyle=lg;dkx.fillRect(lx-L.r,ly-L.r,L.r*2,L.r*2)}
   dkx.globalCompositeOperation="source-over";ctx.drawImage(dk,0,0,W,H)}
+let tdRotNow=null;
 function tdRender(t,now){
   ctx.setTransform(RS,0,0,RS,0,0);
   const h=XT[G.m],M=tdMap();
   ctx.save();if(now<shakeUntil)ctx.translate((Math.random()-.5)*10,(Math.random()-.5)*10);
   ctx.fillStyle=M.void||"#120d22";ctx.fillRect(0,0,W,H);
-  ctx.save();ctx.translate(-camX,-camY);
+  // a mode can spin the camera (kart racing: the way you're driving is always up)
+  const rot=h.camRot&&G.ph==="play"&&entered?h.camRot():null;tdRotNow=rot;
+  ctx.save();if(rot){ctx.translate(W/2,rot.sy);ctx.rotate(-rot.a);ctx.translate(-rot.x,-rot.y)}else ctx.translate(-camX,-camY);
   if(M.floor)M.floor(t);
   xtDeco(t);
-  const list=[],vw=camX-200,vE=camX+W+200,vN=camY-200,vS=camY+H+260,iAmOut=isOut(myPeer);
+  const RR=rot?Math.hypot(W,H):0,list=[],vw=rot?rot.x-RR:camX-200,vE=rot?rot.x+RR:camX+W+200,vN=rot?rot.y-RR:camY-200,vS=rot?rot.y+RR:camY+H+260,iAmOut=isOut(myPeer);
   for(const w of M.walls)if(w.x+w.w>vw&&w.x<vE&&w.y+w.h>vN&&w.y<vS)list.push({k:w.y+w.h,w});
   for(const r of M.rocks)if(r.x>vw&&r.x<vE&&r.y>vN&&r.y<vS)list.push({k:r.y,r});
   for(const b of M.bush)if(b.x>vw&&b.x<vE&&b.y>vN&&b.y<vS)list.push({k:b.y+b.r*.3,b});
@@ -210,7 +213,7 @@ function tdRender(t,now){
       if(c.fa&&Date.now()-c.fa<1000){tdDrawFall(c,t);continue}
       if(!c.ghost){const s=1-Math.min(.5,c.z/200);ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(c.gx+PW/2,c.gy+PH,PW*.55*s,7*s,0,0,7);ctx.fill()}
       if(h.drawAs&&h.drawAs(c,t))continue;if(h.under&&!c.ghost)h.under(c,t);drawChar(ctx,c,t);if(h.above&&!c.ghost)h.above(c,t)}}
-  for(const f of fx){ctx.globalAlpha=Math.max(0,1-f.t/f.life);if(f.kind==="text"){ctx.textAlign="center";outlined(ctx,f.text,f.x,f.y,f.color,28,FONT_D,5)}else{ctx.fillStyle=f.color;ctx.fillRect(f.x-3,f.y-3,6,6)}}
+  for(const f of fx){ctx.globalAlpha=Math.max(0,1-f.t/f.life);if(f.kind==="text"){ctx.textAlign="center";if(rot){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(rot.a);outlined(ctx,f.text,0,0,f.color,28,FONT_D,5);ctx.restore()}else outlined(ctx,f.text,f.x,f.y,f.color,28,FONT_D,5)}else{ctx.fillStyle=f.color;ctx.fillRect(f.x-3,f.y-3,6,6)}}
   ctx.globalAlpha=1;
   if(M.top)M.top(t);
   spotPrompt(M,t);
