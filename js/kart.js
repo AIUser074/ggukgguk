@@ -32,7 +32,7 @@ const KT_TRACKS=[
     th:{bg:"#1e1630",bg2:"#241a3a",pat:"checker",run:"#2e2442",road:"#3a3448",road2:"#423c52",curbA:"#9a5aff",curbB:"#1a1424",wallA:"#0a0810",wallB:"#5a4a6a",line:"rgba(200,180,255,.45)",decor:["tomb","tomb","deadtree"],ghosts:1}}];
 const KT_ZONE={ice:{c:"rgba(200,240,255,.75)",e:"#ffffff",n:"빙판"},sand:{c:"rgba(230,190,110,.85)",e:"#c89a5a",n:"모래"},oil:{c:"rgba(20,10,30,.8)",e:"#7a3aff",n:"기름"},
   choco:{c:"rgba(90,50,30,.9)",e:"#5a3018",n:"초코"},mud:{c:"rgba(90,60,30,.85)",e:"#4a3018",n:"진흙"}};
-const KT_ITEMS={mush:{i:"🍄",n:"버섯"},mush3:{i:"🍄",n:"버섯 x3"},ban:{i:"🍌",n:"바나나"},green:{i:"🟢",n:"초록 등껍질"},red:{i:"🔴",n:"빨간 등껍질"},bomb:{i:"💣",n:"폭탄"},star:{i:"⭐",n:"스타"},light:{i:"⚡",n:"번개"}};
+const KT_ITEMS={mush:{i:"🍄",n:"버섯"},mush3:{i:"🍄",n:"버섯 x3"},ban:{i:"🍌",n:"바나나"},green:{i:"🟢",n:"초록 등껍질"},red:{i:"🔴",n:"빨간 등껍질"},bomb:{i:"💣",n:"폭탄"},star:{i:"⭐",n:"스타"},light:{i:"⚡",n:"번개"},web:{i:"🕸️",n:"거미줄"}};
 const ktWrap=a=>{while(a>Math.PI)a-=Math.PI*2;while(a<-Math.PI)a+=Math.PI*2;return a};
 
 // a smooth closed loop through the control points
@@ -136,7 +136,7 @@ function ktDrive(dt,M,s){const T=M.kt.T,pn=performance.now(),inp=ktInput();let f
   const boost=pn<(me._kbo||0),star=pn<(me._kst||0),spin=pn<(me._kspn||0),small=pn<(me._ksm||0),off=Math.abs(lat)>KT.HW+10;
   let zk=null;for(const z of M.kt.zones)if(Math.hypot(f.x-z.x,f.y-z.y)<z.r*.85){zk=z.k;break}const slick=(zk==="ice"||zk==="oil")&&!star,sticky=(zk==="sand"||zk==="mud"||zk==="choco")&&!star;
   if(zk!==me._kzk){me._kzk=zk;if(zk&&!BOT){const fz=feet(me.x,me.y);popup(fz.x,fz.y-40,slick?"미끌~!":"끈적…","#fff")}}
-  let max=KT.MS*(boost?1.5:1)*(star?1.22:1)*(small?.72:1)*(sticky?.58:1)*(me._krb||1);if(off&&!star)max=Math.min(max,boost?380:KT.OFF*(small?.8:1));
+  let max=KT.MS*(boost?1.5:1)*(star?1.22:1)*(small?.72:1)*(sticky?.58:1)*(pn<(me._kweb||0)&&!star?.55:1)*(me._krb||1);if(off&&!star)max=Math.min(max,boost?380:KT.OFF*(small?.8:1));
   let sp=me._ksp||0,va=me._kva==null?(me.ka||0):me._kva;
   if(spin){sp*=Math.pow(.15,dt);me._kdr=0}
   else{if(boost&&sp<max*.9)sp=max*.9;
@@ -174,6 +174,8 @@ function ktRoll(p){const r=ktRank(),n=r.length,k=n>1?r.indexOf(p)/(n-1):.5,
   // far behind the leader? mushrooms x3 become very likely (1/5 lap behind: ~60%, 1/4: ~70%, half a lap or more: ~85%)
   const s=G.kt,N=tdMap().kt.T.N,prog=q=>(s.lap[q]||0)*N+(s.ix[q]||0),gap=r[0]&&r[0]!==p?(prog(r[0])-prog(p))/N:0,g=clamp((gap-.08)/.4,0,1);
   if(g>0){const rest=Object.values(W).reduce((a,c)=>a+c,0)-(W.mush3||0);W.mush3=Math.max(W.mush3||0,rest*(g*5.5))}
+  // everyone but the leader: a web shot at the racer right in front of you
+  if(n>=2&&r.indexOf(p)>0&&Math.random()<.16)return"web";
   let t=Math.random()*Object.values(W).reduce((a,c)=>a+c,0);for(const [key,w] of Object.entries(W)){if((t-=w)<0)return key}return"mush"}
 function ktOver(s){const ps=allPeers(),r=ktRank(),N=tdMap().kt.T.N;
   const L=r.map(p=>{const i=s.fin.indexOf(p);return{n:peerName(p),v:i>=0?`🏁 ${i+1}등 · ${(s.ft[p]/1000).toFixed(1)}초`:`${clamp(s.lap[p]||0,1,KT.LAPS)}/${KT.LAPS}바퀴 · ${Math.round(Math.max(0,((s.lap[p]||1)-1)*N+(s.ix[p]||0))/(KT.LAPS*N)*100)}%`}});
@@ -197,7 +199,12 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
       if(i>N*.4&&i<N*.6)s.half[p]=true;s.ix[p]=i;
       if(s.lap[p]>KT.LAPS&&!s.fin.includes(p)){s.fin.push(p);s.ft[p]=now-G.st;s.fx={k:"fin",t:p,n:s.fin.length,at:now};if(s.fin.length===1&&ps.length>1)s.cut=now+KT.CUT}}
     // shells and bombs
-    for(let k=s.pj.length-1;k>=0;k--){const q=s.pj[k];q.t+=dt;let dead=q.t>(q.k==="b"?6:8);
+    for(let k=s.pj.length-1;k>=0;k--){const q=s.pj[k];q.t+=dt;
+      if(q.k==="w"){const tg=q.tg&&!s.fin.includes(q.tg)&&ffeet(q.tg);q.i=ktNear(T,q.x,q.y,q.i);
+        let tx,ty;if(tg&&Math.hypot(tg.x-q.x,tg.y-q.y)<520){tx=tg.x;ty=tg.y}else{const p2=ktPt(T,q.i+10,0);tx=p2.x;ty=p2.y}
+        const a=Math.atan2(ty-q.y,tx-q.x);q.vx=Math.cos(a)*1350;q.vy=Math.sin(a)*1350;q.x+=q.vx*dt;q.y+=q.vy*dt;
+        if(tg&&Math.hypot(tg.x-q.x,tg.y-q.y)<44){s.hits.push({p:q.tg,at:now,k:"web"});s.pj.splice(k,1)}else if(!tg||q.t>8)s.pj.splice(k,1);continue}
+      let dead=q.t>(q.k==="b"?6:8);
       if(q.k==="r"){const tg=q.tg&&ffeet(q.tg),qi=ktNear(T,q.x,q.y,q.i);q.i=qi;let tx,ty;if(tg&&Math.hypot(tg.x-q.x,tg.y-q.y)<520){tx=tg.x;ty=tg.y}else{const p2=ktPt(T,qi+14,0);tx=p2.x;ty=p2.y}
         const a=Math.atan2(ty-q.y,tx-q.x),ca=Math.atan2(q.vy,q.vx),na=ca+clamp(ktWrap(a-ca),-6*dt,6*dt);q.vx=Math.cos(na)*900;q.vy=Math.sin(na)*900}
       if(q.k==="b"){const k2=Math.pow(.35,dt);q.vx*=k2;q.vy*=k2}
@@ -217,6 +224,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
       if(it.k==="bomb")s.pj.push({k:"b",x:x-c*56,y:y-sn*56,vx:-c*160,vy:-sn*160,o:from,t:0}); // a mine dropped behind you
       if(it.k==="red"){const r=ktRank(),k=r.indexOf(from),tg=k>0?r[k-1]:null;s.pj.push({k:"r",x:x+c*48,y:y+sn*48,vx:c*900,vy:sn*900,o:from,t:0,tg})}
       if(it.k==="light")s.lt={by:from,at:now};
+      if(it.k==="web"){const r=ktRank(),k=r.indexOf(from),tg=k>0?r[k-1]:null;if(tg)s.pj.push({k:"w",x:x+c*40,y:y+sn*40,vx:0,vy:0,o:from,t:0,tg,i:ktNear(M.kt.T,x,y,0)})}
       s.fx={k:"use",t:from,w:it.k,at:now};if(--it.n<=0)delete s.it[from]}
     if(topic==="kbn"){const i=d.i|0;s.bn=s.bn.filter(b=>b.i!==i)}
     if(topic==="ksr"){const v=d.v;if(allPeers().includes(v))s.hits.push({p:v,at:now,k:"star"})}},
@@ -251,10 +259,10 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     // star rams
     if(st.star)for(const p of allPeers()){if(p===myPeer)continue;const g=ffeet(p);if(g&&Math.hypot(g.x-f.x,g.y-f.y)<52&&pn-(me._ksr||0)>500){me._ksr=pn;toHost("ksr",{v:p})}}
     // hits from shells / bombs / stars, and lightning
-    for(const h of s.hits)if(h.p===myPeer&&h.at>(me._khit||0)){me._khit=h.at;if(!st.star&&pn>(me._kinv||0))ktSpinMe(h.k==="bomb"?"💣 쾅!":h.k==="star"?"⭐ 퍽!":"🐢 빙글!")}
+    for(const h of s.hits)if(h.p===myPeer&&h.at>(me._khit||0)){me._khit=h.at;if(h.k==="web"){if(!st.star){me._kweb=pn+3000;if(!BOT){const f=feet(me.x,me.y);popup(f.x,f.y-50,"🕸️ 거미줄! 느려짐","#fff");if(typeof sfx==="function")sfx("stomp",.5)}}}else if(!st.star&&pn>(me._kinv||0))ktSpinMe(h.k==="bomb"?"💣 쾅!":h.k==="star"?"⭐ 퍽!":"🐢 빙글!")}
     if(s.lt&&s.lt.at>(me._klt||0)){me._klt=s.lt.at;if(s.lt.by!==myPeer&&!st.star){me._ksm=pn+3200;ktSpinMe("⚡ 찌릿!",700)}}
     // skid marks, flags for everyone else's screen
-    const ch=me._kch||0;me.kf=(st.boost?1:0)|(st.star?2:0)|(st.spin?4:0)|(me._kdr&&ch>.8&&ch<=1.7?8:0)|(me._kdr&&ch>1.7?16:0)|(st.small?32:0)|(me._kdr?64:0);
+    const ch=me._kch||0;me.kf=(st.boost?1:0)|(st.star?2:0)|(st.spin?4:0)|(me._kdr&&ch>.8&&ch<=1.7?8:0)|(me._kdr&&ch>1.7?16:0)|(st.small?32:0)|(me._kdr?64:0)|(pn<(me._kweb||0)?128:0);
     if(!BOT&&(me._kdr||Math.abs(me._kslip||0)>110||st.off&&Math.abs(me._ksp)>200)&&Math.random()<.6)ktSkid.push({x:f.x,y:f.y,t:pn,c:st.off?"rgba(80,50,20,.25)":"rgba(20,20,30,.35)"});if(ktSkid.length>500)ktSkid.splice(0,ktSkid.length-500);
     if(s.fin.includes(myPeer)&&!me._kfin){me._kfin=1}},
   drawAs(c,t){const cx=c.gx+PW/2,cy=c.gy+PH-8,hop=c.z||0,kf=c.kf|0,sc=kf&32?.68:1;let a=c.ka||0;if(kf&4)a+=t*14;
@@ -267,7 +275,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     ctx.fillStyle="rgba(255,255,255,.35)";roundRect(ctx,-22,-13,40,6,3);ctx.fill();ctx.fillStyle="#2a2a36";roundRect(ctx,-34,-14,7,28,3);ctx.fill();ctx.fillStyle="#e8e8f0";roundRect(ctx,26,-12,7,22,3);ctx.fill();
     ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.arc(30,-9,2.5,0,7);ctx.arc(30,7,2.5,0,7);ctx.fill();
     if(kf&2){ctx.strokeStyle=`hsl(${(t*600)%360},100%,60%)`;ctx.lineWidth=4;roundRect(ctx,-34,-20,68,38,13);ctx.stroke()}
-    ctx.restore();
+    ctx.restore();if(kf&128)ktWeb(cx,cy-hop-4,40*sc,.3,.9);
     ctx.save();ctx.translate(cx,cy-hop-8*sc);if(tdRotNow)ctx.rotate(tdRotNow.a);if(!c.isMe&&c.name){ctx.textAlign="center";outlined(ctx,c.name,0,-44,"#fff",14,FONT_B,4)}ctx.scale(.56*sc,.56*sc);drawChar(ctx,Object.assign({},c,{x:-PW/2,y:-PH+8,gx:-PW/2,gy:-PH+8,z:0,s:kf&4?"tumble":"ok",name:"",moving:false}),t);ctx.restore();
     if(kf&2){ctx.globalAlpha=.25;ctx.fillStyle=`hsl(${(t*600)%360},100%,60%)`;ctx.beginPath();ctx.arc(cx,cy-12,40,0,7);ctx.fill();ctx.globalAlpha=1}
     return true},
@@ -280,11 +288,14 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
       ctx.textAlign="center";ctx.save();ctx.translate(q.x,q.y-2+bob);if(tdRotNow)ctx.rotate(tdRotNow.a);outlined(ctx,"?",0,7,"#fff",20,FONT_D,4);ctx.restore()}
     if(!s)return;ctx.textAlign="center";ctx.font=`28px ${FONT_D}`;
     for(const b of s.bn){ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(b.x,b.y+8,14,5,0,0,7);ctx.fill();ctx.save();ctx.translate(b.x,b.y);if(tdRotNow)ctx.rotate(tdRotNow.a);ctx.fillText("🍌",0,8);ctx.restore()}
-    for(const q of s.pj){ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(q.x,q.y+10,16,6,0,0,7);ctx.fill();
+    for(const q of s.pj){if(q.k==="w"){const an=Math.atan2(q.vy,q.vx);ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(q.x,q.y+12,14,5,0,0,7);ctx.fill();
+        ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(q.x,q.y-22);ctx.lineTo(q.x-Math.cos(an)*60,q.y-22-Math.sin(an)*60);ctx.stroke();
+        ktWeb(q.x,q.y-22,16,t*6,1);continue}
+      ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(q.x,q.y+10,16,6,0,0,7);ctx.fill();
       if(q.k==="b"){const left=6-(q.t||0),arm=(q.t||0)>.6,bl=Math.floor(t*(left<1.5?22:arm?9:4))%2;ctx.strokeStyle=`rgba(255,70,50,${arm?.18+(left<1.5?.25*bl:0):.08})`;ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(q.x,q.y,150,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(q.x,q.y+8,16,6,0,0,7);ctx.fill();ctx.fillStyle="#000";ctx.beginPath();ctx.arc(q.x,q.y-4,19,0,7);ctx.fill();ctx.fillStyle=bl&&left<1.5?"#ff3a3a":"#2a2a36";ctx.beginPath();ctx.arc(q.x,q.y-4,16,0,7);ctx.fill();ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.arc(q.x-5,q.y-10,5,0,7);ctx.fill();ctx.strokeStyle="#8a6a4a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(q.x+8,q.y-16);ctx.quadraticCurveTo(q.x+14,q.y-26,q.x+10,q.y-30);ctx.stroke();ctx.fillStyle=bl?"#ffcf3d":"#ff5a3a";ctx.beginPath();ctx.arc(q.x+10,q.y-31,4+bl*2,0,7);ctx.fill()}
       else{const c1=q.k==="r"?"#ff3a4a":"#3ac45a";ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(q.x,q.y-4,16,0,7);ctx.fill();ctx.fillStyle=c1;ctx.beginPath();ctx.arc(q.x,q.y-6,13,0,7);ctx.fill();
         ctx.strokeStyle="rgba(255,255,255,.7)";ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<6;k++){const a=k/6*Math.PI*2+t*8;ctx.moveTo(q.x,q.y-6);ctx.lineTo(q.x+Math.cos(a)*12,q.y-6+Math.sin(a)*12)}ctx.stroke()}}
-    for(let i=ktFx.length-1;i>=0;i--){const e=ktFx[i],u=(pn-e.t)/600;if(u>1){ktFx.splice(i,1);continue}ctx.fillStyle=`rgba(255,${160+u*90|0},60,${1-u})`;ctx.beginPath();ctx.arc(e.x,e.y,40+u*120,0,7);ctx.fill();
+    for(let i=ktFx.length-1;i>=0;i--){const e=ktFx[i],u=(pn-e.t)/600;if(u>1){ktFx.splice(i,1);continue}const B=e.big?1.5:1;ctx.fillStyle=e.big?`rgba(90,${170+u*80|0},255,${1-u})`:`rgba(255,${160+u*90|0},60,${1-u})`;ctx.beginPath();ctx.arc(e.x,e.y,(40+u*120)*B,0,7);ctx.fill();
       ctx.strokeStyle=`rgba(255,255,255,${1-u})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(e.x,e.y,60+u*150,0,7);ctx.stroke()}},
   overlay(){const s=G.kt,M=tdMap();if(!s||!M.kt)return;const T=M.kt.T,now=Date.now(),pn=performance.now(),ps=allPeers(),r=ktRank(),place=r.indexOf(myPeer)+1,lap=clamp(s.lap[myPeer]||1,1,KT.LAPS),fin=s.fin.indexOf(myPeer);
     // place + lap
@@ -307,10 +318,12 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     const fx2=me._kFin;if(fx2&&pn-fx2.at<3000){ctx.textAlign="center";outlined(ctx,fx2.n===1?"👑 우승!!":`🏁 ${fx2.n}등 완주!`,W/2,H/2-60,"#ffcf3d",62,FONT_D,10)}
     if(s.cut){const l=Math.max(0,s.cut-now);ctx.textAlign="center";outlined(ctx,`⏱ 마감 ${Math.ceil(l/1000)}초`,W/2,124,l<8000&&Math.floor(now/250)%2?"#ff5a6e":"#ffcf3d",24,FONT_D,5)}
     const bn=me._kmsg;if(bn&&pn-bn.at<1400){ctx.textAlign="center";outlined(ctx,bn.txt,W/2,H/2+90,bn.col,34,FONT_D,7)}
+    {const hm=s.pj.find(q=>q.k==="w"&&q.tg===myPeer);if(hm){const f=feet(me.x,me.y),d=Math.hypot(hm.x-f.x,hm.y-f.y),bl=Math.floor(pn/(d<700?90:200))%2;ctx.fillStyle=`rgba(230,230,255,${bl?.32:.12})`;ctx.fillRect(0,0,W,10);ctx.fillRect(0,H-10,W,10);ctx.fillRect(0,0,10,H);ctx.fillRect(W-10,0,10,H);
+      ctx.textAlign="center";outlined(ctx,`🕸️ 거미줄이 날아온다! ${Math.round(d/10)}m`,W/2,150,bl?"#9ad0ff":"#5ab0ff",28,FONT_D,6)}}
     hint(["↑ 엑셀 · ←→ 핸들 · Space 꾹 드리프트 · ",{k:"grab"}," 아이템 · C 카메라"])}});
 function ktSpinMe(txt,ms){const pn=performance.now();me._kspn=pn+(ms||1100);me._kdr=0;me._ksp*=.5;me._kvx=(me._kvx||0)*.5;me._kvy=(me._kvy||0)*.5;if(!BOT){const f=feet(me.x,me.y);popup(f.x,f.y-50,txt,"#fff");if(typeof sfx==="function")sfx("stomp",.7)}}
 function ktEvents(s){const e=s.fx;if(!e||e.at===me._kfx)return;me._kfx=e.at;if(BOT)return;
-  if(e.k==="boom"){ktFx.push({x:e.x,y:e.y,t:performance.now()});if(typeof sfx==="function")sfx("boom",.7)}
+  if(e.k==="boom"){ktFx.push({x:e.x,y:e.y,t:performance.now(),big:e.big});if(e.big){const f=feet(me.x,me.y);if(Math.hypot(f.x-e.x,f.y-e.y)<900)shakeUntil=Math.max(shakeUntil,performance.now()+400)}if(typeof sfx==="function")sfx("boom",.7)}
   else if(e.k==="fin"){if(e.t===myPeer){me._kFin={n:e.n,at:performance.now()};const f=feet(me.x,me.y);for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,v=200+Math.random()*500;fx.push({kind:"spark",x:f.x,y:f.y-30,vx:Math.cos(a)*v,vy:Math.sin(a)*v-300,g:600,t:0,life:1.4,color:["#ffcf3d","#ff6fb5","#5ad0ff","#7ad05a","#fff"][i%5]})}if(typeof sfx==="function")sfx("coin",1)}
     else toast(`🏁 ${peerName(e.t)} ${e.n}등 완주!`)}
   else if(e.k==="use"){if(e.w==="light"){me._kmsg={txt:`⚡ ${peerName(e.t)} 번개!`,col:"#ffe24a",at:performance.now()};if(typeof sfx==="function")sfx("power",.8)}
@@ -339,6 +352,11 @@ if(typeof botAI==="function")botAI("kart",(b,k,dt,now)=>{const s=G.kt,M=tdMap();
   const ahead=r[r.indexOf(myPeer)-1],behind=r[r.indexOf(myPeer)+1],fa=ahead&&ffeet(ahead),fb=behind&&ffeet(behind);
   const aim=p=>{if(!p)return false;const a=Math.atan2(p.y-f.y,p.x-f.x);return Math.abs(ktWrap(a-me.ka))<.25&&Math.hypot(p.x-f.x,p.y-f.y)<700};
   const use=()=>{XT.kart.act()};
-  if(it.k==="mush"&&Math.abs(bend)<.3)use();else if(it.k==="star"||it.k==="light"||it.k==="red")use();
+  if(it.k==="mush"&&Math.abs(bend)<.3)use();else if(it.k==="star"||it.k==="light"||it.k==="red"||it.k==="web"&&fa)use();
   else if(it.k==="green"&&aim(fa))use();else if(it.k==="bomb"&&fb&&Math.hypot(fb.x-f.x,fb.y-f.y)<380)use();
   else if(it.k==="ban"&&fb&&Math.hypot(fb.x-f.x,fb.y-f.y)<300)use();else if(Math.random()<.04)use()});
+
+// a spider web: spokes + rings
+function ktWeb(x,y,r,rot,al){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ctx.globalAlpha=al;ctx.strokeStyle="#000";ctx.lineWidth=4;
+  const draw=()=>{ctx.beginPath();for(let k=0;k<8;k++){const a=k/8*Math.PI*2;ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}for(const f of [.35,.65,.95]){for(let k=0;k<=8;k++){const a=k/8*Math.PI*2,rr=r*f*(k%2?.9:1);k?ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr)}}ctx.stroke()};
+  draw();ctx.strokeStyle="#f4f4ff";ctx.lineWidth=2;draw();ctx.restore()}

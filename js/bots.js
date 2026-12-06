@@ -23,7 +23,7 @@ const _hostGive=hostGive;hostGive=function(p){if(isBot(p)){toast("봇한테는 �
 
 // ---------- presence for a player object ----------
 function presenceOf(m){return{n:m.name,c:m.color,hat:m.hat,eye:m.eye,x:Math.round(m.x),y:Math.round(m.y),vx:Math.round(m.vx||0),vy:Math.round(m.vy||0),
-  og:m.onGround?1:0,f:m.f||1,s:m.s||"ok",h:m.heldBy||null,g:m.holding||null,e:m.emo||"",et:m.emoT||0,im:performance.now()<(m.immune||0)?1:0,z:m.z?Math.round(m.z):0,sh:performance.now()-(m.shoveT||-1e9)<240?1:0,t:Date.now()}}
+  og:m.onGround?1:0,f:m.f||1,s:m.s||"ok",h:m.heldBy||null,g:m.holding||null,e:m.emo||"",et:m.emoT||0,im:performance.now()<(m.immune||0)?1:0,z:m.z?Math.round(m.z):0,sh:performance.now()-(m.shoveT||-1e9)<240?1:0,fa:m.fa&&Date.now()-m.fa<1500?m.fa:0,ka:m.ka!=null?Math.round(m.ka*100)/100:0,kf:m.kf|0,t:Date.now()}}
 
 // ---------- running a bot's frame as if it were me ----------
 const SWAP_LETS=()=>[jumpQueued,grabQueued,shoveQueued,lastReq,xtReq,camX,camY,charge,kickCd,tdJoy];
