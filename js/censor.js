@@ -1,0 +1,68 @@
+"use strict";
+// ---------- chat profanity filter ----------
+// Applied when text is SHOWN (clean() runs it), so a modified client can't get around it either.
+// Before matching, every trick gets undone: spaces/symbols between letters, look-alike digits (시1발, c8),
+// typing with the keyboard in English mode (tlqkf), spelling with loose jamo (ㅅㅣㅂㅏㄹ, ㅅ발, 시ㅂ),
+// stretched syllables (시이이발), tense/aspirated swaps (씨빨, 븅신), full-width and zero-width characters,
+// and English leetspeak (f*ck, sh1t, fuuuck). Hits are masked token by token, so one word split over several
+// spaces gets masked as a whole and the rest of the message survives.
+const CZ=(()=>{
+  const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ",JUNG="ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ",JONG=["","ㄱ","ㄲ","ㄳ","ㄴ","ㄵ","ㄶ","ㄷ","ㄹ","ㄺ","ㄻ","ㄼ","ㄽ","ㄾ","ㄿ","ㅀ","ㅁ","ㅂ","ㅄ","ㅅ","ㅆ","ㅇ","ㅈ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+  const VC={"ㅗㅏ":"ㅘ","ㅗㅐ":"ㅙ","ㅗㅣ":"ㅚ","ㅜㅓ":"ㅝ","ㅜㅔ":"ㅞ","ㅜㅣ":"ㅟ","ㅡㅣ":"ㅢ"},CC={"ㄱㅅ":"ㄳ","ㄴㅈ":"ㄵ","ㄴㅎ":"ㄶ","ㄹㄱ":"ㄺ","ㄹㅁ":"ㄻ","ㄹㅂ":"ㄼ","ㄹㅅ":"ㄽ","ㄹㅌ":"ㄾ","ㄹㅍ":"ㄿ","ㄹㅎ":"ㅀ","ㅂㅅ":"ㅄ"};
+  const isV=c=>JUNG.includes(c),isC=c=>c>="ㄱ"&&c<="ㅎ",isS=c=>c>="가"&&c<="힣",isJ=c=>c>="ㄱ"&&c<="ㅣ";
+  const mk=(c,v,j)=>String.fromCharCode(0xAC00+(CHO.indexOf(c)*21+JUNG.indexOf(v))*28+Math.max(0,JONG.indexOf(j)));
+  const split=s=>{const n=s.charCodeAt(0)-0xAC00;return[CHO[Math.floor(n/588)],JUNG[Math.floor(n%588/28)],JONG[n%28]]};
+  // loose jamo → syllables (ㅅㅣㅂㅏㄹ → 시발); syllables and everything else pass through
+  function compose(a){let o="",i=0;const n=a.length;
+    while(i<n){const c=a[i];
+      if(isC(c)&&CHO.includes(c)&&i+1<n&&isV(a[i+1])){let v=a[i+1],j=i+2;if(j<n&&VC[v+a[j]]){v=VC[v+a[j]];j++}
+        let jo="";if(j<n&&isC(a[j])&&JONG.includes(a[j])&&!(j+1<n&&isV(a[j+1]))){jo=a[j];j++;if(j<n&&CC[jo+a[j]]&&!(j+1<n&&isV(a[j+1]))){jo=CC[jo+a[j]];j++}}
+        o+=mk(c,v,jo);i=j}
+      else{o+=c;i++}}
+    return o}
+  // QWERTY typed while the IME was off → jamo
+  const KB={q:"ㅂ",w:"ㅈ",e:"ㄷ",r:"ㄱ",t:"ㅅ",y:"ㅛ",u:"ㅕ",i:"ㅑ",o:"ㅐ",p:"ㅔ",a:"ㅁ",s:"ㄴ",d:"ㅇ",f:"ㄹ",g:"ㅎ",h:"ㅗ",j:"ㅓ",k:"ㅏ",l:"ㅣ",z:"ㅋ",x:"ㅌ",c:"ㅊ",v:"ㅍ",b:"ㅠ",n:"ㅜ",m:"ㅡ",Q:"ㅃ",W:"ㅉ",E:"ㄸ",R:"ㄲ",T:"ㅆ",O:"ㅒ",P:"ㅖ"};
+  const kb=s=>{const m=s.match(/[a-zA-Z]{2,}/g);if(!m)return"";return m.map(w=>compose([...w].map(c=>KB[c]||KB[c.toLowerCase()]||"")))
+    .join(" ")};
+  // fuzzy form: tense → plain, vowels folded into families, so 씨빨/시발/싀발 all read the same
+  const FC={"ㄲ":"ㄱ","ㄸ":"ㄷ","ㅃ":"ㅂ","ㅆ":"ㅅ","ㅉ":"ㅈ"},FV={"ㅑ":"ㅏ","ㅐ":"ㅔ","ㅒ":"ㅔ","ㅖ":"ㅔ","ㅕ":"ㅓ","ㅛ":"ㅗ","ㅠ":"ㅜ","ㅢ":"ㅣ","ㅟ":"ㅣ","ㅙ":"ㅚ","ㅞ":"ㅚ"},FJ={"ㄲ":"ㄱ","ㅆ":"ㅅ"};
+  const fz=s=>{let o="";for(const ch of s){if(isS(ch)){const [c,v,j]=split(ch);o+=mk(FC[c]||c,FV[v]||v,FJ[j]||j)}else o+=FC[ch]||FV[ch]||ch}return o};
+  // the words. Two-syllable ones also get their half-jamo spellings (ㅅ발, 시ㅂ) automatically.
+  const WORDS=["시발","씨발","시바","씨바","십알","십할","시팔","씨팔","병신","븅신","빙신","병싄","지랄","존나","존내","존니","졸라","좆","좃","개새","개색","개섹","개년","개같","개좆","니애미","니앰","느금","니미럴","엠창","앰창","염병","닥쳐","미친놈","미친년","쌍년","쌍놈","썅년","썅놈","섹스","시방새","등신"];
+  const OK=["시발점","시발역","시발택시","시바견","시바이누","지랄견","등신대","졸라서","졸라맨","졸랐"];
+  const EXACT=/씹[새세섀쌔년놈창할질알치]|씹[ㄱ-ㅣ]?[새년놈]|새퀴|섀키|쌔끼|쌔키|새끼|색기|색히|새기야/; // 씹- words: folding ㅆ→ㅅ would turn 씹새 into 십세 (ten years old) // real words that contain a match
+  const pats=new Set();for(const w of WORDS){const f=fz(w);pats.add(f);const s=[...f];if(s.length===2&&s.every(isS)){pats.add(split(s[0])[0]+s[1]);pats.add(s[0]+split(s[1])[0])}}
+  // one junk jamo between syllables is skipped (시ㅋ발)
+  const esc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const HRE=new RegExp([...pats].sort((a,b)=>b.length-a.length).map(p=>[...p].map(esc).join("[ㄱ-ㅣ]?")).join("|"));
+  const ABBR=/[ㅅㅆ][ㅂㅃ]|ㅂ[ㅅㅆ]|ㅄ|ㅈㄹ|ㅉㄹ|ㅈㄴ|ㅉㄴ|ㄲㅈ|ㅁㅊ|[ㅅㅆ]ㄹㄱ|ㄱㅅㄲ|ㅅㄲ|ㄴㄱㅁ|(^|[^ㅏ-ㅣ])ㅗ+($|[^ㅏ-ㅣ])/;
+  const ENG_C=["fuck","fck","fuq","fvck","phuck","shit","bitch","bich","btch","ashole","cunt","stfu","motherf","fag","sibal","shibal","sibar","ssibal","jotna","byungsin","bungsin"];
+  const ENG_R=["nigger","nigga","dickhead"];
+  const LEET={"1":"i","!":"i","|":"i","0":"o","3":"e","4":"a","@":"a","5":"s","$":"s","7":"t","+":"t","8":"b"};
+  function hangulHit(t,kbMode){const t0=t;
+    t=t.replace(/(시|씨|ㅅ|ㅆ|c)\s*8/gi,"시발").replace(/18(?=\s*[놈년새세아])/g,"시발");
+    t=t.replace(/[1|!lI]/g,"ㅣ").replace(/0/g,"ㅇ");
+    let s=[...t].filter(c=>isS(c)||isJ(c)).join("");if(!s)return false;
+    s=compose([...s]);
+    // stretched vowels: 시이이발 → 시발
+    let o="",pv="";for(const ch of s){if(isS(ch)){const [c,v,j]=split(ch);if(c==="ㅇ"&&!j&&FV[v]===FV[pv]&&(FV[v]||v)===(FV[pv]||pv)&&pv)continue;pv=v}else pv="";o+=ch}
+    const raw=[...t0].filter(c=>isS(c)||isJ(c)).join("");
+    if(!kbMode&&(ABBR.test(o)||ABBR.test(raw)))return true;if(EXACT.test(o))return true;
+    let f=fz(o);for(const w of OK)f=f.split(fz(w)).join("·");
+    return HRE.test(f)}
+  function engHit(t){const s=t.toLowerCase().replace(/[^a-z0-9!|@$+]/g,"");if(!s)return false;let r="";for(const c of s)r+=LEET[c]||c;r=r.replace(/[^a-z]/g,"");
+    const c=r.replace(/(.)\1+/g,"$1");return ENG_C.some(w=>c.includes(w))||ENG_R.some(w=>r.includes(w))}
+  const norm=t=>{t=t.normalize("NFC");let o="";for(const ch of t){const c=ch.charCodeAt(0);
+      if(c>=0x1100&&c<=0x1112)o+=CHO[c-0x1100];else if(c>=0x1161&&c<=0x1175)o+=JUNG[c-0x1161];else if(c>=0x11A8&&c<=0x11C2)o+=JONG[c-0x11A8+1];
+      else if(isS(ch)||isJ(ch))o+=ch;else o+=ch.normalize("NFKC")}return o};
+  function hit(t){t=norm(t);return hangulHit(t)||engHit(t)||(/[a-zA-Z]{2,}/.test(t)&&hangulHit(kb(t),true))}
+  const cache=new Map();
+  function censor(s){if(!s)return s;const c=cache.get(s);if(c!==undefined)return c;let out=s;
+    if(hit(s)){const tk=s.split(/(\s+)/),words=[];tk.forEach((w,i)=>{if(!/^\s*$/.test(w))words.push(i)});const bad=new Set();
+      for(let n=1;n<=Math.min(8,words.length);n++)for(let a=0;a+n<=words.length;a++){const idx=words.slice(a,a+n);if(idx.some(i=>bad.has(i)))continue;
+        if(hit(idx.map(i=>tk[i]).join("")))idx.forEach(i=>bad.add(i))}
+      if(!bad.size)out="♡".repeat(Math.min(6,[...s].length));
+      else out=tk.map((w,i)=>bad.has(i)?"♡".repeat(Math.min(6,[...w].length)):w).join("")}
+    if(cache.size>800)cache.clear();cache.set(s,out);return out}
+  return{censor,hit}})();
+const censor=CZ.censor;

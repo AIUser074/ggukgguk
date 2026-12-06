@@ -76,7 +76,7 @@ const ACTION_NAMES={left:"왼쪽",right:"오른쪽",jump:"점프",grab:"잡기 �
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function loadJSON(k,d){try{const v=JSON.parse(store(k)||"null");return v==null?d:v}catch(e){return d}}
 const BAD=new RegExp("[\\u0000-\\u001f\\u007f-\\u009f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u206f\\ufeff]","g");
-const clean=(s,n=10)=>String(s||"").replace(BAD,"").slice(0,n);
+const clean=(s,n=10)=>{const t=String(s||"").replace(BAD,"");return(typeof censor==="function"?censor(t):t).slice(0,n)};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const safeColor=c=>COLORS.includes(c)?c:"#bbbbbb";
 const intIn=(v,a,b,d)=>{v=parseInt(v,10);return Number.isFinite(v)&&v>=a&&v<=b?v:d};
