@@ -57,6 +57,35 @@ function humanPost(b,td){const ps=persona(b),now=Date.now();
     if(b._aimSnap||b.kd===undefined||(diff(b.kd)>Math.PI/4*.78&&now>=(b.kdT||0))){b._aimSnap=0;b.kd=q;b.kdT=now+70+Math.random()*60}
     tdJoy={x:Math.cos(b.kd),y:Math.sin(b.kd)}}
   else if(td&&!(tdJoy&&(tdJoy.x||tdJoy.y)))b.kd=undefined}
+// ---------- shoving people around, as much as the personality likes to ----------
+// a troll shoves everyone it brushes past, a shy bot almost never does; modes where a shove really matters (edges, pits, hills) get more of it
+const NO_AGG=new Set(["kart","tank","west","sqtug","rlgl","lms","props","hide","catch","liar","liar2","sqglass"]);
+const AGG_MUL={sumo:1.6,koth:1.6,sqduel:1.6,bumper:1.3,trs:1.5,obby:1.4,race2:1.4,chicken:.6,glass:1.5,hex:1.4,lava:1.4,meteor:1.3,ox:1.3,sqmingle:1.3,tail:1.3,crown:1.3,bomb:1.2};
+function aggOf(ps,b){if(ps.agg==null){const R=rng(hashS(b.id)%100000+77);ps.agg=clamp({troll:.95,hyper:.75,chill:.35,talker:.5,shy:.12}[ps.ty]+(R()-.5)*.25,.05,1)}return ps.agg}
+const AGG_FIGHT=new Set(["sumo","koth","sqduel","bumper","trs","tail","crown","ox","hex","meteor","bp","brt"]);
+function aggPost(b,td){if(G.ph!=="play"||!playing()||isOut(myPeer)||NO_AGG.has(G.m)||(XT[G.m]&&XT[G.m].social)||(G.m==="bomb"&&G.bomb&&G.bomb.hd!==myPeer))return;
+  const ps=persona(b),ag=b.ag||(b.ag={}),t=performance.now(),A=aggOf(ps,b),tm=p=>MODES[G.m]&&MODES[G.m].team&&G.tm?G.tm[p]:undefined;
+  const look=id=>{const q=posOf(id);if(!q||isOut(id))return null;if(td){const f=feet(me.x,me.y),g=feet(q.x,q.y);return{dx:g.x-f.x,dy:g.y-f.y,d:Math.hypot(g.x-f.x,g.y-f.y)}}
+    const dx=q.x-me.x,dy=q.y-me.y;return{dx,dy,d:Math.abs(dy)<56?Math.abs(dx):1e9}};
+  // never chase someone off a ledge: in a pit level, only step where there's ground ahead
+  const safe=L=>{if(td)return true;const a=arena();if(!a||!a.pit||!me.onGround)return true;const d=Math.sign(L.dx)||me.f||1;return!!platBelow(me.x+PW/2+d*(PW/2+16),me.y+PH-2)};
+  const steer=L=>{if(!safe(L))return false;if(td){const l=L.d||1;tdJoy={x:L.dx/l,y:L.dy/l}}else{const d=Math.sign(L.dx)||me.f||1;keys.right=d>0;keys.left=d<0;me.bspd=1}return true};
+  const ready=()=>me.s==="ok"&&!me.holding&&t>=(me.shoveCd||0);
+  // armed: close in during the reaction beat, then shove
+  if(ag.at){const L=look(ag.id);if(!L||L.d>(td?150:130)){ag.at=0;return}if(t<ag.at){if(L.d>(td?40:30))steer(L);return}ag.at=0;
+    if(L.d>(td?92:74)||!ready())return;steer(L);if(td)me.dir={x:L.dx/(L.d||1),y:L.dy/(L.d||1)};else me.f=Math.sign(L.dx)||me.f;
+    shoveQueued=true;ag.hunt=null;if(Math.random()<ps.troll*.25)botSay(b,pickOne(LINES.troll),300+Math.random()*700);return}
+  // hunting: walk over to someone for a moment
+  if(ag.hunt){const L=look(ag.hunt.id);if(!L||t>ag.hunt.until||!ready()){ag.hunt=null}else{if(!steer(L)){ag.hunt=null;return}if(L.d<(td?80:58)){const [a,z]=reactS();ag.id=ag.hunt.id;ag.at=t+(a+Math.random()*(z-a))*1000*ps.react;ag.hunt=null}return}}
+  if(t<(ag.next||0)||!ready())return;ag.next=t+200+Math.random()*250;
+  const want=td?(tdJoy&&(tdJoy.x||tdJoy.y)?tdJoy:null):(keys.right?{x:1,y:0}:keys.left?{x:-1,y:0}:null),fight=AGG_FIGHT.has(G.m);
+  let best=null,bestH=null;for(const p of allPeers()){if(p===myPeer)continue;const tt=tm(p);if(tt!==undefined&&tt===tm(myPeer))continue;const L=look(p);if(!L)continue;
+    if(L.d<(td?84:62)&&(!best||L.d<best.d))best={p,d:L.d};
+    const huntR=(td?110:90)+A*(td?230:200);if(L.d<huntR&&(fight||want&&(L.dx*want.x+L.dy*want.y)>0)&&(!bestH||L.d<bestH.d))bestH={p,d:L.d}}
+  const k=aiSk(b),mul=AGG_MUL[G.m]||1;
+  if(best&&Math.random()<A*(.55+.45*k.s)*mul){const [a,z]=reactS();ag.id=best.p;ag.at=t+(a+Math.random()*(z-a))*1000*ps.react;return}
+  if(bestH&&A>.3&&Math.random()<(A-.25)*.3*mul)ag.hunt={id:bestH.p,until:t+500+A*900}}
+const _humanPostAgg=humanPost;humanPost=function(b,td){_humanPostAgg(b,td);aggPost(b,td)};
 for(const k of Object.keys(PB)){const f=PB[k];PB[k]=function(b,dt,now){f(b,dt,now);humanPost(b,false)}}
 for(const k of Object.keys(TB)){const f=TB[k];TB[k]=function(b,dt,now){f(b,dt,now);humanPost(b,true)}}
 
