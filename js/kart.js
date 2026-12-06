@@ -171,6 +171,9 @@ function ktRank(){const s=G.kt,ps=allPeers();if(!s)return ps;const N=tdMap().kt?
   return ps.slice().sort((a,b)=>{const fa=s.fin.indexOf(a),fb=s.fin.indexOf(b);if(fa>=0||fb>=0)return(fa<0?99:fa)-(fb<0?99:fb);return((s.lap[b]||0)*N+(s.ix[b]||0))-((s.lap[a]||0)*N+(s.ix[a]||0))})}
 function ktRoll(p){const r=ktRank(),n=r.length,k=n>1?r.indexOf(p)/(n-1):.5,
   W=k<.25?{ban:40,green:35,bomb:15,mush:10}:k<.6?{green:25,red:30,mush:25,ban:10,bomb:10}:{mush3:30,red:20,star:25,bomb:13,light:k>.8?14:0};
+  // far behind the leader? mushrooms x3 become very likely (1/5 lap behind: ~60%, 1/4: ~70%, half a lap or more: ~85%)
+  const s=G.kt,N=tdMap().kt.T.N,prog=q=>(s.lap[q]||0)*N+(s.ix[q]||0),gap=r[0]&&r[0]!==p?(prog(r[0])-prog(p))/N:0,g=clamp((gap-.08)/.4,0,1);
+  if(g>0){const rest=Object.values(W).reduce((a,c)=>a+c,0)-(W.mush3||0);W.mush3=Math.max(W.mush3||0,rest*(g*5.5))}
   let t=Math.random()*Object.values(W).reduce((a,c)=>a+c,0);for(const [key,w] of Object.entries(W)){if((t-=w)<0)return key}return"mush"}
 function ktOver(s){const ps=allPeers(),r=ktRank(),N=tdMap().kt.T.N;
   const L=r.map(p=>{const i=s.fin.indexOf(p);return{n:peerName(p),v:i>=0?`🏁 ${i+1}등 · ${(s.ft[p]/1000).toFixed(1)}초`:`${clamp(s.lap[p]||0,1,KT.LAPS)}/${KT.LAPS}바퀴 · ${Math.round(Math.max(0,((s.lap[p]||1)-1)*N+(s.ix[p]||0))/(KT.LAPS*N)*100)}%`}});
