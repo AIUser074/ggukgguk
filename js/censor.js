@@ -28,9 +28,13 @@ const CZ=(()=>{
   const FC={"ㄲ":"ㄱ","ㄸ":"ㄷ","ㅃ":"ㅂ","ㅆ":"ㅅ","ㅉ":"ㅈ"},FV={"ㅑ":"ㅏ","ㅐ":"ㅔ","ㅒ":"ㅔ","ㅖ":"ㅔ","ㅕ":"ㅓ","ㅛ":"ㅗ","ㅠ":"ㅜ","ㅢ":"ㅣ","ㅟ":"ㅣ","ㅙ":"ㅚ","ㅞ":"ㅚ"},FJ={"ㄲ":"ㄱ","ㅆ":"ㅅ"};
   const fz=s=>{let o="";for(const ch of s){if(isS(ch)){const [c,v,j]=split(ch);o+=mk(FC[c]||c,FV[v]||v,FJ[j]||j)}else o+=FC[ch]||FV[ch]||ch}return o};
   // the words. Two-syllable ones also get their half-jamo spellings (ㅅ발, 시ㅂ) automatically.
-  const WORDS=["시발","씨발","시바","씨바","십알","십할","시팔","씨팔","병신","븅신","빙신","병싄","지랄","존나","존내","존니","졸라","좆","좃","개새","개색","개섹","개년","개같","개좆","니애미","니앰","느금","니미럴","엠창","앰창","염병","닥쳐","미친놈","미친년","쌍년","쌍놈","썅년","썅놈","섹스","시방새","등신"];
-  const OK=["시발점","시발역","시발택시","시바견","시바이누","지랄견","등신대","졸라서","졸라맨","졸랐"];
-  const EXACT=/씹[새세섀쌔년놈창할질알치]|씹[ㄱ-ㅣ]?[새년놈]|새퀴|섀키|쌔끼|쌔키|새끼|색기|색히|새기야/; // 씹- words: folding ㅆ→ㅅ would turn 씹새 into 십세 (ten years old) // real words that contain a match
+  const WORDS=["시발","씨발","시바","씨바","십알","십할","시팔","씨팔","병신","븅신","빙신","병싄","지랄","존나","존내","존니","졸라","좆","좃","개새","개색","개섹","개년","개같","개좆","니애미","니앰","느금","니미럴","니기미","엠창","좆밥","개좆","개씹","느개비","니애비","애미뒤진","뒈져","디져라","뒤져라","엿먹어","앰창","염병","닥쳐","미친놈","미친년","쌍년","쌍놈","썅년","썅놈","섹스","시방새","등신"];
+  // shape rules on raw jamo: catch whole families of respellings at once (시벌 시볼 씨봘 슈발 쓰벌, 븅신 빙신, 쉐끼 쌔끼 새꺄 …)
+  const JRE=[/[ㅅㅆ][ㅣㅢㅟㅡㅠ][ㅂㅃ][ㅏㅑㅓㅕㅗㅛㅘㅝ]ㄹ(?![ㅏ-ㅣ])/,/[ㅅㅆ][ㅣㅟ][ㅂㅃ][ㅜㅡ]ㄹ[ㅏㅓ]ㄹ(?![ㅏ-ㅣ])/,/[ㅂㅃ][ㅕㅓㅣㅠㅡ]ㅇ?[ㅅㅆ][ㅣㅟㅢ]ㄴ(?![ㅏ-ㅣ])/,/[ㅅㅆ][ㅐㅔㅒㅖㅞㅙㅑ]ㄱ?[ㄲ][ㅣㅑ]/,
+    /[ㅈㅉ]ㅣㄹ?ㄹ[ㅏㅑ]ㄹ(?![ㅏ-ㅣ])/,/[ㅈㅉ]ㅗㄴㄴ[ㅏㅑㅐㅔㅣ]/,/[ㄷㄸ]ㅏ[ㄱㄺ][ㅊㅉ][ㅕㅓ]/,/[ㅈㅉ]ㅗ[ㅈㅅㄷㅊ]?ㄲㅏ(?!ㅈㅣ)/,/[ㄴ][ㅣㅡ][ㄱ]?[ㅇ]?[ㅐㅔ]ㅁ[ㅣ]/,/ㄴ[ㅡ]ㄱ[ㅡㅏ]ㅁ/,/[ㅅㅆ][ㅑㅏ]ㅇ[ㄴ][ㅕㅓ]ㄴ/,/ㅇ[ㅕ]ㅅ[ㅁ][ㅓ][ㄱ]/,/[ㅁ][ㅣ][ㅊ][ㅣ]ㄴ[ㄴ][ㅗㅕ][ㅁㄴ]/];
+  const dec=s=>{let o="";for(const ch of s){if(isS(ch)){const [c,v,j]=split(ch);o+=c+v+j}else o+=ch}return o};
+  const OK=["시발점","시보리","시발역","시발택시","시바견","시바이누","지랄견","등신대","졸라서","졸라맨","졸랐"];
+  const EXACT=/씹[새세섀쌔년놈창할질알치덕련럴]|조까(?!지)|틀딱|한남충|김치녀|맘충|급식충|짱깨|쪽바리|찐따|(?<!언)니미(?![션워안니])|좆까|좃까|쓔발|슈발|슈바|쓔바|씹[ㄱ-ㅣ]?[새년놈]|새퀴|섀키|쌔끼|쌔키|새끼|색기|색히|새기야/; // 씹- words: folding ㅆ→ㅅ would turn 씹새 into 십세 (ten years old) // real words that contain a match
   const pats=new Set();for(const w of WORDS){const f=fz(w);pats.add(f);const s=[...f];if(s.length===2&&s.every(isS)){pats.add(split(s[0])[0]+s[1]);pats.add(s[0]+split(s[1])[0])}}
   // one junk jamo between syllables is skipped (시ㅋ발)
   const esc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
@@ -41,13 +45,15 @@ const CZ=(()=>{
   const LEET={"1":"i","!":"i","|":"i","0":"o","3":"e","4":"a","@":"a","5":"s","$":"s","7":"t","+":"t","8":"b"};
   function hangulHit(t,kbMode){const t0=t;
     t=t.replace(/(시|씨|ㅅ|ㅆ|c)\s*8/gi,"시발").replace(/18(?=\s*[놈년새세아])/g,"시발");
-    t=t.replace(/[1|!lI]/g,"ㅣ").replace(/0/g,"ㅇ");
+    t=t.replace(/(?<=[가-힣ㄱ-ㅣ]\s*)[1|!lI](?=\s*[가-힣ㄱ-ㅣ])/g,"ㅣ").replace(/(?<=[가-힣ㄱ-ㅣ]\s*)0(?=\s*[가-힣ㄱ-ㅣ])/g,"ㅇ");
     let s=[...t].filter(c=>isS(c)||isJ(c)).join("");if(!s)return false;
     s=compose([...s]);
     // stretched vowels: 시이이발 → 시발
-    let o="",pv="";for(const ch of s){if(isS(ch)){const [c,v,j]=split(ch);if(c==="ㅇ"&&!j&&FV[v]===FV[pv]&&(FV[v]||v)===(FV[pv]||pv)&&pv)continue;pv=v}else pv="";o+=ch}
+    // …and 벼엉신 → 병신 (a stretched syllable with a final consonant hands it to the one before)
+    const A=[];for(const ch of s){const L=A[A.length-1];if(isS(ch)&&L&&isS(L)){const [c,v,j]=split(ch),[pc,pv,pj]=split(L);if(c==="ㅇ"&&(FV[v]||v)===(FV[pv]||pv)){if(!j)continue;if(!pj&&JONG.includes(j)){A[A.length-1]=mk(pc,pv,j);continue}}}A.push(ch)}
+    let o=A.join("");
     const raw=[...t0].filter(c=>isS(c)||isJ(c)).join("");
-    if(!kbMode&&(ABBR.test(o)||ABBR.test(raw)))return true;if(EXACT.test(o))return true;
+    if(!kbMode&&(ABBR.test(o)||ABBR.test(raw)))return true;if(EXACT.test(o))return true;{const o2=o.replace(/([가-힣])[ㄱ-ㅣ]+(?=[가-힣])/g,"$1");let d1=dec(o),d2=dec(o2);for(const w of OK){d1=d1.split(dec(w)).join("·");d2=d2.split(dec(w)).join("·")}if(JRE.some(r=>r.test(d1)||r.test(d2)))return true}
     let f=fz(o);for(const w of OK)f=f.split(fz(w)).join("·");
     return HRE.test(f)}
   function engHit(t){const s=t.toLowerCase().replace(/[^a-z0-9!|@$+]/g,"");if(!s)return false;let r="";for(const c of s)r+=LEET[c]||c;r=r.replace(/[^a-z]/g,"");

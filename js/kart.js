@@ -197,14 +197,14 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
       if(i>N*.4&&i<N*.6)s.half[p]=true;s.ix[p]=i;
       if(s.lap[p]>KT.LAPS&&!s.fin.includes(p)){s.fin.push(p);s.ft[p]=now-G.st;s.fx={k:"fin",t:p,n:s.fin.length,at:now};if(s.fin.length===1&&ps.length>1)s.cut=now+KT.CUT}}
     // shells and bombs
-    for(let k=s.pj.length-1;k>=0;k--){const q=s.pj[k];q.t+=dt;let dead=q.t>(q.k==="b"?1.4:8);
+    for(let k=s.pj.length-1;k>=0;k--){const q=s.pj[k];q.t+=dt;let dead=q.t>(q.k==="b"?6:8);
       if(q.k==="r"){const tg=q.tg&&ffeet(q.tg),qi=ktNear(T,q.x,q.y,q.i);q.i=qi;let tx,ty;if(tg&&Math.hypot(tg.x-q.x,tg.y-q.y)<520){tx=tg.x;ty=tg.y}else{const p2=ktPt(T,qi+14,0);tx=p2.x;ty=p2.y}
         const a=Math.atan2(ty-q.y,tx-q.x),ca=Math.atan2(q.vy,q.vx),na=ca+clamp(ktWrap(a-ca),-6*dt,6*dt);q.vx=Math.cos(na)*900;q.vy=Math.sin(na)*900}
       if(q.k==="b"){const k2=Math.pow(.35,dt);q.vx*=k2;q.vy*=k2}
       q.x+=q.vx*dt;q.y+=q.vy*dt;const qi=ktNear(T,q.x,q.y,q.i);q.i=qi;const lat=ktLat(T,qi,q.x,q.y);
       if(Math.abs(lat)>KT.WALL-20){if(M.kt.tr.fall&&Math.abs(lat)>KT.HW+40)dead=true;else{const sg=Math.sign(lat),nx=-T.TY[qi]*sg,ny=T.TX[qi]*sg,dot=q.vx*nx+q.vy*ny;if(dot>0){q.vx-=2*dot*nx;q.vy-=2*dot*ny;q.b=(q.b||0)+1}if(q.b>6)dead=true}}
-      let hit=null;for(const p of ps){if(p===q.o&&q.t<.5)continue;const f=ffeet(p);if(f&&Math.hypot(f.x-q.x,f.y-q.y)<(q.k==="b"?44:34)){hit=p;break}}
-      if(q.k==="b"&&(hit||dead)){for(const p of ps){const f=ffeet(p);if(f&&Math.hypot(f.x-q.x,f.y-q.y)<150)s.hits.push({p,at:now,k:"bomb"})}s.fx={k:"boom",x:Math.round(q.x),y:Math.round(q.y),at:now};s.pj.splice(k,1);continue}
+      let hit=null;if(q.k!=="b"||q.t>.6)for(const p of ps){if(p===q.o&&q.t<(q.k==="b"?1.5:.5))continue;const f=ffeet(p);if(f&&Math.hypot(f.x-q.x,f.y-q.y)<(q.k==="b"?46:34)){hit=p;break}}
+      if(q.k==="b"&&(hit||dead)){for(const p of ps){if(p===q.o&&q.t<1.5)continue;const f=ffeet(p);if(f&&Math.hypot(f.x-q.x,f.y-q.y)<150)s.hits.push({p,at:now,k:"bomb"})}s.fx={k:"boom",x:Math.round(q.x),y:Math.round(q.y),at:now};s.pj.splice(k,1);continue}
       if(hit){s.hits.push({p:hit,at:now,k:q.k});s.pj.splice(k,1);continue}if(dead)s.pj.splice(k,1)}
     s.hits=s.hits.filter(h=>now-h.at<4000).slice(-16);
     if(ps.length&&ps.every(p=>s.fin.includes(p)))return ktOver(s);if(s.cut&&now>=s.cut)return ktOver(s)},
@@ -214,7 +214,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     if(topic==="kus"){const it=s.it[from];if(!it||now<it.t)return;const a=+d.a||0,x=+d.x||0,y=+d.y||0,c=Math.cos(a),sn=Math.sin(a);
       if(it.k==="ban"){s.bn.push({i:s.nid++,x:Math.round(x-c*48),y:Math.round(y-sn*48),o:from,t:now});if(s.bn.length>24)s.bn.shift()}
       if(it.k==="green")s.pj.push({k:"g",x:x+c*48,y:y+sn*48,vx:c*980,vy:sn*980,o:from,t:0});
-      if(it.k==="bomb")s.pj.push({k:"b",x:x+c*48,y:y+sn*48,vx:c*760,vy:sn*760,o:from,t:0});
+      if(it.k==="bomb")s.pj.push({k:"b",x:x-c*56,y:y-sn*56,vx:-c*160,vy:-sn*160,o:from,t:0}); // a mine dropped behind you
       if(it.k==="red"){const r=ktRank(),k=r.indexOf(from),tg=k>0?r[k-1]:null;s.pj.push({k:"r",x:x+c*48,y:y+sn*48,vx:c*900,vy:sn*900,o:from,t:0,tg})}
       if(it.k==="light")s.lt={by:from,at:now};
       s.fx={k:"use",t:from,w:it.k,at:now};if(--it.n<=0)delete s.it[from]}
@@ -281,7 +281,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     if(!s)return;ctx.textAlign="center";ctx.font=`28px ${FONT_D}`;
     for(const b of s.bn){ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(b.x,b.y+8,14,5,0,0,7);ctx.fill();ctx.save();ctx.translate(b.x,b.y);if(tdRotNow)ctx.rotate(tdRotNow.a);ctx.fillText("🍌",0,8);ctx.restore()}
     for(const q of s.pj){ctx.fillStyle="rgba(0,0,0,.25)";ctx.beginPath();ctx.ellipse(q.x,q.y+10,16,6,0,0,7);ctx.fill();
-      if(q.k==="b"){ctx.fillStyle="#1a1a26";ctx.beginPath();ctx.arc(q.x,q.y-4,15,0,7);ctx.fill();ctx.fillStyle=Math.floor(t*16)%2?"#ffcf3d":"#ff5a3a";ctx.beginPath();ctx.arc(q.x+10,q.y-18,4,0,7);ctx.fill()}
+      if(q.k==="b"){const left=6-(q.t||0),arm=(q.t||0)>.6,bl=Math.floor(t*(left<1.5?22:arm?9:4))%2;ctx.strokeStyle=`rgba(255,70,50,${arm?.18+(left<1.5?.25*bl:0):.08})`;ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.arc(q.x,q.y,150,0,7);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(q.x,q.y+8,16,6,0,0,7);ctx.fill();ctx.fillStyle="#000";ctx.beginPath();ctx.arc(q.x,q.y-4,19,0,7);ctx.fill();ctx.fillStyle=bl&&left<1.5?"#ff3a3a":"#2a2a36";ctx.beginPath();ctx.arc(q.x,q.y-4,16,0,7);ctx.fill();ctx.fillStyle="rgba(255,255,255,.35)";ctx.beginPath();ctx.arc(q.x-5,q.y-10,5,0,7);ctx.fill();ctx.strokeStyle="#8a6a4a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(q.x+8,q.y-16);ctx.quadraticCurveTo(q.x+14,q.y-26,q.x+10,q.y-30);ctx.stroke();ctx.fillStyle=bl?"#ffcf3d":"#ff5a3a";ctx.beginPath();ctx.arc(q.x+10,q.y-31,4+bl*2,0,7);ctx.fill()}
       else{const c1=q.k==="r"?"#ff3a4a":"#3ac45a";ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(q.x,q.y-4,16,0,7);ctx.fill();ctx.fillStyle=c1;ctx.beginPath();ctx.arc(q.x,q.y-6,13,0,7);ctx.fill();
         ctx.strokeStyle="rgba(255,255,255,.7)";ctx.lineWidth=2;ctx.beginPath();for(let k=0;k<6;k++){const a=k/6*Math.PI*2+t*8;ctx.moveTo(q.x,q.y-6);ctx.lineTo(q.x+Math.cos(a)*12,q.y-6+Math.sin(a)*12)}ctx.stroke()}}
     for(let i=ktFx.length-1;i>=0;i--){const e=ktFx[i],u=(pn-e.t)/600;if(u>1){ktFx.splice(i,1);continue}ctx.fillStyle=`rgba(255,${160+u*90|0},60,${1-u})`;ctx.beginPath();ctx.arc(e.x,e.y,40+u*120,0,7);ctx.fill();
@@ -340,5 +340,5 @@ if(typeof botAI==="function")botAI("kart",(b,k,dt,now)=>{const s=G.kt,M=tdMap();
   const aim=p=>{if(!p)return false;const a=Math.atan2(p.y-f.y,p.x-f.x);return Math.abs(ktWrap(a-me.ka))<.25&&Math.hypot(p.x-f.x,p.y-f.y)<700};
   const use=()=>{XT.kart.act()};
   if(it.k==="mush"&&Math.abs(bend)<.3)use();else if(it.k==="star"||it.k==="light"||it.k==="red")use();
-  else if(it.k==="green"&&aim(fa))use();else if(it.k==="bomb"&&fa&&Math.hypot(fa.x-f.x,fa.y-f.y)<420)use();
+  else if(it.k==="green"&&aim(fa))use();else if(it.k==="bomb"&&fb&&Math.hypot(fb.x-f.x,fb.y-f.y)<380)use();
   else if(it.k==="ban"&&fb&&Math.hypot(fb.x-f.x,fb.y-f.y)<300)use();else if(Math.random()<.04)use()});
