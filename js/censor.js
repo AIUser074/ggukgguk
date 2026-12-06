@@ -56,13 +56,22 @@ const CZ=(()=>{
       if(c>=0x1100&&c<=0x1112)o+=CHO[c-0x1100];else if(c>=0x1161&&c<=0x1175)o+=JUNG[c-0x1161];else if(c>=0x11A8&&c<=0x11C2)o+=JONG[c-0x11A8+1];
       else if(isS(ch)||isJ(ch))o+=ch;else o+=ch.normalize("NFKC")}return o};
   function hit(t){t=norm(t);return hangulHit(t)||engHit(t)||(/[a-zA-Z]{2,}/.test(t)&&hangulHit(kb(t),true))}
+  const NICE=["사랑해","야호","고마워","최고야","행복해","멋져","귀여워","반가워","힘내","짱이야","좋아해","응원해","잘했어","신난다","룰루랄라","방가방가","히히","감사합니다","오예","화이팅"];
   const cache=new Map();
   function censor(s){if(!s)return s;const c=cache.get(s);if(c!==undefined)return c;let out=s;
     if(hit(s)){const tk=s.split(/(\s+)/),words=[];tk.forEach((w,i)=>{if(!/^\s*$/.test(w))words.push(i)});const bad=new Set();
       for(let n=1;n<=Math.min(8,words.length);n++)for(let a=0;a+n<=words.length;a++){const idx=words.slice(a,a+n);if(idx.some(i=>bad.has(i)))continue;
         if(hit(idx.map(i=>tk[i]).join("")))idx.forEach(i=>bad.add(i))}
-      if(!bad.size)out="♡".repeat(Math.min(6,[...s].length));
-      else out=tk.map((w,i)=>bad.has(i)?"♡".repeat(Math.min(6,[...w].length)):w).join("")}
+      // a leftover tail right after a caught word (개 새 끼 → 끼, 시 발 놈 → 놈) goes with it
+      const TAIL=/^(끼|키|퀴|기|끼야|키야|놈|놈아|년|년아|새끼|새키|색기|같네|같은|같아|같다|아|야)$/;
+      for(let k=0;k+1<words.length;k++){const i=words[k],j=words[k+1];if(bad.has(i)&&!bad.has(j)&&TAIL.test(tk[j])&&!/^(아|야)$/.test(tk[j]))bad.add(j)}
+      // swears turn into something nice; a word split over several tokens becomes one nice word (same message → same word)
+      let h=0;for(const ch of s)h=(h*31+ch.charCodeAt(0))>>>0;const nice=()=>NICE[(h=(h*1103515245+12345)>>>0)%NICE.length];
+      if(!bad.size)out=nice();
+      else{out="";let inBad=false;for(let i=0;i<tk.length;i++){const w=tk[i];
+        if(bad.has(i)){if(!inBad)out+=nice();inBad=true}
+        else if(/^\s+$/.test(w)&&inBad){let j=i+1;while(j<tk.length&&/^\s*$/.test(tk[j]))j++;if(bad.has(j))continue;out+=w;inBad=false}
+        else{out+=w;inBad=false}}}}
     if(cache.size>800)cache.clear();cache.set(s,out);return out}
   return{censor,hit}})();
 const censor=CZ.censor;
