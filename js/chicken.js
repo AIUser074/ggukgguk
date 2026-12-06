@@ -102,7 +102,7 @@ function chPlat(p,x,y,t){
     ctx.fillStyle="#6fd05a";ctx.fillRect(x,y,p.w,14);ctx.fillStyle="#4fb040";ctx.fillRect(x,y+14,p.w,4);ctx.fillStyle="#8ae070";ctx.fillRect(x,y,p.w,4);ctx.restore();return true}
   return undefined}
 const chBalls=(c,t)=>{const out=[],P=2.4,k0=Math.floor((t-c.ph)/P);for(let k=k0-1;k<=k0;k++){const age=t-(k*P+c.ph);if(age<0||age>1.7)continue;out.push({x:c.x+c.dir*(36+age*620),y:c.y})}return out};
-function chDrawHz(h,t,ghost){const q=ghost?(h.k==="saw"?{x:h.x,y:h.y}:h.k==="ham"?{x:h.px,y:h.py+h.len,a:0}:h.k==="laser"?{on:1}:h):hzPos(h,t);ctx.save();if(ghost)ctx.globalAlpha=.6;
+function chDrawHz(h,t,ghost){const q=ghost?(h.k==="saw"?{x:h.x,y:h.y}:h.k==="ham"?{x:h.px,y:h.py+h.len,a:0}:h.k==="laser"?{on:1}:h):hzPos(h,hzTime());ctx.save();if(ghost)ctx.globalAlpha=.6; // position from the same clock the hit test uses
   if(h.k==="spike"){for(let sx=h.x;sx<h.x+h.w-4;sx+=16){ctx.fillStyle="#000";ctx.beginPath();ctx.moveTo(sx-2,h.y+h.h+1);ctx.lineTo(sx+8,h.y-5);ctx.lineTo(sx+18,h.y+h.h+1);ctx.fill();
     ctx.fillStyle="#d8d8e8";ctx.beginPath();ctx.moveTo(sx+1,h.y+h.h);ctx.lineTo(sx+8,h.y-1);ctx.lineTo(sx+15,h.y+h.h);ctx.fill();ctx.fillStyle="#fff";ctx.fillRect(sx+7,h.y+2,2,6)}}
   else if(h.k==="saw"){ctx.strokeStyle="rgba(0,0,0,.35)";ctx.lineWidth=6;ctx.beginPath();if(h.ay){ctx.moveTo(h.x,h.y-h.ay);ctx.lineTo(h.x,h.y+h.ay)}else{ctx.moveTo(h.x-h.ax,h.y);ctx.lineTo(h.x+h.ax,h.y)}ctx.stroke();
@@ -254,7 +254,7 @@ physics=function(b,dt,want){if(b!==me||!chOn())return _physCh(b,dt,want);const s
   if(me.y>H+10){const h=a.holes.find(q=>me.x+PW/2>q.x0-30&&me.x+PW/2<q.x1+30);{const kb=me._chBy&&pn-me._chBy.t<3500?me._chBy:null;die(kb?kb.o:h?h.o:null,"💦 풍덩!",kb?kb.id:h?h.id:0)};return}
   if(pn>(me._chInv||0)){
     for(const h of a.hz){if(Math.abs((h.x??h.px)-me.x)>360)continue;const q=hzPos(h,t);
-      if(h.k==="spike"&&me.x+PW-6>h.x&&me.x+6<h.x+h.w&&me.y+PH>h.y+6&&me.y<h.y+h.h)return die(h.o,"📌 찔렸다!",h.id);
+      if(h.k==="spike"&&me.x+PW-10>h.x+2&&me.x+10<h.x+h.w-6&&me.y+PH>h.y+8&&me.y<h.y+h.h)return die(h.o,"📌 찔렸다!",h.id);
       if(h.k==="saw"&&circleHitsMe(q.x,q.y,h.r-4))return die(h.o,"🪚 썰렸다!",h.id);
       if(h.k==="laser"&&q.on&&me.x+PW-6>h.x-5&&me.x+6<h.x+5&&me.y+PH>h.y+12&&me.y<h.y+12+h.len)return die(h.o,"⚡ 지졌다!",h.id);
       if(h.k==="ham"&&circleHitsMe(q.x,q.y,h.r)){me._chInv=pn+600;me._chBy={o:h.o,t:pn,id:h.id};me.vx=(q.v>=0?1:-1)*820;me.vy=-480;me.s="tumble";me.until=pn+5000;me.onGround=false;if(!BOT){chBurst(me.x+PW/2,me.y+PH/2,"🔨 쾅!",h.id,false);sfx("shove")}return}}
