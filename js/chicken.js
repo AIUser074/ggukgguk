@@ -4,7 +4,7 @@
 // Pieces stay for the rest of the game, so the course gets nastier every round. Points only count when SOME make it and
 // SOME don't. Finish +10, first +5, alone +5, every kill by your trap +3. First to 50 (or best after 10 rounds) wins.
 XKEYS.push("ch");XTOPICS.push("chp","chl","chf","chd");
-const CH={PICK:8000,PLACE:15000,RACE:35000,SCORE:5500,GO:2200,WIN:50,ROUNDS:10};
+const CH={SAFE:320,CROWD:170,PICK:8000,PLACE:15000,RACE:35000,SCORE:5500,GO:2200,WIN:50,ROUNDS:10};
 const CH_ITEMS={
   saw:{i:"🪚",n:"톱날",d:"왔다갔다 · 닿으면 아웃",w:24,kill:1,q:"Q 가로/세로"},
   ham:{i:"🔨",n:"흔들 망치",d:"휘둘러서 날려버림",w:22,kill:1},
@@ -38,12 +38,12 @@ function chBase(seed){const R=rng((seed||1)*7+3),P=[];let x=0,y=600;
 let chCache={k:""};
 function chArena(){const s=G.ch,items=s?s.items:[],key=G.sd+"|"+items.map(q=>q.i).join(",");if(chCache.k===key)return chCache.a;
   const B=chBase(G.sd),plats=B.P.map(p=>Object.assign({},p)),hz=[],cn=[],walls=[],holes=[];
-  for(const it of items){const x=it.x,y=it.y,o=it.o,ph=it.ph||0;switch(it.k){
-    case"saw":hz.push({k:"saw",x,y,r:30,ax:it.a%2?0:110,ay:it.a%2?100:0,sp:1.9,ph,o});break;
-    case"ham":hz.push({k:"ham",px:x,py:y,len:170,r:30,sp:1.9,ph,amp:1.15,o});break;
-    case"laser":hz.push({k:"laser",x,y,len:300,cyc:2.6,on:.45,ph:ph/3%1,o});break;
-    case"spike":hz.push({k:"spike",x:x-48,y:y-18,w:96,h:18,o});break;
-    case"cannon":cn.push({x,y,dir:it.a%2?-1:1,ph,o});break;
+  for(const it of items){const x=it.x,y=it.y,o=it.o,ph=it.ph||0,id=it.i;switch(it.k){
+    case"saw":hz.push({k:"saw",x,y,r:30,ax:it.a%2?0:110,ay:it.a%2?100:0,sp:1.9,ph,o,id});break;
+    case"ham":hz.push({k:"ham",px:x,py:y,len:170,r:30,sp:1.9,ph,amp:1.15,o,id});break;
+    case"laser":hz.push({k:"laser",x,y,len:300,cyc:2.6,on:.45,ph:ph/3%1,o,id});break;
+    case"spike":hz.push({k:"spike",x:x-48,y:y-18,w:96,h:18,o,id});break;
+    case"cannon":cn.push({x,y,dir:it.a%2?-1:1,ph,o,id});break;
     case"wall":{const w={x:x-24,y:y-110,w:48,h:110,wall:1,o};plats.push(w);walls.push(w);break}
     case"plank":plats.push({x:x-80,y,w:160,h:18,plank:1});break;
     case"spring":plats.push({x:x-45,y,w:90,h:18,spring:1});break;
@@ -51,7 +51,7 @@ function chArena(){const s=G.ch,items=s?s.items:[],key=G.sd+"|"+items.map(q=>q.i
     case"belt":plats.push({x:x-100,y,w:200,h:18,cv:it.a%2?-170:170,belt:1});break;
     case"crumble":for(let i=0;i<3;i++)plats.push({x:x-105+i*72,y,w:66,h:18,crumble:1});break;
     case"mover":plats.push({x:x-70,y,w:140,h:18,mv:1,bx:x-70,ax:130,sp:1.1,ph});break;
-    case"hole":holes.push({x0:x-58,x1:x+58,y,o});break}}
+    case"hole":holes.push({x0:x-58,x1:x+58,y,o,id});break}}
   // holes cut every platform whose top is near the hole
   let L=plats;for(const h of holes){const out=[];for(const p of L){if(p.wall||p.mv||p.x>=h.x1||p.x+p.w<=h.x0||p.y<h.y-40||p.y>h.y+160){out.push(p);continue}
       if(h.x0-p.x>24)out.push(Object.assign({},p,{w:h.x0-p.x}));if(p.x+p.w-h.x1>24)out.push(Object.assign({},p,{x:h.x1,w:p.x+p.w-h.x1,start:0,goal:p.goal&&p.x+p.w-h.x1>200?1:0}))}L=out}
@@ -66,6 +66,9 @@ function chSnap(k,x,y,rot){const a=chArena(),L=a.plats.filter(p=>!p.mv),st=a.ch.
   if(k!=="bomb"&&(x<st.x+st.w+30||x>gl.x-30))return{bad:"🚫 출발·도착 지점엔 못 놓아"};
   const below=()=>{let best=null;for(const p of L){const px=pxOf(p);if(x>=px+4&&x<=px+p.w-4&&p.y>=y-10&&p.y-y<260&&(!best||p.y<best.y))best=p}return best};
   const it={k,x,y,a:rot|0};
+  const lethal=CH_ITEMS[k].kill||k==="cannon";
+  if(lethal&&x<st.x+st.w+CH.SAFE)return{bad:"🚫 출발 직후엔 함정 금지"};
+  if(lethal&&G.ch){let n=0;for(const q of G.ch.items)if((CH_ITEMS[q.k].kill||q.k==="cannon")&&Math.abs(q.x-x)<CH.CROWD&&Math.abs(q.y-y)<CH.CROWD*1.4)n++;if(n>=2)return{bad:"🚫 함정이 너무 몰려 있어"}}
   if(k==="spike"||k==="hole"){const p=below();if(!p||p.wall)return{bad:"🚫 발판 위에 놓아야 해"};it.y=p.y;
     if(k==="hole"){if(p.w<220)return{bad:"🚫 발판이 너무 좁아"};it.x=clamp(x,p.x+108,p.x+p.w-108)}}
   if(k==="wall"){const p=below();if(p&&!p.wall)it.y=p.y;else it.y=y+55}
@@ -135,15 +138,18 @@ function chDrawGhost(it,t){const a=chArena(),k=it.k;ctx.save();ctx.globalAlpha=.
   ctx.globalAlpha=1;ctx.textAlign="center";ctx.font=`30px ${FONT_D}`;ctx.fillText(CH_ITEMS[k].i,x,y-(k==="wall"?124:k==="hole"||k==="spike"?30:30));ctx.restore()}
 
 // ---------- rounds ----------
-function chNewRound(s,now){s.r++;s.ph="pick";s.t0=now;s.of={};s.pk={};s.pl={};s.fin=[];s.dead={};s.gain={};s.rt=0;s.msg="";
+function chNewRound(s,now){s.r++;s.ph="pick";s.t0=now;s.of={};s.pk={};s.pl={};s.fin=[];s.dead={};s.gain={};s.rt=0;s.msg="";s.note="";
+  if((s.noneRun||0)>=2){const kc=s.kc||{},bad=s.items.filter(q=>CH_ITEMS[q.k].kill||q.k==="cannon").sort((a,b)=>(kc[b.i]||0)-(kc[a.i]||0)||a.i-b.i).slice(0,2);
+    if(bad.length){s.items=s.items.filter(q=>!bad.includes(q));s.fx={k:"boom",x:bad[0].x,y:bad[0].y,at:now};s.note=`💥 계속 아무도 못 가서 제일 악랄한 함정 ${bad.map(q=>CH_ITEMS[q.k].i).join("")} 자동 철거!`}s.noneRun=0}
+  else if(s.none)s.note="💣 아무도 못 갔다! 이번 판은 모두에게 철거 폭탄 지급";
   const ks=Object.keys(CH_ITEMS),wsum=ks.reduce((a,k)=>a+CH_ITEMS[k].w,0),roll=()=>{let t=Math.random()*wsum;for(const k of ks){if((t-=CH_ITEMS[k].w)<0)return k}return"saw"};
-  for(const p of allPeers()){const o=[];while(o.length<3){const k=roll();if(!o.includes(k))o.push(k)}s.of[p]=o}}
+  for(const p of allPeers()){const o=[];while(o.length<3){const k=roll();if(!o.includes(k))o.push(k)}if(s.none&&!o.includes("bomb"))o[2]="bomb";s.of[p]=o}}
 function chScore(s,now){const ps=allPeers(),F=s.fin.filter(p=>ps.includes(p)),n=ps.length,ok=F.length>0&&F.length<n;s.gain={};
   for(const p of ps)s.gain[p]={fin:0,first:0,solo:0,kill:0};
   if(ok){for(const p of F)s.gain[p].fin=10;s.gain[F[0]].first=5;if(F.length===1&&n>2)s.gain[F[0]].solo=5;
     for(const [v,by] of Object.entries(s.dead))if(by&&by!==v&&s.gain[by])s.gain[by].kill+=3}
   for(const p of ps){const g=s.gain[p];s.sc[p]=(s.sc[p]||0)+g.fin+g.first+g.solo+g.kill}
-  s.none=!F.length;s.msg=!F.length?"😵 아무도 못 갔다! 너무 어려움 → 0점":F.length===n?"😴 다 통과! 너무 쉬움 → 0점":"";s.ph="score";s.t0=now}
+  s.none=!F.length;s.noneRun=s.none?(s.noneRun||0)+1:0;s.msg=!F.length?"😵 아무도 못 갔다! 너무 어려움 → 0점":F.length===n?"😴 다 통과! 너무 쉬움 → 0점":"";s.ph="score";s.t0=now}
 function chOver(s){const ps=allPeers().slice().sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0));hostEnd(ps.map(p=>({n:peerName(p),v:`${s.sc[p]||0}점`})),`🐔 ${peerName(ps[0])} 우승! (${s.sc[ps[0]]||0}점)`)}
 
 addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"매 판 함정 하나씩 깔고 다 같이 달리기! 나만 통과하면 점수, 다 통과하면 0점 (플랫포머)",min:1,opts:[],
@@ -163,7 +169,7 @@ addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"매 판 함�
       s.pl[from]=true;if(k==="bomb"){s.items=s.items.filter(q=>Math.hypot(q.x-it.x,q.y-it.y)>150);s.fx={k:"boom",x:it.x,y:it.y,at:now};return}
       s.items.push({i:s.nid++,k,x:it.x,y:it.y,a:it.a&3,o:from,ph:Math.round(Math.random()*300)/100});if(s.items.length>60)s.items.shift()}
     if(topic==="chf"&&s.ph==="race"&&!s.fin.includes(from)&&s.dead[from]===undefined){const q=posOf(from);if(q&&q.x+PW/2>chArena().ch.goal.x+20){s.fin.push(from);s.fx={k:"fin",t:from,n:s.fin.length,at:now}}}
-    if(topic==="chd"&&s.ph==="race"&&s.dead[from]===undefined&&!s.fin.includes(from)){s.dead[from]=d.by&&allPeers().includes(d.by)?d.by:null;s.fx={k:"die",t:from,by:s.dead[from],at:now}}},
+    if(topic==="chd"&&s.ph==="race"&&s.dead[from]===undefined&&!s.fin.includes(from)){s.dead[from]=d.by&&allPeers().includes(d.by)?d.by:null;if(d.it){s.kc=s.kc||{};s.kc[d.it]=(s.kc[d.it]||0)+1}s.fx={k:"die",t:from,by:s.dead[from],at:now}}},
   tick(dt,now){const s=G.ch;if(!s)return;chEvents(s);const a=chArena();
     if(me._chR!==s.r+":"+s.ph){const was=me._chR||"";me._chR=s.r+":"+s.ph;
       if(s.ph==="place"&&!was.endsWith("place")){me._cha=0;me.s="ok";me.heldBy=null;me.holding=null;placeMe({x:a.ch.start.x+a.ch.start.w+150-PW/2,y:380})}
@@ -188,7 +194,7 @@ addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"매 판 함�
     outlined(ctx,`🐔 ${s.r}판 · ${CH.WIN}점 먼저`,26,40,"#ffcf3d",18,FONT_D,4);order.forEach((p,i)=>{const sc=s.sc[p]||0;ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(26,52+i*24,150,14);ctx.fillStyle=p===myPeer?"#ffcf3d":peerColor(p);ctx.fillRect(26,52+i*24,150*Math.min(1,sc/CH.WIN),14);
       outlined(ctx,`${peerName(p).slice(0,6)} ${sc}`,182,64+i*24,"#fff",14,FONT_B,3)});
     ctx.textAlign="center";const bar=(dur,col)=>{const u=clamp(1-el/dur,0,1);ctx.fillStyle="rgba(0,0,0,.4)";ctx.fillRect(W/2-160,62,320,8);ctx.fillStyle=col;ctx.fillRect(W/2-160,62,320*u,8)};
-    if(s.ph==="pick"){ctx.fillStyle="rgba(14,8,28,.6)";ctx.fillRect(0,0,W,H);outlined(ctx,"🎁 함정 고르기!",W/2,44,"#fff",30,FONT_D,6);bar(CH.PICK,"#ffcf3d");const of=s.of[myPeer]||[],mine=s.pk[myPeer];
+    if(s.ph==="pick"){ctx.fillStyle="rgba(14,8,28,.6)";ctx.fillRect(0,0,W,H);outlined(ctx,"🎁 함정 고르기!",W/2,44,"#fff",30,FONT_D,6);bar(CH.PICK,"#ffcf3d");if(s.note)outlined(ctx,s.note,W/2,110,"#ff9a6e",20,FONT_D,5);const of=s.of[myPeer]||[],mine=s.pk[myPeer];
       const cw=190,ch2=200,x0=W/2-(cw*3+40)/2,y0=H/2-ch2/2;me._chCards=[];of.forEach((k,i)=>{const it=CH_ITEMS[k],x=x0+i*(cw+20),sel=mine===k;
         ctx.fillStyle=sel?"rgba(255,207,61,.95)":"rgba(18,13,34,.92)";roundRect(ctx,x,y0,cw,ch2,18);ctx.fill();ctx.strokeStyle=it.kill?"#ff5a6e":"#5ac8ff";ctx.lineWidth=4;roundRect(ctx,x,y0,cw,ch2,18);ctx.stroke();
         ctx.font=`58px ${FONT_D}`;ctx.fillText(it.i,x+cw/2,y0+82);outlined(ctx,it.n,x+cw/2,y0+124,sel?"#2a1a0a":"#fff",22,FONT_D,sel?0:4);ctx.fillStyle=sel?"#2a1a0a":"#c8c0dc";ctx.font=`14px ${FONT_B}`;ctx.fillText(it.d,x+cw/2,y0+152);
@@ -196,7 +202,7 @@ addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"매 판 함�
         outlined(ctx,`${i+1}`,x+22,y0+30,"#ffcf3d",20,FONT_D,4);me._chCards.push({x,y:y0,w:cw,h:ch2,k})});
       hint(mine?"✓ 골랐어! 다른 사람 기다리는 중":"숫자 1·2·3 또는 카드를 눌러서 골라")}
     if(s.ph==="place"){outlined(ctx,"📍 함정 설치!",W/2,44,"#fff",30,FONT_D,6);bar(CH.PLACE,"#5ac8ff");chMini(s);const k=s.pk[myPeer];
-      hint(s.pl[myPeer]?"✓ 설치 완료! 기다리는 중":k?["방향키·클릭으로 이동 · ",{k:"grab"},` ${CH_ITEMS[k].i} 설치`,CH_ITEMS[k].q?[" · ",{k:"shove"}," 방향"]:""].flat():"…")}
+      hint(s.pl[myPeer]?"✓ 설치 완료! 기다리는 중":k?[typeof isTouch==="function"&&isTouch()?"🕹 스틱으로 이동 · ":"방향키·클릭으로 이동 · ",{k:"grab"},` ${CH_ITEMS[k].i} 설치`,CH_ITEMS[k].q?[" · ",{k:"shove"}," 방향"]:""].flat():"…")}
     if(s.ph==="race"){if(now<s.rt){outlined(ctx,`${Math.ceil((s.rt-now)/1000)}`,W/2,H/2-80,"#fff",110,FONT_D,12);outlined(ctx,"🏁 깃발까지 달려!",W/2,H/2+10,"#ffcf3d",32,FONT_D,6)}
       else{const l=Math.max(0,s.rt+CH.RACE-now);outlined(ctx,`⏱ ${Math.ceil(l/1000)}`,W/2,44,l<8000?"#ff5a6e":"#fff",30,FONT_D,6);
         if(s.dead[myPeer]!==undefined)hint("👻 아웃! 다른 사람 구경 중");else if(s.fin.includes(myPeer))hint("🏁 골인!");else hint(["🏁 깃발까지! ",{k:"jump"}," 점프"])}}
@@ -209,7 +215,7 @@ addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"매 판 함�
         const tags=[g.fin?"🏁":"",g.first?"🥇":"",g.solo?"🦸":"",g.kill?`🔪x${g.kill/3}`:""].join("");if(tags){ctx.textAlign="right";outlined(ctx,tags,bx+bw-12,y+6,"#fff",14,FONT_D,3)}});
       ctx.textAlign="center"}}});
 // minimap of the whole course while placing
-function chMini(s){const a=chArena(),sc=560/a.w,y0=380,mh=(H-y0)*sc+10,mx=W/2-280,my=86;ctx.fillStyle="rgba(18,13,34,.72)";roundRect(ctx,mx-10,my-10,580,mh+20,12);ctx.fill();
+function chMini(s){const a=chArena(),sc=560/a.w,y0=380,mh=(H-y0)*sc+10,mx=W/2-280,my=me.y<260&&s.ph==="place"?H-mh-96:86;ctx.fillStyle="rgba(18,13,34,.72)";roundRect(ctx,mx-10,my-10,580,mh+20,12);ctx.fill();
   ctx.save();ctx.beginPath();ctx.rect(mx,my,560,mh);ctx.clip();
   for(const p of a.plats){ctx.fillStyle=p.ground?"#6fd05a":p.wall?"#b0563a":"#e8b06a";ctx.fillRect(mx+pxOf(p)*sc,my+(p.y-y0)*sc,Math.max(2,p.w*sc),p.ground?mh:Math.max(2,p.h*sc))}
   ctx.font=`11px ${FONT_D}`;ctx.textAlign="center";for(const it of s.items)if(!["plank","ice","belt","crumble","mover","spring","wall"].includes(it.k))ctx.fillText(CH_ITEMS[it.k].i,mx+it.x*sc,my+(it.y-y0)*sc+4);
@@ -233,7 +239,7 @@ const _isOutCh=isOut;
 isOut=function(id){if(G.m==="chicken"&&G.ph==="play"&&G.ch){const s=G.ch;if(s.ph==="place")return true;if(s.ph==="race"&&s.dead[id]!==undefined)return true}return _isOutCh(id)};
 const _physCh=physics;
 physics=function(b,dt,want){if(b!==me||!chOn())return _physCh(b,dt,want);const s=G.ch,pn=performance.now();
-  if(s.ph==="place"){me.vx=me.vy=0;me.onGround=false;let jx=(keys.right?1:0)-(keys.left?1:0),jy=(chK.down?1:0)-((chK.up||keys.jump)?1:0);
+  if(s.ph==="place"){me.vx=me.vy=0;me.onGround=false;let jx=(keys.right?1:0)-(keys.left?1:0),jy=(chK.down?1:0)-((chK.up||keys.jump)?1:0);if(!BOT&&tdJoy&&(tdJoy.x||tdJoy.y)){jx=tdJoy.x;jy=tdJoy.y}
     if(BOT){jx=jy=0;if(me._chGo){const c=chCur(),dx=me._chGo.x-c.x,dy=me._chGo.y-c.y,l=Math.hypot(dx,dy);if(l>6){jx=dx/l;jy=dy/l}}}
     me.x=clamp(me.x+jx*620*dt,0,worldW()-PW);me.y=clamp(me.y+jy*620*dt,20,H-PH-10);
     if(!BOT){if(grabQueued&&s.pk[myPeer]&&!s.pl[myPeer]){const c=chCur(),it=chSnap(s.pk[myPeer],c.x,c.y,me._cha||0);if(it.bad){popup(c.x,c.y-40,it.bad,"#ff5a6e");if(typeof sfx==="function")sfx("wrong",.5)}else{toHost("chl",{x:c.x,y:c.y,a:me._cha||0});if(typeof sfx==="function")sfx("grab",.6)}}
@@ -242,15 +248,15 @@ physics=function(b,dt,want){if(b!==me||!chOn())return _physCh(b,dt,want);const s
   if(s.ph==="race"&&Date.now()<s.rt)want=0;
   const prevX=me.x;_physCh(b,dt,want);chWalls(prevX);
   if(s.ph!=="race"||Date.now()<s.rt||s.fin.includes(myPeer)||s.dead[myPeer]!==undefined)return;
-  const a=chArena(),t=hzTime(),die=(by,how)=>{if(pn-(me._chDq||0)<600)return;me._chDq=pn;toHost("chd",{by});stars(me.x+PW/2,me.y+PH/2);popup(me.x+PW/2,me.y-20,how,"#fff");if(!BOT&&typeof sfx==="function")sfx("wrong",.7)};
-  if(me.y>H+10){const h=a.holes.find(q=>me.x+PW/2>q.x0-30&&me.x+PW/2<q.x1+30);die(me._chBy&&pn-me._chBy.t<3500?me._chBy.o:h?h.o:null,"💦 풍덩!");return}
+  const a=chArena(),t=hzTime(),die=(by,how,id)=>{if(pn-(me._chDq||0)<600)return;me._chDq=pn;toHost("chd",{by,it:id||0});stars(me.x+PW/2,me.y+PH/2);popup(me.x+PW/2,me.y-20,how,"#fff");if(!BOT&&typeof sfx==="function")sfx("wrong",.7)};
+  if(me.y>H+10){const h=a.holes.find(q=>me.x+PW/2>q.x0-30&&me.x+PW/2<q.x1+30);{const kb=me._chBy&&pn-me._chBy.t<3500?me._chBy:null;die(kb?kb.o:h?h.o:null,"💦 풍덩!",kb?kb.id:h?h.id:0)};return}
   if(pn>(me._chInv||0)){
     for(const h of a.hz){if(Math.abs((h.x??h.px)-me.x)>360)continue;const q=hzPos(h,t);
-      if(h.k==="spike"&&me.x+PW-6>h.x&&me.x+6<h.x+h.w&&me.y+PH>h.y+6&&me.y<h.y+h.h)return die(h.o,"📌 찔렸다!");
-      if(h.k==="saw"&&circleHitsMe(q.x,q.y,h.r-4))return die(h.o,"🪚 썰렸다!");
-      if(h.k==="laser"&&q.on&&me.x+PW-6>h.x-5&&me.x+6<h.x+5&&me.y+PH>h.y+12&&me.y<h.y+12+h.len)return die(h.o,"⚡ 지졌다!");
-      if(h.k==="ham"&&circleHitsMe(q.x,q.y,h.r)){me._chInv=pn+600;me._chBy={o:h.o,t:pn};me.vx=(q.v>=0?1:-1)*820;me.vy=-480;me.s="tumble";me.until=pn+5000;me.onGround=false;popup(me.x+PW/2,me.y-20,"쾅!","#ff9a4d");if(!BOT&&typeof sfx==="function")sfx("shove");return}}
-    for(const c of a.cn){if(Math.abs(c.x-me.x)>1300)continue;for(const ball of chBalls(c,t))if(circleHitsMe(ball.x,ball.y,17)){me._chInv=pn+500;me._chBy={o:c.o,t:pn};me.vx=c.dir*760;me.vy=-380;me.s="tumble";me.until=pn+5000;me.onGround=false;popup(me.x+PW/2,me.y-20,"퍽!","#ff9a4d");if(!BOT&&typeof sfx==="function")sfx("shove");return}}}
+      if(h.k==="spike"&&me.x+PW-6>h.x&&me.x+6<h.x+h.w&&me.y+PH>h.y+6&&me.y<h.y+h.h)return die(h.o,"📌 찔렸다!",h.id);
+      if(h.k==="saw"&&circleHitsMe(q.x,q.y,h.r-4))return die(h.o,"🪚 썰렸다!",h.id);
+      if(h.k==="laser"&&q.on&&me.x+PW-6>h.x-5&&me.x+6<h.x+5&&me.y+PH>h.y+12&&me.y<h.y+12+h.len)return die(h.o,"⚡ 지졌다!",h.id);
+      if(h.k==="ham"&&circleHitsMe(q.x,q.y,h.r)){me._chInv=pn+600;me._chBy={o:h.o,t:pn,id:h.id};me.vx=(q.v>=0?1:-1)*820;me.vy=-480;me.s="tumble";me.until=pn+5000;me.onGround=false;popup(me.x+PW/2,me.y-20,"쾅!","#ff9a4d");if(!BOT&&typeof sfx==="function")sfx("shove");return}}
+    for(const c of a.cn){if(Math.abs(c.x-me.x)>1300)continue;for(const ball of chBalls(c,t))if(circleHitsMe(ball.x,ball.y,17)){me._chInv=pn+500;me._chBy={o:c.o,t:pn,id:c.id};me.vx=c.dir*760;me.vy=-380;me.s="tumble";me.until=pn+5000;me.onGround=false;popup(me.x+PW/2,me.y-20,"퍽!","#ff9a4d");if(!BOT&&typeof sfx==="function")sfx("shove");return}}}
   if(me.onGround&&me.plat&&(me.plat.goal||me.x+PW/2>a.ch.goal.x+20&&me.plat===a.ch.goal)&&pn-(me._chFq||0)>500){me._chFq=pn;toHost("chf",{});confetti(me.x+PW/2,me.y)}};
 // walls are solid from the sides (their top is a normal platform)
 function chWalls(prevX){const a=chArena();for(const w of a.walls){if(me.x+PW<=w.x+2||me.x>=w.x+w.w-2||me.y+PH<=w.y+4||me.y>=w.y+w.h)continue;
@@ -264,6 +270,10 @@ if(typeof botAI==="function")botAI("chicken",(b,k,dt,now)=>{const s=G.ch;if(!s)r
   if(ai.r!==s.r){ai.r=s.r;ai.pT=pn+800+Math.random()*3000;ai.lT=0;ai.tries=0;me._chGo=null}
   if(s.ph==="pick"){if(!s.pk[myPeer]&&pn>ai.pT){const of=s.of[myPeer]||[];const help=s.none&&of.find(q=>q==="bomb"||q==="plank"||q==="spring"),kill=Math.random()<.6&&of.find(q=>CH_ITEMS[q].kill),pref=help||kill||of[Math.floor(Math.random()*of.length)];if(pref)toHost("chp",{k:pref})}return idleBrain(b,dt,now)}
   if(s.ph==="place"){if(s.pl[myPeer]||!s.pk[myPeer])return;const kk=s.pk[myPeer];
+    // a bomb goes where it hurts the most: on the deadliest, most crowded traps
+    if(!me._chGo&&kk==="bomb"){const kc=s.kc||{},let0=s.items.filter(q=>CH_ITEMS[q.k].kill||q.k==="cannon");let best=null,bs=0;
+      for(const q of let0){const sc=(kc[q.i]||0)*2+let0.filter(r=>Math.hypot(r.x-q.x,r.y-q.y)<150).length;if(sc>bs){bs=sc;best=q}}
+      if(best){me._chGo={x:best.x,y:clamp(best.y,40,H-60)};ai.lT=pn+800+Math.random()*1500}}
     if(!me._chGo){const L=a.plats.filter(p=>p.ground||(!p.wall&&!p.mv)).filter(p=>p.x>a.ch.start.x+a.ch.start.w+40&&p.x+p.w<a.ch.goal.x-40);const p=L[Math.floor(Math.random()*L.length)]||a.plats[1];
       const x=clamp(p.x+30+Math.random()*Math.max(10,p.w-60),a.ch.start.w+60,a.ch.goal.x-60),dy={saw:-46,ham:-200,laser:-290,cannon:-30,spike:-40,hole:-40,wall:-40,bomb:-60}[kk]??-(70+Math.random()*60);
       me._chGo={x,y:clamp(p.y+dy,40,H-60)};me._cha=Math.floor(Math.random()*4);ai.lT=pn+1200+Math.random()*3500}
@@ -279,3 +289,7 @@ if(typeof botAI==="function")botAI("chicken",(b,k,dt,now)=>{const s=G.ch;if(!s)r
     const d=keys.right?1:keys.left?-1:0,cur=me.plat,cx=me.x+PW/2;
     if(d&&cur&&!jumpQueued&&!platBelow(cx+d*(PW/2+4),me.y+PH-2)){const L=plats(),ok=L.some(q=>q!==cur&&!q.wall&&canHop(cur,q)&&Math.sign(pxOf(q)+q.w/2-cx)===d&&(d>0?pxOf(q)+q.w>cx+40:pxOf(q)<cx-40));
       if(ok){jumpQueued=true}else{keys.left=keys.right=false}}}});
+
+// phones: while placing, the pad turns into the top-down stick so the cursor can go up and down too
+document.head.append(el("style",{text:`.tdpad .tpad .joy{display:block}.tdpad .tpad .lt,.tdpad .tpad .rt{display:none}`}));
+setInterval(()=>{const on=chOn()&&G.ch.ph==="place"&&entered,r=document.documentElement.classList;if(on!==r.contains("tdpad")){r.toggle("tdpad",on);if(!on&&!tdOn())tdJoy=null}},150);
