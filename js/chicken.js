@@ -69,9 +69,14 @@ function chSnap(k,x,y,rot){const a=chArena(),L=a.plats.filter(p=>!p.mv),st=a.ch.
   const lethal=CH_ITEMS[k].kill||k==="cannon";
   if(lethal&&x<st.x+st.w+CH.SAFE)return{bad:"🚫 출발 직후엔 함정 금지"};
   if(lethal&&G.ch){let n=0;for(const q of G.ch.items)if((CH_ITEMS[q.k].kill||q.k==="cannon")&&Math.abs(q.x-x)<CH.CROWD&&Math.abs(q.y-y)<CH.CROWD*1.4)n++;if(n>=2)return{bad:"🚫 함정이 너무 몰려 있어"}}
+  // every platform keeps at least one body-width of free floor: spikes and walls on it (old + this one) can't cover more
+  const NEED=PW+20,roomy=(p,x0,x1)=>{const px=pxOf(p),pe=px+p.w,iv=[[x0,x1]];for(const h of a.hz)if(h.k==="spike"&&Math.abs(h.y+h.h-p.y)<3)iv.push([h.x,h.x+h.w]);for(const w of a.walls)if(Math.abs(w.y+w.h-p.y)<3)iv.push([w.x,w.x+w.w]);
+    const B=iv.map(([u,v])=>[Math.max(px,u),Math.min(pe,v)]).filter(([u,v])=>v>u).sort((u,v)=>u[0]-v[0]);let cur=px,best=0;for(const [u,v] of B){best=Math.max(best,u-cur);cur=Math.max(cur,v)}return Math.max(best,pe-cur)>=NEED};
+  const tight={bad:"🚫 발판에 사람 하나 설 자리는 남겨야 해"};
   if(k==="spike"||k==="hole"){const p=below();if(!p||p.wall)return{bad:"🚫 발판 위에 놓아야 해"};it.y=p.y;
-    if(k==="hole"){if(p.w<220)return{bad:"🚫 발판이 너무 좁아"};it.x=clamp(x,p.x+108,p.x+p.w-108)}}
-  if(k==="wall"){const p=below();if(p&&!p.wall)it.y=p.y;else it.y=y+55}
+    if(k==="hole"){if(p.w<116+2*NEED)return tight;it.x=clamp(x,p.x+58+NEED,p.x+p.w-58-NEED)}
+    else if(!roomy(p,x-48,x+48))return tight}
+  if(k==="wall"){const p=below();if(p&&!p.wall){it.y=p.y;if(!roomy(p,x-24,x+24))return tight}else it.y=y+55}
   return it}
 
 // ---------- drawing ----------
