@@ -403,7 +403,8 @@ function render(t,now){
   const list=[];
   const team=p=>MODES[G.m]&&MODES[G.m].team&&G.tm?G.tm[p]:undefined;
   const bombHd=G.m==="bomb"&&G.bomb&&playing()?G.bomb.hd:null,crownHd=G.m==="crown"&&G.crown?G.crown.hd:null;
-  for(const [peer,o] of others){const p=o.p;const mine=me.holding===peer;
+  const iAmOut=isOut(myPeer);
+  for(const [peer,o] of others){const p=o.p;const mine=me.holding===peer;if(!iAmOut&&isOut(peer)&&!mine)continue; // ghosts are only seen by other ghosts
     list.push({x:mine?me.x:o.dx,y:mine?me.y-PH+6:o.dy,f:p.f,s:mine?"held":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
       moving:Math.abs(p.x-o.dx)>2||Math.abs(+p.vx||0)>40,im:p.im,vy:+p.vy||0,og:p.og,sp:shoveAge(o,p),team:team(peer),z:p.s==="held"||mine?1:0,ghost:isOut(peer),host:peer===hostPeer,bomb:bombHd===peer,crown:crownHd===peer,peer})}
   if(dummy)list.push({x:dummy.x,y:dummy.y,f:dummy.f,s:dummy.s,color:dummy.color,hat:0,eye:1,name:"허수아비",moving:Math.abs(dummy.vx)>20,im:now<(dummy.immune||0),z:dummy.s==="held"?1:0});
