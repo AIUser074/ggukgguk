@@ -126,3 +126,177 @@ renderPanel=function(){_rpUX();const body=$("panelBody");if($("panel").hidden||b
 (function(){const st=document.querySelector(".stage");if(!st||!cv)return;
   const fit=()=>{const r=st.getBoundingClientRect();if(!r.width||!r.height)return;const w=Math.floor(Math.min(r.width,r.height*16/9));cv.style.width=w+"px";cv.style.height=Math.floor(w*9/16)+"px"};
   if(typeof ResizeObserver==="function")new ResizeObserver(fit).observe(st);addEventListener("resize",fit);fit()})();
+
+// ---------- v2: candy look (casual / io-game style) ----------
+// Light paper cards with thick ink outlines, chunky 3D buttons that press down, one colour per job:
+// green = go, sky = random/secondary, yellow = what's picked, grape = headers & tabs, pink = close.
+document.head.append(el("style",{text:`
+:root{--go:#3fd16a;--go-d:#22a64a;--sky:#4fb3ff;--sky-d:#2b86d6;--grape:#8b6bff;--grape-d:#6a4cf0;--pinkc:#ff6fa8;--sun:#ffd23f;--paper:#fffaf2;--paper-2:#f2ecff;--ink-l:#2b1f4f;--dim-l:#7a6c9e}
+body{background:
+  radial-gradient(circle at 2px 2px,rgba(255,255,255,.09) 2px,transparent 0) 0 0/28px 28px,
+  radial-gradient(1000px 600px at 10% -10%,#7c63ff,transparent 60%),
+  radial-gradient(900px 600px at 110% 110%,#d867c9,transparent 60%),
+  linear-gradient(160deg,#4b38c9,#3a2a9e)}
+/* light surfaces: re-point the theme variables so everything inside reads dark-on-paper */
+.sheet,.title-card,#results .card{--ink:var(--ink-l);--dim:var(--dim-l);--night-2:var(--paper);--night-3:#fff;color:var(--ink);color-scheme:light;
+  background:var(--paper);border:4px solid #000;box-shadow:0 8px 0 #000,0 30px 70px rgba(20,8,60,.45)}
+.title-card{background:var(--paper)}
+.sheet{border-radius:26px;overflow:hidden}
+.sheet>header{background:linear-gradient(180deg,var(--grape),var(--grape-d));border-bottom:4px solid #000;padding:12px 16px 12px 20px}
+.sheet>header h2,.sheet h2{color:#fff;font-size:26px;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 4px 0 #000}
+.sheet .tabs{background:var(--paper-2);border-bottom:3px solid #000;padding:10px 16px 0}
+.sheet .tabs button{background:#fff;font-family:var(--f-disp);font-size:16px;padding:8px 16px;border:3px solid #000;border-bottom:0;border-radius:14px 14px 0 0}
+.sheet .tabs button[aria-selected="true"]{background:var(--sun);color:var(--ink)}
+.x{width:44px;height:44px;border-radius:50%;background:var(--pinkc);color:#fff;border:3px solid #000;box-shadow:0 4px 0 #000;font-size:20px;font-weight:900;display:grid;place-items:center;padding:0;text-shadow:0 2px 0 #000;transition:transform .08s}
+.x:hover{filter:brightness(1.08);transform:rotate(90deg)}.x:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+
+/* chunky candy buttons */
+.btn{min-height:44px;padding:8px 16px;font-size:17px;border:3px solid #000;border-radius:14px;color:var(--ink);background:#fff;
+  box-shadow:0 4px 0 #000,inset 0 -4px 0 rgba(0,0,0,.1),inset 0 3px 0 rgba(255,255,255,.6);transition:transform .08s,box-shadow .08s,filter .12s;position:relative;top:0}
+.btn:hover:not(:disabled){filter:brightness(1.05);transform:translateY(-1px)}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #000,inset 0 -2px 0 rgba(0,0,0,.1)}
+.btn:disabled{filter:grayscale(.6) opacity(.6)}
+.btn.primary,.join .btn.big.primary{background:linear-gradient(180deg,#6fe68c,var(--go) 55%,var(--go-d));color:#fff;
+  text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 3px 0 #000;animation:none}
+.btn.big{min-height:58px;font-size:22px;border-radius:18px;box-shadow:0 6px 0 #000,inset 0 -6px 0 rgba(0,0,0,.12),inset 0 4px 0 rgba(255,255,255,.45)}
+.btn.big:active:not(:disabled){transform:translateY(5px);box-shadow:0 1px 0 #000}
+.pl-r>.btn.big:not(.primary){background:linear-gradient(180deg,#86ccff,var(--sky) 55%,var(--sky-d));color:#fff;text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 3px 0 #000}
+.pl-r>.btn.big{width:100%;margin:0 0 10px}
+.btn.danger{background:linear-gradient(180deg,#ff8a97,#ff5a6e);color:#fff;text-shadow:0 2px 0 #000}
+.btn.on{background:var(--sun);color:var(--ink)}
+.btn.ghost{background:transparent;box-shadow:none;border-color:transparent;color:var(--dim)}
+.sheet .btn:not(.big){min-height:40px;padding:6px 14px;font-size:15px}
+.join .btn.big.primary{font-size:clamp(22px,2.6vw,30px);min-height:70px;border-radius:22px;border:4px solid #000;box-shadow:0 7px 0 #000,inset 0 -7px 0 rgba(0,0,0,.14),inset 0 5px 0 rgba(255,255,255,.45)}
+.join .btn.big.primary:active{transform:translateY(6px);box-shadow:0 1px 0 #000}
+.join .row.center .btn.ghost{background:#fff;color:var(--ink);border:3px solid #000;box-shadow:0 3px 0 #000;min-height:38px;font-size:15px;padding:4px 16px}
+.join .row.center .btn.ghost:hover{background:var(--paper-2)}
+
+/* inputs */
+.sheet .name-in,.sheet .code-in,.title-card .name-in,.title-card .code-in,.sheet .key{background:#fff;color:var(--ink);border:3px solid #000;border-radius:14px;box-shadow:inset 0 3px 0 rgba(0,0,0,.08)}
+.sheet .key.wait{background:var(--sun)}
+.sheet .bind{background:var(--paper-2)}
+
+/* title */
+.screen#title{background:radial-gradient(ellipse at 50% 30%,rgba(140,110,255,.35),rgba(30,16,80,.55) 70%);backdrop-filter:blur(5px)}
+.title-card{border-radius:32px;box-shadow:0 10px 0 #000,0 40px 90px rgba(20,8,60,.5)}
+.title-card .logo{color:var(--sun);text-shadow:-3px -3px 0 #000,3px -3px 0 #000,-3px 3px 0 #000,3px 3px 0 #000,0 8px 0 #000;-webkit-text-stroke:0}
+.tagline{color:var(--dim)}.tagline b{color:var(--grape-d)}
+.marq span{filter:none}
+.title-card .preview{background:radial-gradient(circle at 50% 65%,#fff,#e6dcff 72%);border:4px solid #000;box-shadow:inset 0 -10px 0 rgba(100,70,200,.12),0 5px 0 #000}
+.ctabs{gap:6px}
+.ctabs button{min-height:40px;font-size:15px;padding:6px 14px;border:3px solid #000;background:#fff;color:var(--ink);box-shadow:0 3px 0 #000;transition:transform .08s}
+.ctabs button:hover{transform:translateY(-1px)}
+.ctabs button[aria-pressed="true"]{background:var(--grape);color:#fff;text-shadow:0 2px 0 #000}
+.picks.big{max-height:200px;padding:4px}
+.pk{width:58px;height:58px;border:3px solid #000;border-radius:16px;background:#fff;box-shadow:0 3px 0 #000}
+.pk[aria-pressed="true"]{background:var(--sun);border-color:#000;box-shadow:0 0 0 3px var(--grape),0 3px 0 #000;animation:kk-pop .25s}
+@keyframes kk-pop{40%{transform:scale(1.12)}}
+.swatch{width:36px;height:36px;border-width:3px;box-shadow:0 3px 0 #000}
+.swatch[aria-pressed="true"]{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--grape);transform:scale(1.08)}
+
+/* room menu */
+.gtabs{gap:7px;margin-bottom:12px}
+.gtabs button{min-height:42px;font-family:var(--f-disp);font-size:15px;padding:6px 14px;border:3px solid #000;background:#fff;color:var(--ink);box-shadow:0 3px 0 #000;transition:transform .08s}
+.gtabs button:hover{transform:translateY(-1px)}
+.gtabs button[aria-pressed="true"]{background:var(--grape);color:#fff;text-shadow:0 2px 0 #000}
+.gtabs button .n{opacity:.75;font-family:var(--f-body);font-size:12px;background:rgba(0,0,0,.1);border-radius:999px;padding:0 6px}
+.mode{position:relative;background:#fff;border:3px solid #000;border-radius:18px;box-shadow:0 4px 0 #000;padding:10px 12px;gap:3px;justify-items:start}
+.mode .mi{font-size:34px;line-height:1.1;margin-bottom:2px}
+.mode b{font-family:var(--f-disp);font-weight:400;font-size:19px}
+.mode small{font-size:13px}
+.mode:not(:disabled):hover{transform:translateY(-3px);box-shadow:0 7px 0 #000}
+.mode.on{background:var(--sun);border-color:#000;box-shadow:0 4px 0 #000,0 0 0 4px var(--grape)}
+.mode.on::after{content:"✓";position:absolute;top:-10px;right:-10px;width:28px;height:28px;border-radius:50%;background:var(--go);color:#fff;border:3px solid #000;display:grid;place-items:center;font-weight:900;font-size:15px;text-shadow:0 1px 0 #000}
+.mode small{color:var(--dim)}
+.mode.on small{color:#6b5418}
+.mode em{color:#e0365a}
+.hero{background:linear-gradient(135deg,#fff3c4,#ffe7f2);border:3px solid #000;border-radius:20px;box-shadow:0 5px 0 #000;padding:12px 14px}
+.hero .hico{background:#fff;border:3px solid #000;border-radius:18px;box-shadow:0 3px 0 #000}
+.hero b{color:var(--ink);font-size:26px}
+.hero p{color:var(--ink)}
+.adv{background:#fff;border:3px solid #000;border-radius:14px;box-shadow:0 3px 0 #000;min-height:44px}
+.adv.open{border-color:#000;background:var(--paper-2)}
+.mapb{background:#fff;border:3px solid #000;border-radius:14px}
+.mapb.on{background:var(--sun);border-color:#000;box-shadow:0 0 0 3px var(--grape)}
+.psec h3{font-size:20px}
+.seg{border:3px solid #000;border-radius:14px;box-shadow:0 3px 0 #000}
+.seg button{min-height:40px;padding:6px 16px;background:#fff;font-family:var(--f-disp);border-right:3px solid #000}
+.seg button.on{background:var(--grape);color:#fff;text-shadow:0 2px 0 #000}
+.team{border:3px solid #000;border-radius:16px;box-shadow:0 3px 0 #000}
+.team.t0{background:#ffe1e6}.team.t1{background:#ddefff}
+.team .pl,.team>div{background:rgba(255,255,255,.75)!important;color:var(--ink)}
+.pl{border-bottom:2px dashed rgba(43,31,79,.12);padding:6px 2px}
+.sheet .ib{background:#fff;border:3px solid #000;box-shadow:0 3px 0 #000;color:var(--ink)}
+.sheet .ib.danger{background:#ffd9df}
+.sheet .pill{background:var(--paper-2);color:var(--dim);border-width:2px}
+.sheet .warn{background:#ffd9df;color:#8a1630}
+.sheet input[type=range]{accent-color:var(--grape)}
+.sheet .tp{background:var(--paper-2)}
+
+/* key map inside the light sheet */
+.coach .kk{background:linear-gradient(#efe9ff 80%,#d6ccf2 80%);color:var(--dim-l)}
+.coach .kk[data-a]:not([data-a=""]){background:linear-gradient(#fff 80%,#ddd5f0 80%);color:var(--ink-l)}
+.coach .kb-mouse{background:#efe9ff}
+.sheet .kk{background:linear-gradient(#efe9ff 80%,#d6ccf2 80%);color:var(--dim-l)}
+.sheet .kk[data-a]:not([data-a=""]){background:linear-gradient(#fff 80%,#ddd5f0 80%);color:var(--ink-l)}
+.sheet .kb-mouse{background:#efe9ff}
+/* results */
+#results .card h2{color:var(--grape-d);text-shadow:none}
+#results .card li{background:#fff;border:3px solid #000;box-shadow:0 3px 0 #000;border-radius:14px}
+#results .card li.first{background:var(--sun)}
+
+/* top bar: separate round candy buttons, the game picker is a labelled pill */
+.bar h1{color:var(--sun);text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 4px 0 #000}
+.chip,.status{background:#fff;color:var(--ink);border:3px solid #000;box-shadow:0 3px 0 #000;border-radius:999px;backdrop-filter:none}
+.chip:hover{background:var(--paper-2)}
+.bar .chip,.bar .chip *,.bar .status,.bar .status *,.tools .ib{color:var(--ink-l)}
+.tools{background:none;border:0;box-shadow:none;padding:0;gap:8px;backdrop-filter:none}
+.tools .ib,.touch.in .bar .tools .ib{width:46px;min-width:46px;height:46px;padding:0;border-radius:50%;border:3px solid #000;box-shadow:0 4px 0 #000,inset 0 -4px 0 rgba(0,0,0,.12),inset 0 3px 0 rgba(255,255,255,.5);font-size:20px;background:#fff}
+.tools .ib+.ib::before{display:none}
+.tools .ib:hover{filter:brightness(1.07);transform:translateY(-1px);background:#fff}
+.tools .ib:active{transform:translateY(3px);box-shadow:0 1px 0 #000;border:3px solid #000}
+.tools .ib kbd,.tools .ib .kc{display:none}
+#btnMute{background:#ffe48a}#btnFull{background:#c8f0d2}#btnHelp{background:#ffd0e0}#btnSettings{background:#ddd3ff}
+.tools #btnPanel,.touch.in .bar .tools #btnPanel{width:auto;border-radius:999px;padding:0 18px 0 14px;gap:6px;background:linear-gradient(180deg,#ffe86e,var(--sun) 55%,#f5b70a);font-family:var(--f-disp);font-size:18px;color:var(--ink)}
+#btnPanel .bl{font-size:17px;white-space:nowrap}
+.touch #btnPanel .bl{display:none}
+.touch.in .bar .tools #btnPanel{width:46px;padding:0;border-radius:50%}
+#btnMute:hover,#btnFull:hover,#btnHelp:hover,#btnSettings:hover{filter:brightness(1.04)}
+canvas#cv{border:4px solid #000;border-radius:22px;box-shadow:0 8px 0 #000,0 30px 70px rgba(20,8,60,.45)}
+.toast{background:#fff;color:var(--ink-l);border:3px solid #000;box-shadow:0 3px 0 #000}
+.log li{background:rgba(255,255,255,.92);color:var(--ink-l)}
+.coach{background:var(--paper);color:var(--ink-l);border:4px solid #000;--ink:var(--ink-l);--dim:var(--dim-l)}
+.coach.ok{background:#d6f7df}
+.coach-h b{color:var(--grape-d);text-shadow:none}
+
+/* phones */
+.touch .sheet{border-radius:20px}
+.touch .sheet>header{padding:6px 10px 6px 16px}
+.touch .sheet>header h2{font-size:21px}
+.touch .x{width:38px;height:38px}
+@media (max-height:520px){
+  .touch .btn.big{min-height:48px;font-size:19px}
+  .touch .pl-r>.btn.big{margin-bottom:8px}
+  .touch .gtabs button{min-height:36px;font-size:14px;padding:4px 11px}
+  .touch .mode{padding:8px 10px}.touch .mode .mi{font-size:28px}
+  .touch .title-card{border-width:3px}
+  .touch .title-card .logo{text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 4px 0 #000}
+  .touch .join .btn.big.primary{min-height:52px;font-size:20px;padding:6px;border-width:3px;box-shadow:0 5px 0 #000,inset 0 -5px 0 rgba(0,0,0,.14)}
+  .touch .pk{width:50px;height:50px;border-radius:14px}
+  .touch .ctabs button{min-height:34px;font-size:13px;padding:3px 10px}
+  .touch.in .bar .ib,.touch.in .chip{border:3px solid #000;border-radius:999px}
+  .touch.in .bar .chip{background:#fff}
+  .touch.in .tools{gap:6px}
+  .touch.in .bar .tools .ib{width:40px;min-width:40px;height:40px;font-size:18px}
+}
+/* touch pad: solid candy discs, still see-through enough to watch the game */
+.tpad button{border:3px solid rgba(0,0,0,.85);box-shadow:0 5px 0 rgba(0,0,0,.7),inset 0 -6px 0 rgba(0,0,0,.15),inset 0 4px 0 rgba(255,255,255,.45);backdrop-filter:none;-webkit-backdrop-filter:none;
+  color:#fff;text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 2px 0 #000}
+.tpad .jp{background:radial-gradient(circle at 40% 30%,rgba(255,236,140,.92),rgba(255,196,30,.82) 70%);border-color:#000}
+.tpad .gb,.tpad .sv{background:radial-gradient(circle at 40% 30%,rgba(255,170,205,.9),rgba(255,92,150,.8) 70%);border-color:#000}
+.tpad .ch{background:radial-gradient(circle at 40% 30%,rgba(170,220,255,.88),rgba(70,160,255,.75) 70%);border-color:#000}
+.tpad .lt,.tpad .rt{background:radial-gradient(circle at 40% 30%,rgba(255,255,255,.88),rgba(200,190,255,.7) 70%);border-color:#000;color:var(--grape-d);text-shadow:none}
+.tpad button.down{transform:translateY(4px) scale(.94);box-shadow:0 1px 0 rgba(0,0,0,.7);filter:brightness(1.12)}
+`}));
+// the game picker button says what it is (it's the main thing to press in the lobby)
+{const b=$("btnPanel");if(b&&!b.querySelector(".bl")){const s=el("span",{class:"bl",text:"게임 고르기"});b.append(s);const f=()=>{s.textContent=document.documentElement.classList.contains("touch")?"게임":"게임 고르기"};f();setTimeout(f,1500)}}
