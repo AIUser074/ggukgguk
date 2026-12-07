@@ -354,7 +354,7 @@ addMode("koth",{name:"왕의 언덕",icon:"⛰",desc:"왕좌 발판에 혼자 �
 function tdFlee(b,threats,f,M){const br=b.br;if(!br.fl||br.flT<=0){br.flT=.6;let best=null,bs=-1e9;for(let k=0;k<16;k++){const a=k/16*Math.PI*2,rr=170+Math.random()*170,x=f.x+Math.cos(a)*rr,y=f.y+Math.sin(a)*rr;
     if(!tdFree(M,x,y,FR+6))continue;let sc=0;for(const z of threats){const d=Math.hypot(z.x-x,z.y-y);sc+=Math.min(d,700)-(d<200?400:0)}if(sc>bs){bs=sc;best=[x,y]}}br.fl=best}else br.flT-=lastDt;
   if(br.fl)tdSteer(b,br.fl[0],br.fl[1])}
-function tdWander(b,M){const br=b.br,f=feet(me.x,me.y);if(!br.wp||dist(br.wp,f)<40||Math.random()<lastDt*.08){const q=tdSpawn(M);br.wp=feet(q.x,q.y)}tdSteer(b,br.wp.x,br.wp.y,{near:20})}
+function tdWander(b,M){const br=b.br,f=feet(me.x,me.y);if(!br.wp||dist(br.wp,f)<40||br.blk||Math.random()<lastDt*.08){br.blk=0;const q=tdSpawn(M);br.wp=feet(q.x,q.y)}tdSteer(b,br.wp.x,br.wp.y,{near:20})}
 PB.koth=b=>{const s=G.kh;if(!s)return idleBrain(b);const th=KOTH.plats[s.k];goTo(b,th.x+th.w/2,th.y,{plat:th,near:24});const t=nearestOf(aliveIds());if(t){shoveIfClose(t,70);stompIfClose(t)}};
 PB.lava=b=>{const a=lavaArena();goTo(b,a.top.x+a.top.w/2,a.top.y,{plat:a.top})};
 PB.glass=b=>{const s=G.gs,a=glassArena(),br=b.br;if(!s||xtL.done){br.want=0;return}const cx=cxOf(me);

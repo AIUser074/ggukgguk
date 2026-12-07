@@ -138,7 +138,7 @@ function tEvadeGrid(b,pts,o){o=o||{};const M=tdMap(),ai=aiOf(b),t=performance.no
       const x=i%cw,y=i/cw|0;let open=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const xx=x+dx,yy=y+dy;if(xx>=0&&yy>=0&&xx<cw&&yy<ch&&g[yy*cw+xx])open++}
       const far=o.far,sc=Math.min(c,far?44:24)*1.6-a*(far?.12:.5)+(far&&a<3?-6:0)+open*.35+(o.score?o.score((x+.5)*C,(y+.5)*C):0);if(sc>bs){bs=sc;best=i}}
     ai.eg=best<0?null:{x:(best%cw+.5)*C,y:((best/cw|0)+.5)*C}}
-  if(!ai.eg)return tEvade(b,pts,o);tdSteer(b,ai.eg.x,ai.eg.y,{near:8});
+  if(!ai.eg)return tEvade(b,pts,o);tdSteer(b,ai.eg.x,ai.eg.y,{near:8});if(b.br.nop>2){ai.eg=null;ai.egT=0;return tEvade(b,pts,o)} // unreachable cell: re-plan
   let nd=1e9,nz=null;for(const z of pts){const d=dist(z,f);if(d<nd){nd=d;nz=z}}
   if(o.dash&&nz&&nd<(o.dashAt||115)&&aiCan.dash()&&t>=(ai.edT||0)){ai.edT=t+500;if(Math.random()<.3+.65*aiSk(b).s)aiPress(b,"grab",{aim:()=>ai.eg})}
   return true}
@@ -228,22 +228,7 @@ botAI("cops",(b,k)=>{const s=G.cr,M=tdMap(),f=feet(me.x,me.y),now=nowMs();if(!s|
   const ps=allPeers(),thieves=ps.filter(p=>!isCop(p)&&!jailed(p)&&!isOut(p)),L=M.lever,thAll=ps.filter(p=>!isCop(p)).length,V=320,CV=V*.97;
   if(isCop(myPeer)){
     if(now<G.st+3000){aiOf(b).lbl="대기";return}
-    const botCops=s.cp.filter(p=>isBot(p)&&ps.includes(p)),copsHere=s.cp.filter(p=>ps.includes(p));
-    // guard the lever: with 2+ cops one bot guards whenever someone is jailed; alone, only once half the thieves are locked up
-    const guardOn=s.jail.length&&botCops.length&&(copsHere.length>=2||s.jail.length*2>=thAll);
-    if(guardOn){const g=botCops.map(p=>({p,d:dist(ffeet(p)||{x:1e9,y:1e9},L)})).sort((a,c)=>a.d-c.d)[0].p;
-      if(g===myPeer){const R0=copsHere.length>=2?300:360,near=thieves.map(id=>({id,g:seeF(id)})).filter(x=>x.g&&dist(x.g,L)<R0).sort((a,c)=>dist(a.g,L)-dist(c.g,L))[0];
-        if(near){aiOf(b).lbl="레버 수비";tChase(b,near.id);tStrike(b,near.id,{range:170});return}
-        const far=thieves.map(seeF).filter(Boolean).sort((a,c)=>dist(a,L)-dist(c,L))[0];const gx=far?L.x+(far.x-L.x)/(dist(far,L)||1)*110:L.x,gy=far?L.y+(far.y-L.y)/(dist(far,L)||1)*110:L.y+90;
-        const sw=Math.sin(performance.now()/900+aiHash(b.id))*70;
-        aiOf(b).lbl="레버 감시";tdSteer(b,gx+sw*.7,gy+Math.cos(performance.now()/1300)*40,{near:14});return}}
-    const tg=aiTarget(b,"c",thieves.filter(p=>now>=(s.imm[p]||0)-300),id=>{const g=seeF(id);if(!g)return 1e9;let c=dist(g,f);if(s.jail.length&&dist(g,L)<300)c*=.55;return c},{share:"cop:",shareW:380});
-    if(!tg){aiOf(b).lbl="순찰";tdSteer(b,L.x,L.y+90,{near:30});return}
-    // a teammate is already on this one and closer: cut off the side it will run to instead of trailing behind
-    const tgF=seeF(tg),mate=tgF&&copsHere.filter(p=>p!==myPeer).map(p=>ffeet(p)).filter(Boolean).find(q=>dist(q,tgF)<dist(f,tgF)&&dist(q,tgF)<320);
-    if(mate&&dist(f,tgF)>120){const ux=(tgF.x-mate.x)/(dist(tgF,mate)||1),uy=(tgF.y-mate.y)/(dist(tgF,mate)||1),cx=tgF.x+ux*150,cy=tgF.y+uy*150;
-      if(tdFree(M,cx,cy,FR)){aiOf(b).lbl="퇴로 차단→"+peerName(tg);tdSteer(b,cx,cy,{near:8});tStrike(b,tg,{range:165});return}}
-    aiOf(b).lbl="체포→"+peerName(tg);tChase(b,tg);tStrike(b,tg,{range:165});return}
+    copBrain(b,k,s,M,f,now,ps,thieves,L,thAll);return}
   if(jailed(myPeer)){aiOf(b).lbl="수감";return}
   // cops I can see, plus ones I saw recently or can hear nearby (footsteps) — never just forget a cop behind a wall
   const ai=aiOf(b),pn=performance.now();ai.cm=ai.cm||{};const cops=s.cp.filter(p=>ps.includes(p)).map(id=>{const p=seeP(id);
@@ -281,6 +266,38 @@ botAI("cops",(b,k)=>{const s=G.cr,M=tdMap(),f=feet(me.x,me.y),now=nowMs();if(!s|
     aiOf(b).lbl="기회 엿보기";tdSteer(b,L.x+Math.cos(aiHash(b.id))*330,L.y+Math.sin(aiHash(b.id))*330,{near:40});return}
   if(nd<460){aiOf(b).lbl="도망";return flee()}
   aiOf(b).lbl="배회";if(nd<800)return flee((x,y)=>.0);tdWander(b,M)});
+
+// bots on the same side bumping into each other just stand there pushing: slide past instead (cops↔cops, thieves↔thieves)
+{const _cb=TB.cops;TB.cops=function(b,dt,now){_cb(b,dt,now);const s=G.cr;if(!s||!tdJoy||jailed(myPeer)||(!tdJoy.x&&!tdJoy.y))return;const f=feet(me.x,me.y),mine=isCop(myPeer);
+  for(const p of allPeers()){if(p===myPeer||isCop(p)!==mine||jailed(p))continue;const q=ffeet(p);if(!q)continue;const d=dist(q,f);if(d>=80)continue;
+    const ux=(f.x-q.x)/(d||1),uy=(f.y-q.y)/(d||1),side=myPeer<p?1:-1,w=(80-d)/80;tdJoy={x:tdJoy.x+(ux+(-uy)*side)*w*1.4,y:tdJoy.y+(uy+ux*side)*w*1.4};const l=Math.hypot(tdJoy.x,tdJoy.y)||1;tdJoy={x:tdJoy.x/l,y:tdJoy.y/l}}}}
+// cop half of the brain (the separation nudge is applied after it)
+function copBrain(b,k,s,M,f,now,ps,thieves,L,thAll){const ai=aiOf(b),pn=performance.now();ai.tm=ai.tm||{};
+    for(const id of thieves){const g=seeF(id);if(g)ai.tm[id]={x:g.x,y:g.y,t:pn}} // remember where each thief was last seen
+    const botCops=s.cp.filter(p=>isBot(p)&&ps.includes(p)),copsHere=s.cp.filter(p=>ps.includes(p));
+    // guard the lever: with 2+ cops one bot guards whenever someone is jailed; alone, only once half the thieves are locked up
+    const guardOn=s.jail.length&&botCops.length&&(copsHere.length>=2||s.jail.length*2>=thAll);
+    if(guardOn){const g=botCops.map(p=>({p,d:dist(ffeet(p)||{x:1e9,y:1e9},L)})).sort((a,c)=>a.d-c.d)[0].p;
+      if(g===myPeer){const R0=copsHere.length>=2?300:360,near=thieves.map(id=>({id,g:seeF(id)})).filter(x=>x.g&&dist(x.g,L)<R0).sort((a,c)=>dist(a.g,L)-dist(c.g,L))[0];
+        if(near){aiOf(b).lbl="레버 수비";tChase(b,near.id);tStrike(b,near.id,{range:170});return}
+        const far=thieves.map(seeF).filter(Boolean).sort((a,c)=>dist(a,L)-dist(c,L))[0];const gx=far?L.x+(far.x-L.x)/(dist(far,L)||1)*110:L.x,gy=far?L.y+(far.y-L.y)/(dist(far,L)||1)*110:L.y+90;
+        const sw=Math.sin(performance.now()/900+aiHash(b.id))*70;
+        aiOf(b).lbl="레버 감시";tdSteer(b,gx+sw*.7,gy+Math.cos(performance.now()/1300)*40,{near:14});return}}
+    const tg=aiTarget(b,"c",thieves.filter(p=>now>=(s.imm[p]||0)-300),id=>{const g=seeF(id);if(!g)return 1e9;let c=dist(g,f);if(s.jail.length&&dist(g,L)<300)c*=.55;return c},{share:"cop:",shareW:380});
+    if(!tg){
+      // where did I last see / hear a thief? go there
+      let lead=null,ld=1e9;for(const id of thieves){if(now<(s.imm[id]||0)-300)continue;const q=ffeet(id);if(q&&dist(q,f)<420){lead=q;break}const m=ai.tm[id];if(m&&pn-m.t<6000){const d=dist(m,f);if(d<ld){ld=d;lead=m}}}
+      if(lead&&dist(lead,f)>40){aiOf(b).lbl="추적(흔적)";tdSteer(b,lead.x,lead.y,{near:20});return}
+      const rooms=(M.rooms||[]).map(r=>({x:(r.x+r.w/2)*MG_T,y:(r.y+r.h/2)*MG_T}));
+      if(!ai.pw||dist(ai.pw,f)<60||pn>(ai.pwT||0)||b.br.blk){b.br.blk=0;const mates=s.cp.filter(p=>p!==myPeer).map(ffeet).filter(Boolean);
+        const opts=rooms.filter(r=>tdFree(M,r.x,r.y,FR)).map(r=>({r,s:Math.min(900,...mates.map(m=>dist(m,r)),900)-Math.abs(dist(r,f)-500)*.4+Math.random()*200}));opts.sort((a,c)=>c.s-a.s);
+        ai.pw=opts[0]?opts[0].r:{x:L.x+(Math.random()-.5)*600,y:L.y+(Math.random()-.5)*400};ai.pwT=pn+9000}
+      aiOf(b).lbl="순찰";tdSteer(b,ai.pw.x,ai.pw.y,{near:30});return}
+    // a teammate is already on this one and closer: cut off the side it will run to instead of trailing behind
+    const tgF=seeF(tg),mate=tgF&&copsHere.filter(p=>p!==myPeer).map(p=>ffeet(p)).filter(Boolean).find(q=>dist(q,tgF)<dist(f,tgF)&&dist(q,tgF)<320);
+    if(mate&&dist(f,tgF)>120){const ux=(tgF.x-mate.x)/(dist(tgF,mate)||1),uy=(tgF.y-mate.y)/(dist(tgF,mate)||1),cx=tgF.x+ux*150,cy=tgF.y+uy*150;
+      if(tdFree(M,cx,cy,FR)){aiOf(b).lbl="퇴로 차단→"+peerName(tg);tdSteer(b,cx,cy,{near:8});tStrike(b,tg,{range:165});return}}
+    aiOf(b).lbl="체포→"+peerName(tg);tChase(b,tg);tStrike(b,tg,{range:165});return}
 
 // --- 🧟 좀비: zombies split up and cut people off; people keep the old hide/flee smarts but dash on purpose ---
 botAI("zombie",(b,k,dt,now)=>{const M=tdMap(),f=feet(me.x,me.y),ps=allPeers(),old=AI_OLD.zombie;

@@ -55,6 +55,9 @@ function humanPost(b,td){const ps=persona(b),now=Date.now();
   if(td&&ps.kb&&!NO_KEYS.has(G.m)&&tdJoy&&(tdJoy.x||tdJoy.y)){const a=Math.atan2(tdJoy.y,tdJoy.x),q=Math.round(a/(Math.PI/4))*(Math.PI/4);
     const diff=x=>Math.abs(((a-x)%(Math.PI*2)+Math.PI*3)%(Math.PI*2)-Math.PI);
     if(b._aimSnap||b.kd===undefined||(diff(b.kd)>Math.PI/4*.78&&now>=(b.kdT||0))){b._aimSnap=0;b.kd=q;b.kdT=now+70+Math.random()*60}
+    // never snap into a wall: if that key is blocked right here, take the free neighbouring direction closest to the wanted one
+    {const M=tdMap(),f=feet(me.x,me.y),R=(XT[G.m]&&XT[G.m].cfg&&XT[G.m].cfg.r)||FR,free=d=>tdFree(M,f.x+Math.cos(d)*(R+12),f.y+Math.sin(d)*(R+12),R-2);
+      if(M&&(M.walls.length||M.rocks.length)&&!free(b.kd)){const st=Math.PI/4;let best=null;for(const o of [1,-1,2,-2]){const d=q+o*st;if(free(d)&&(best===null||diff(d)<diff(best)))best=d}if(best!==null){b.kd=best;b.kdT=now+40}}}
     tdJoy={x:Math.cos(b.kd),y:Math.sin(b.kd)}}
   else if(td&&!(tdJoy&&(tdJoy.x||tdJoy.y)))b.kd=undefined}
 // ---------- shoving people around, as much as the personality likes to ----------

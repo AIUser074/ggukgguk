@@ -299,12 +299,17 @@ function losClear(M,ax,ay,bx,by){const dx=bx-ax,dy=by-ay;for(const w of M.walls)
   if(tf>=0&&tn<=tf&&tn<=1&&tf>=0&&tn>=0)return false}return true}
 function tdSteer(b,tx,ty,opt){opt=opt||{};const M=tdMap(),br=b.br,f=feet(me.x,me.y);
   if(!M.walls.length&&!M.rocks.length){const dx=tx-f.x,dy=ty-f.y,l=Math.hypot(dx,dy);tdJoy=l<(opt.near||8)?{x:0,y:0}:{x:dx/l,y:dy/l};return l}
-  if(!br.tp||br.tpT<=0||Math.hypot(tx-(br.tgx||0),ty-(br.tgy||0))>64){br.tp=tdPath(M,f.x,f.y,tx,ty);br.tpT=.5;br.tgx=tx;br.tgy=ty}else br.tpT-=lastDt;
-  const P=br.tp;if(!P||!P.length){tdJoy={x:0,y:0};return 0}
+  if(!br.tp||br.tpT<=0||Math.hypot(tx-(br.tgx||0),ty-(br.tgy||0))>64){br.tp=tdPath(M,f.x,f.y,tx,ty);
+    // no path (target sits in/against a wall): aim for the nearest open spot by it instead of freezing
+    if(!br.tp||!br.tp.length){const q=tdNear(M,tx,ty);if(q){const g=feet(q.x,q.y);br.tp=tdPath(M,f.x,f.y,g.x,g.y)}}
+    br.tpT=.5;br.tgx=tx;br.tgy=ty}else br.tpT-=lastDt;
+  const P=br.tp;if(!P||!P.length){const dx=tx-f.x,dy=ty-f.y,l=Math.hypot(dx,dy);tdJoy=l<(opt.near||8)?{x:0,y:0}:{x:dx/l,y:dy/l};br.nop=(br.nop||0)+1;return l}br.nop=0;
   while(P.length>1&&Math.hypot(P[0][0]-f.x,P[0][1]-f.y)<20)P.shift();
   if(P.length>2&&losClear(M,f.x,f.y,P[1][0],P[1][1]))P.shift();
   const [wx,wy]=P[0],dx=wx-f.x,dy=wy-f.y,l=Math.hypot(dx,dy),rest=Math.hypot(tx-f.x,ty-f.y);
   tdJoy=rest<(opt.near||8)?{x:0,y:0}:{x:dx/(l||1),y:dy/(l||1)};
+  // progress watch: not getting closer for 1.5s → flag it so wander/patrol can pick another spot
+  {const t=performance.now();if(!br.pr||Math.hypot(tx-br.pr.x,ty-br.pr.y)>64||rest<br.pr.r-24){br.pr={x:tx,y:ty,r:rest,t};br.blk=0}else if(t-br.pr.t>1500&&rest>(opt.near||8)+20){br.blk=1;br.pr=null}}
   if(br.stk===undefined)br.stk=0;if(Math.hypot(me.vx,me.vy)<30&&rest>30){br.stk+=lastDt;if(br.stk>.8){br.stk=0;br.tp=null;tdJoy={x:Math.random()*2-1,y:Math.random()*2-1}}}else br.stk=0;
   return rest}
 const fOf=id=>{const q=posOf(id);return q?feet(q.x,q.y):null};
