@@ -112,15 +112,58 @@ html:not(.in) .bar{display:none}
   if(!entered)buildTitle()})();
 {const r=document.querySelector(".rotate");if(r&&!r.querySelector("small"))r.append(el("small",{text:"폰을 가로로 돌리면 바로 시작해"}))}
 
-// room menu: two columns on wide screens (games ← | → picked game, start, teams, bots, people, room)
+// room menu: three tabs so opening it shows one job at a time.
+//  🎮 게임  — pick a game (left) · the picked game + start (right) + a one-line "who's playing" strip
+//  👥 사람  — teams, bots, player list
+//  🏠 방    — invite link, new room, other room, leave (also opened by the room chip in the top bar)
+let pTab="game",pTabNext=null;
+function pSetTab(t){pTab=t;const pn=$("panel");if(!pn)return;pn.dataset.tab=t;for(const b of pn.querySelectorAll(".ptabs button"))b.setAttribute("aria-selected",String(b.dataset.t===t));
+  const sb=pn.querySelector(".sheet-body");if(sb)sb.scrollTop=0}
+function pOpen(t){pTabNext=t;if($("panel").hidden)uiTogglePanel();else pSetTab(t)}
 const _rpUX=renderPanel;
 renderPanel=function(){_rpUX();const body=$("panelBody");if($("panel").hidden||body.querySelector(".pcols"))return;
-  const L=el("div",{class:"pcol pl-l"}),R=el("div",{class:"pcol pl-r"});let room=null;
-  for(const k of [...body.children]){if(k.matches(".gtabs,h4.mgh,.modes")||k.querySelector(":scope>.gtabs,:scope>.modes"))L.append(k);else if(k.matches(".roomsec"))room=k;else R.append(k)}
+  const L=el("div",{class:"pcol pl-l"}),R=el("div",{class:"pcol pl-r"}),P=el("div",{class:"ppeople"});let room=null,bots=null,teams=null,people=null;
+  for(const k of [...body.children]){
+    if(k.matches(".gtabs,h4.mgh,.modes")||k.querySelector(":scope>.gtabs,:scope>.modes"))L.append(k);
+    else if(k.matches(".roomsec"))room=k;
+    else if(k.matches(".botsec"))bots=k;
+    else if(k.matches(".psec")&&k.querySelector(".team"))teams=k;
+    else if(k.matches(".psec")&&k.querySelector(".pl"))people=k;
+    else R.append(k)}
   if(G.ph==="free"&&MODES[G.sel]){const d=MODES[G.sel];R.prepend(el("div",{class:"hero"},el("div",{class:"hico",text:d.icon}),
     el("div",{},el("b",{text:d.name}),el("p",{text:d.desc}),el("small",{text:d.min>1?`👥 ${d.min}명부터`:"👤 혼자서도 OK"}))))}
-  if(room)R.append(room);
-  body.append(el("div",{class:"pcols"+(L.children.length?"":" one")},L,R))};
+  // who's playing, in one line, with the two things people actually do here: add a bot / go sort teams
+  const ps=allPeers(),nb=ps.filter(p=>typeof isBot==="function"&&isBot(p)).length,addB=bots&&[...bots.querySelectorAll("button")].find(b=>/봇 추가/.test(b.textContent));
+  const faces=el("div",{class:"crew-f"});for(const p of ps.slice(0,8))faces.append(el("i",{style:`background:${peerColor(p)}`,title:peerName(p)}));
+  if(ps.length>8)faces.append(el("em",{text:"+"+(ps.length-8)}));
+  R.append(el("div",{class:"crew"},faces,el("span",{class:"crew-t",text:`${ps.length}명`+(nb?` · 봇 ${nb}`:"")}),
+    addB&&!addB.disabled?el("button",{class:"btn crew-b",onclick:()=>addB.click()},"＋ 봇"):null,
+    el("button",{class:"btn crew-b",onclick:()=>pSetTab("people")},teams?"팀 나누기 ›":"사람 ›")));
+  for(const k of [teams,bots,people])if(k)P.append(k);
+  // room tab: the room code up top, then four big obvious buttons
+  const RM=el("div",{class:"proom"});
+  if(room){const btns=[...room.querySelectorAll(".row>button")],codeRow=room.querySelector(".row[hidden]")||room.querySelectorAll(".row")[1];
+    const [bNew,bOther,bLeave]=btns;
+    RM.append(el("div",{class:"rcard"},el("small",{text:"지금 있는 방"}),el("b",{text:ROOM}),
+      el("button",{class:"btn big primary",onclick:()=>{copyLink();const t=RM.querySelector(".rcard .btn");t.textContent="✅ 복사됐어! 친구한테 보내";setTimeout(()=>{t.textContent="🔗 초대 링크 복사"},1800)}},"🔗 초대 링크 복사")));
+    const grid=el("div",{class:"rgrid"});
+    if(bNew){bNew.className="btn big rnew";bNew.innerHTML="<span>＋</span>새 방 만들기";grid.append(bNew)}
+    if(bOther){bOther.className="btn big rother";bOther.innerHTML="<span>#</span>코드로 다른 방";grid.append(bOther)}
+    if(bLeave){bLeave.className="btn big danger rleave";bLeave.innerHTML="<span>🚪</span>방 나가기";grid.append(bLeave)}
+    RM.append(grid);if(codeRow){codeRow.classList.add("rcode");RM.append(codeRow)}
+    room.hidden=true;RM.append(room)} /* the emptied section stays in the body so bots.js doesn't add it again */
+  body.append(el("div",{class:"pcols"+(L.children.length?"":" one")},L,R),P,RM);
+  // header tabs (built once, counts refreshed every render)
+  const hd=$("panel").querySelector(".sheet>header");let nav=hd.querySelector(".ptabs");
+  if(!nav){nav=el("nav",{class:"ptabs",role:"tablist"});for(const [t,l] of [["game","🎮 게임"],["people","👥 사람"],["room","🏠 방"]])nav.append(el("button",{role:"tab","data-t":t,onclick:()=>pSetTab(t)},el("span",{text:l}),el("em")));
+    hd.querySelector("h2").after(nav)}
+  nav.querySelector('[data-t="people"] em').textContent=ps.length;
+  pSetTab(pTab)};
+// opening the menu always starts on 게임 (or on 방 when opened from the room chip)
+new MutationObserver(()=>{if(!$("panel").hidden){pTab=pTabNext||"game";pTabNext=null;pSetTab(pTab)}}).observe($("panel"),{attributes:true,attributeFilter:["hidden"]});
+// the room chip in the top bar opens the 방 tab (invite link is the first thing there)
+{const rc=$("roomChip");if(rc){rc.removeEventListener("click",copyLink);rc.addEventListener("click",()=>pOpen("room"));rc.title="방: 초대 링크 · 방 바꾸기 · 나가기";
+  const t=[...rc.childNodes].find(n=>n.nodeType===3&&/🔗/.test(n.textContent));if(t)t.textContent="🏠 ";rc.append(el("span",{class:"rc-x",text:"▾"}))}}
 
 // the game canvas grows to fill the space (16:9, as big as fits) instead of stopping at its native 1280×720
 (function(){const st=document.querySelector(".stage");if(!st||!cv)return;
@@ -300,3 +343,43 @@ canvas#cv{border:4px solid #000;border-radius:22px;box-shadow:0 8px 0 #000,0 30p
 `}));
 // the game picker button says what it is (it's the main thing to press in the lobby)
 {const b=$("btnPanel");if(b&&!b.querySelector(".bl")){const s=el("span",{class:"bl",text:"게임 고르기"});b.append(s);const f=()=>{s.textContent=document.documentElement.classList.contains("touch")?"게임":"게임 고르기"};f();setTimeout(f,1500)}}
+document.head.append(el("style",{text:`
+/* room menu tabs */
+#panel .sheet>header{gap:12px;justify-content:flex-start}
+#panel .sheet>header h2{display:none}
+#panel .sheet>header .x{margin-left:auto}
+.ptabs{display:flex;gap:8px}
+.ptabs button{display:inline-flex;align-items:center;gap:6px;min-height:46px;padding:4px 18px;border-radius:999px;border:3px solid #000;background:rgba(255,255,255,.22);color:#fff;
+  font-family:var(--f-disp);font-size:19px;cursor:pointer;text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 2px 0 #000;transition:transform .08s}
+.ptabs button:hover{transform:translateY(-1px);background:rgba(255,255,255,.34)}
+.ptabs button[aria-selected="true"]{background:#fff;color:var(--ink-l);text-shadow:none;box-shadow:0 4px 0 #000}
+.ptabs em{font-style:normal;font-family:var(--f-body);font-size:13px;background:var(--sun);color:var(--ink-l);border:2px solid #000;border-radius:999px;padding:0 7px;text-shadow:none}
+.ptabs em:empty{display:none}
+#panel:not([data-tab="game"]) .pcols,#panel:not([data-tab="people"]) .ppeople,#panel:not([data-tab="room"]) .proom{display:none!important}
+/* who's playing strip */
+.crew{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid #000;border-radius:16px;box-shadow:0 3px 0 #000;padding:8px 10px;margin-top:4px}
+.crew-f{display:flex}.crew-f i{width:26px;height:26px;border-radius:50%;border:3px solid #000;margin-right:-8px;box-shadow:0 2px 0 #000}
+.crew-f em{font-style:normal;font-size:12px;margin-left:12px;color:var(--dim)}
+.crew-t{flex:1;font-family:var(--f-disp);font-size:17px;margin-left:10px;white-space:nowrap}
+.crew .btn.crew-b{min-height:38px;padding:4px 12px;font-size:15px;white-space:nowrap}
+/* people tab */
+#panel .sheet-body{min-height:min(470px,calc(100vh - 140px))}
+.touch #panel .sheet-body{min-height:0}
+.ppeople{display:grid;gap:4px 22px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+.ppeople .psec{margin:0 0 10px}
+/* room tab */
+.proom{display:grid;gap:16px;max-width:620px;margin:6px auto 10px}
+.rcard{display:grid;gap:6px;justify-items:center;text-align:center;background:linear-gradient(135deg,#fff3c4,#e4f4ff);border:3px solid #000;border-radius:22px;box-shadow:0 5px 0 #000;padding:16px}
+.rcard small{color:var(--dim);font-size:14px}
+.rcard b{font-family:var(--f-disp);font-weight:400;font-size:clamp(22px,3.2vw,32px);letter-spacing:1px;word-break:break-all}
+.rcard .btn{width:100%;max-width:420px;margin-top:6px}
+.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.rgrid .btn{display:grid;justify-items:center;gap:2px;min-height:96px;font-size:17px;padding:10px 8px}
+.rgrid .btn span{font-size:28px;line-height:1}
+.rgrid .rnew{background:linear-gradient(180deg,#86ccff,var(--sky) 55%,var(--sky-d));color:#fff;text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 3px 0 #000}
+.rgrid .rleave{text-shadow:-1.5px -1.5px 0 #000,1.5px -1.5px 0 #000,-1.5px 1.5px 0 #000,1.5px 1.5px 0 #000,0 3px 0 #000}
+.proom .rcode{display:flex;gap:8px}.proom .rcode[hidden]{display:none}.proom .rcode .code-in{flex:1;font-size:18px}
+.bar .chip .rc-x{margin-left:4px;font-size:12px;opacity:.7}
+.touch .ptabs{gap:5px}.touch .ptabs button{min-height:38px;padding:2px 12px;font-size:16px}
+@media (max-height:520px){.touch .rgrid .btn{min-height:70px}.touch .rcard{padding:10px}.touch .proom{gap:10px}}
+`}));
