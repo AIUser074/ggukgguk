@@ -130,7 +130,7 @@ function tEvade(b,pts,o){o=o||{};const M=tdMap(),f=feet(me.x,me.y),ai=aiOf(b),t=
 // (open cells with several ways out score higher), so the bot doesn't run into dead ends
 function tEvadeGrid(b,pts,o){o=o||{};const M=tdMap(),ai=aiOf(b),t=performance.now(),f=feet(me.x,me.y);if(!pts.length)return false;
   if(!M.walls.length&&!M.rocks.length)return tEvade(b,pts,o);
-  if(!ai.eg||t>=ai.egT||dist(ai.eg,f)<36){ai.egT=t+aiSk(b).think*1.4; // re-plan on arrival instead of standing thereconst{C,cw,ch,g}=tdGrid(M),N=cw*ch,idx=(x,y)=>clamp(Math.floor(y/C),0,ch-1)*cw+clamp(Math.floor(x/C),0,cw-1);
+  if(!ai.eg||t>=ai.egT||dist(ai.eg,f)<36){ai.egT=t+aiSk(b).think*1.4; /* re-plan on arrival instead of standing there */const{C,cw,ch,g}=tdGrid(M),N=cw*ch,idx=(x,y)=>clamp(Math.floor(y/C),0,ch-1)*cw+clamp(Math.floor(x/C),0,cw-1);
     const bfs=srcs=>{const d=new Int16Array(N).fill(-1),q=[];for(const s0 of srcs)if(g[s0]&&d[s0]<0){d[s0]=0;q.push(s0)}
       for(let h=0;h<q.length;h++){const u=q[h],ux=u%cw,uy=u/cw|0;for(let k=0;k<4;k++){const x=ux+(k===0)-(k===1),y=uy+(k===2)-(k===3);if(x<0||y<0||x>=cw||y>=ch)continue;const v=y*cw+x;if(!g[v]||d[v]>=0)continue;d[v]=d[u]+1;q.push(v)}}return d};
     const mine=bfs([idx(f.x,f.y)]),th=bfs(pts.map(z=>idx(z.x,z.y)));let best=-1,bs=-1e9;
@@ -233,7 +233,7 @@ botAI("cops",(b,k)=>{const s=G.cr,M=tdMap(),f=feet(me.x,me.y),now=nowMs();if(!s|
   // cops I can see, plus ones I saw recently or can hear nearby (footsteps) — never just forget a cop behind a wall
   const ai=aiOf(b),pn=performance.now();ai.cm=ai.cm||{};const cops=s.cp.filter(p=>ps.includes(p)).map(id=>{const p=seeP(id);
     if(p){const g=feet(p.x,p.y),c={id,x:g.x,y:g.y,vx:p.vx||0,vy:p.vy||0};ai.cm[id]={...c,t:pn};return c}
-    const q=ffeet(id);if(q&&dist(q,f)<380+260*k.s)return{id,x:q.x,y:q.y,vx:0,vy:0};const m=ai.cm[id];return m&&pn-m.t<4000?{id,x:m.x+m.vx*Math.min(1,(pn-m.t)/1000),y:m.y+m.vy*Math.min(1,(pn-m.t)/1000),vx:0,vy:0}:null}).filter(Boolean);
+    const q=ffeet(id),pq=posOf(id);if(q&&dist(q,f)<900)return{id,x:q.x,y:q.y,vx:pq?+pq.vx||0:0,vy:pq?+pq.vy||0:0};const m=ai.cm[id];return m&&pn-m.t<4000?{id,x:m.x+m.vx*Math.min(1,(pn-m.t)/1000),y:m.y+m.vy*Math.min(1,(pn-m.t)/1000),vx:0,vy:0}:null}).filter(Boolean);
   const pred=cops.map(c=>({x:c.x+c.vx*.35,y:c.y+c.vy*.35})); // run from where they're going, not where they are
   let nd=1e9,nc=null;for(const c of cops){const d=dist(c,f);if(d<nd){nd=d;nc=c}}
   const closing=nc?((f.x-nc.x)*nc.vx+(f.y-nc.y)*nc.vy)/(nd||1):0,imm=now<(s.imm[myPeer]||0);
@@ -241,7 +241,7 @@ botAI("cops",(b,k)=>{const s=G.cr,M=tdMap(),f=feet(me.x,me.y),now=nowMs();if(!s|
   if(nc&&nd<115&&closing>90&&aiCan.dash()&&pn>(ai.jkT||0)&&Math.random()<.35+.6*k.s){ai.jkT=pn+700;const ux=(f.x-nc.x)/(nd||1),uy=(f.y-nc.y)/(nd||1);
     let best=null;for(const sg of [1,-1]){const px=f.x+(-uy*sg*.8+ux*.6)*130,py=f.y+(ux*sg*.8+uy*.6)*130;if(tdFree(M,px,py,FR)&&losClear(M,f.x,f.y,px,py)){const sc=cops.reduce((m,c)=>Math.min(m,Math.hypot(c.x-px,c.y-py)),1e9);if(!best||sc>best.sc)best={x:px,y:py,sc}}}
     if(best){aiOf(b).lbl="회피";tdSteer(b,best.x,best.y,{near:0});aiPress(b,"grab",{aim:()=>best});return}}
-  const flee=(score)=>pred.length?tEvadeGrid(b,pred,{dash:true,dashAt:150,far:true,score}):tdWander(b,M);
+  const flee=(score)=>{if(!pred.length)return tdWander(b,M);tEvadeGrid(b,pred,{dash:true,dashAt:150,far:true,score});if(!tdJoy||Math.hypot(tdJoy.x,tdJoy.y)<.3){aiOf(b).eg=null;tEvade(b,pred,{dash:true,dashAt:150})}};
   if(imm&&s.jail.length===0&&nd<520){aiOf(b).lbl="탈출";return flee((x,y)=>Math.min(Math.hypot(x-L.x,y-L.y),700)*.004)}
   if(s.jail.length){
     const copL=cops.reduce((m,c)=>Math.min(m,dist(c,L)),1e9),copEta=Math.max(0,copL-44)/CV,lvIn=Math.max(0,(s.lv-now)/1000);

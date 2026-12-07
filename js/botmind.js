@@ -83,7 +83,7 @@ function aggPost(b,td){if(G.ph!=="play"||!playing()||isOut(myPeer)||NO_AGG.has(G
   if(t<(ag.next||0)||!ready())return;ag.next=t+200+Math.random()*250;
   const want=td?(tdJoy&&(tdJoy.x||tdJoy.y)?tdJoy:null):(keys.right?{x:1,y:0}:keys.left?{x:-1,y:0}:null),fight=AGG_FIGHT.has(G.m);
   if(G.m==="cops"&&isCop(myPeer))return; // cops win by touching; a shove-stun-tag combo is too strong
-  let best=null,bestH=null;for(const p of allPeers()){if(p===myPeer)continue;if(G.m==="cops"&&!isCop(p))continue; // thieves only shove cops (to break away)const tt=tm(p);if(tt!==undefined&&tt===tm(myPeer))continue;const L=look(p);if(!L)continue;
+  let best=null,bestH=null;for(const p of allPeers()){if(p===myPeer)continue;if(G.m==="cops"&&!isCop(p))continue; /* thieves only shove cops (to break away) */const tt=tm(p);if(tt!==undefined&&tt===tm(myPeer))continue;const L=look(p);if(!L)continue;
     if(L.d<(td?84:62)&&(!best||L.d<best.d))best={p,d:L.d};
     const huntR=(td?110:90)+A*(td?230:200);if(L.d<huntR&&(fight||want&&(L.dx*want.x+L.dy*want.y)>0)&&(!bestH||L.d<bestH.d))bestH={p,d:L.d}}
   const k=aiSk(b),mul=AGG_MUL[G.m]||1;
