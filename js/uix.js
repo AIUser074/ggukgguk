@@ -163,7 +163,7 @@ renderPanel=function(){_rpUX();const body=$("panelBody");if($("panel").hidden||b
 new MutationObserver(()=>{if(!$("panel").hidden){pTab=pTabNext||"game";pTabNext=null;pSetTab(pTab)}}).observe($("panel"),{attributes:true,attributeFilter:["hidden"]});
 // the room chip in the top bar opens the 방 tab (invite link is the first thing there)
 {const rc=$("roomChip");if(rc){rc.removeEventListener("click",copyLink);rc.addEventListener("click",()=>pOpen("room"));rc.title="방: 초대 링크 · 방 바꾸기 · 나가기";
-  const t=[...rc.childNodes].find(n=>n.nodeType===3&&/🔗/.test(n.textContent));if(t)t.textContent="🏠 ";rc.append(el("span",{class:"rc-x",text:"▾"}))}}
+  const t=[...rc.childNodes].find(n=>/🔗/.test(n.textContent));if(t)t.replaceWith(document.createTextNode("🏠 "));rc.append(el("span",{class:"rc-x",text:"▾"}))}}
 
 // the game canvas grows to fill the space (16:9, as big as fits) instead of stopping at its native 1280×720
 (function(){const st=document.querySelector(".stage");if(!st||!cv)return;
@@ -307,7 +307,6 @@ body{background:
 #btnMute:hover,#btnFull:hover,#btnHelp:hover,#btnSettings:hover{filter:brightness(1.04)}
 canvas#cv{border:4px solid #000;border-radius:22px;box-shadow:0 8px 0 #000,0 30px 70px rgba(20,8,60,.45)}
 .toast{background:#fff;color:var(--ink-l);border:3px solid #000;box-shadow:0 3px 0 #000}
-.log li{background:rgba(255,255,255,.92);color:var(--ink-l)}
 .coach{background:var(--paper);color:var(--ink-l);border:4px solid #000;--ink:var(--ink-l);--dim:var(--dim-l)}
 .coach.ok{background:#d6f7df}
 .coach-h b{color:var(--grape-d);text-shadow:none}
