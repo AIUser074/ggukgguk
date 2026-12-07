@@ -1,5 +1,6 @@
 "use strict";
 // ---------- one emoji look on every device: Fluent Emoji 3D (Microsoft, MIT) ----------
+// Each picture is pre-baked with the game's ink outline + drop (sticker look), so it sits with the characters.
 // Every emoji the game uses (plus common chat faces) ships as a small webp in img/e/<codepoints>.webp.
 // DOM: emoji in text become <span class="em"> with the picture as background; the character stays inside
 //      (transparent), so textContent, copy/paste and screen readers are unchanged.
@@ -36,7 +37,7 @@ function emImg(k){let im=emImgs.get(k);if(!im){im=new Image();im.decoding="async
     if(sc!==1){ctx.translate(x0,0);ctx.scale(sc,1);ctx.translate(-x0,0)}
     let cx=x0;parts.forEach((p,i)=>{const w=ws[i];
       if(typeof p==="string"){(isFill?fill:stroke).call(ctx,p,cx,y)}
-      else if(isFill){const im=emImg(p.k);if(im){const d=Math.max(w,s*.98);ctx.drawImage(im,cx+(w-d)/2,top,d,d)}else fill.call(ctx,p.g,cx,y)}
+      else if(isFill){const im=emImg(p.k);if(im){const c=Math.max(w,s*.98),d=c*1.164;ctx.drawImage(im,cx+(w-d)/2,top+(c-d)/2,d,d)}else fill.call(ctx,p.g,cx,y)}
       cx+=w});
     ctx.restore();return true}
   P.fillText=function(t,x,y,mw){if(!draw(this,t,x,y,mw,true))mw===undefined?fill.call(this,t,x,y):fill.call(this,t,x,y,mw)};
@@ -45,7 +46,7 @@ function emImg(k){let im=emImgs.get(k);if(!im){im=new Image();im.decoding="async
 
 // ---- DOM ----
 document.head.append(Object.assign(document.createElement("style"),{textContent:
-  ".em{display:inline-block;width:1.2em;height:1.2em;vertical-align:-.24em;background:center/contain no-repeat;color:transparent;overflow:hidden;line-height:1.2em;text-align:center;white-space:nowrap;text-shadow:none;-webkit-text-stroke:0}"+
+  ".em{display:inline-block;width:1.4em;height:1.4em;margin:0 -.1em;vertical-align:-.34em;background:center/contain no-repeat;color:transparent;overflow:hidden;line-height:1.4em;text-align:center;white-space:nowrap;text-shadow:none;-webkit-text-stroke:0}"+
   ".em::selection{color:transparent}"}));
 const EM_SKIP=new Set(["SCRIPT","STYLE","TEXTAREA","INPUT","OPTION","TITLE","NOSCRIPT","CANVAS","SVG"]);
 function emText(n){const s=n.nodeValue;if(!s||!EM_ANY.test(s))return;const p=n.parentNode;if(!p||EM_SKIP.has(p.nodeName)||(p.classList&&p.classList.contains("em"))||p.isContentEditable)return;
