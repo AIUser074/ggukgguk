@@ -336,7 +336,11 @@ TB.bumper=b=>{const f=feet(me.x,me.y),r=bumpR(),dc=Math.hypot(f.x-BC.x,f.y-BC.y)
 function freeSpots(b,M){const s=spotSt(),occ=s&&s.occ?Object.keys(s.occ).map(Number):[],claimed=[...BOTS.values()].filter(x=>x!==b&&x.br.spk!==undefined).map(x=>x.br.spk);
   return(M.spots||[]).filter(sp=>!occ.includes(sp.k)&&!claimed.includes(sp.k))}
 function goHide(b,sp){const f=feet(me.x,me.y);b.br.spk=sp.k;tdSteer(b,sp.x,sp.y,{near:6});if(Math.hypot(f.x-sp.ix,f.y-sp.iy)<sp.r-8&&Math.random()<lastDt*6)grabQueued=true}
-function searchAt(b,sp){const f=feet(me.x,me.y);tdSteer(b,sp.x,sp.y,{near:6});if(Math.hypot(f.x-sp.ix,f.y-sp.iy)<sp.r-10){grabQueued=true;(b.br.seen||(b.br.seen={}))[sp.k]=Date.now();return true}return false}
+// walk up to a spot and open it — then stay put a moment so the (reaction-delayed) press actually lands here
+function searchAt(b,sp){const f=feet(me.x,me.y),br=b.br,now=Date.now();if(br.arrK!==sp.k){br.arrK=sp.k;br.arr=0}
+  if(Math.hypot(f.x-sp.ix,f.y-sp.iy)<sp.r-10){if(!br.arr)br.arr=now;tdJoy={x:0,y:0};if(now-(br.grT||0)>260){grabQueued=true;br.grT=now}
+    if(now-br.arr>750){(br.seen||(br.seen={}))[sp.k]=now;br.arrK=-1;return true}return false}
+  br.arr=0;tdSteer(b,sp.x,sp.y,{near:6});return false}
 function spotNear(M,pt,maxd){let best=null,bd=maxd||1e9;for(const sp of M.spots||[]){const d=Math.hypot(sp.ix-pt.x,sp.iy-pt.y);if(d<bd){bd=d;best=sp}}return best}
 TB.zombie=b=>{const br=b.br,f=feet(me.x,me.y),M=tdMap(),ps=allPeers();
   if(isZ(myPeer)){const hu=ps.filter(p=>!isZ(p)&&!isHid(p));let best=null,bd=1e9;for(const p of hu){const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-f.x,g.y-f.y);if(d<bd){bd=d;best=g}}
@@ -356,15 +360,26 @@ TB.zombie=b=>{const br=b.br,f=feet(me.x,me.y),M=tdMap(),ps=allPeers();
   else{if(!br.wp||Math.random()<lastDt*.2){const sp=tdSpawn(M);br.wp=feet(sp.x,sp.y)}tdSteer(b,br.wp.x,br.wp.y,{near:30})}};
 TB.hide=b=>{const s=G.hd,br=b.br,M=tdMap(),f=feet(me.x,me.y);if(!s)return;const now=Date.now();
   if(s.sk.includes(myPeer)){if(now<s.he)return;
+    br.seen=br.seen||{};
+    // someone in sight: chase and tag
     let tgt=null,bd=1e9;for(const p of allPeers()){if(s.sk.includes(p)||isOut(p)||isHid(p))continue;const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-f.x,g.y-f.y);
       if(d<240&&losClear(M,f.x,f.y-14,g.x,g.y-14)&&d<bd){bd=d;tgt=g}}
-    if(tgt){br.last={x:tgt.x,y:tgt.y};tdSteer(b,tgt.x,tgt.y,{near:0});if(bd<120&&Math.random()<lastDt*2&&!nearSpot(M,f)){me.dir={x:(tgt.x-f.x)/bd,y:(tgt.y-f.y)/bd};grabQueued=true}return}
-    // a ping or a last sighting: open the closest hiding spot to it
-    if(hidePinging(s)&&lvl()>0){let best=null,bdd=1e9;for(const p of allPeers()){if(s.sk.includes(p)||isOut(p))continue;const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-f.x,g.y-f.y);if(d<bdd){bdd=d;best=g}}if(best)br.last={x:best.x,y:best.y}}
-    if(br.last){const sp=spotNear(M,br.last,200);if(sp&&now-((br.seen||{})[sp.k]||0)>4000){if(searchAt(b,sp))br.last=null;return}if(tdSteer(b,br.last.x,br.last.y,{near:20})<30)br.last=null;return}
-    const left=(M.spots||[]).filter(q=>now-((br.seen||{})[q.k]||0)>15000).sort((x,y)=>Math.hypot(x.ix-f.x,x.iy-f.y)-Math.hypot(y.ix-f.x,y.iy-f.y));
-    if(left.length&&Math.random()<.995){searchAt(b,left[Math.min(left.length-1,lvl()===0?1:0)]);return}
-    if(!br.wp||Math.hypot(br.wp.x-f.x,br.wp.y-f.y)<50){const sp=tdSpawn(M);br.wp=feet(sp.x,sp.y)}tdSteer(b,br.wp.x,br.wp.y,{near:10});return}
+    if(tgt){br.dbg="chase";br.lost={x:tgt.x,y:tgt.y,t:now};br.go=null;tdSteer(b,tgt.x,tgt.y,{near:0});if(bd<120&&Math.random()<lastDt*2&&!nearSpot(M,f)){me.dir={x:(tgt.x-f.x)/bd,y:(tgt.y-f.y)/bd};grabQueued=true}return}
+    // a ping just went off: note roughly where each hider is (with some error) — then go open the spots around there
+    const pg=hidePinging(s);if(pg&&!br.pgOn&&lvl()>0){const err=[220,140,80][lvl()];br.pings=[];for(const p of allPeers()){if(s.sk.includes(p)||isOut(p))continue;const g=fOf(p);if(g)br.pings.push({x:g.x+(Math.random()-.5)*err,y:g.y+(Math.random()-.5)*err,t:now})}}br.pgOn=pg;
+    const mates=s.sk.filter(p=>p!==myPeer).map(p=>{const bb=BOTS.get(p);return bb&&bb.br.go?bb.br.go.k:-1});
+    const fresh=(sp,since)=>(br.seen[sp.k]||0)<since&&!mates.includes(sp.k);
+    const nearest=(L,from)=>L.sort((x,y)=>Math.hypot(x.ix-from.x,x.iy-from.y)-Math.hypot(y.ix-from.x,y.iy-from.y))[0];
+    // keep going to the spot I picked, unless it's taking far too long (can't reach it → give up on it for a while)
+    if(br.go&&(now-br.goT>7000||(br.seen[br.go.k]||0)>br.goT)){if(now-br.goT>7000)br.seen[br.go.k]=now;br.go=null}
+    if(!br.go){let pick=null;const sps=M.spots||[];
+      if(br.lost&&now-br.lost.t<9000){const L=sps.filter(q=>Math.hypot(q.ix-br.lost.x,q.iy-br.lost.y)<230&&fresh(q,br.lost.t));pick=nearest(L,br.lost);if(!pick)br.lost=null}
+      if(!pick&&br.pings&&br.pings.length){for(const pp of br.pings){const L=sps.filter(q=>Math.hypot(q.ix-pp.x,q.iy-pp.y)<280&&fresh(q,pp.t));const c=nearest(L,f);if(c&&(!pick||Math.hypot(c.ix-f.x,c.iy-f.y)<Math.hypot(pick.ix-f.x,pick.iy-f.y)))pick=c}
+        if(!pick)br.pings=null}
+      if(!pick){const L=sps.filter(q=>fresh(q,now-20000));pick=L.length?(lvl()===0&&L.length>1&&Math.random()<.4?L[Math.floor(Math.random()*L.length)]:nearest(L,f)):null}
+      if(pick){br.go=pick;br.goT=now}}
+    if(br.go){br.dbg="go:"+br.go.k+(br.lost?"L":"")+(br.pings?"P":"");if(searchAt(b,br.go))br.go=null;return}br.dbg="wander";
+    if(!br.wp||Math.hypot(br.wp.x-f.x,br.wp.y-f.y)<50||br.blk){br.blk=0;const sp=tdSpawn(M);br.wp=feet(sp.x,sp.y)}tdSteer(b,br.wp.x,br.wp.y,{near:10});return}
   // hider: claim a cabinet/pot far from where the seeker starts, get in, sit still; move house after a ping sometimes
   if(isHid(myPeer)){if(hidePinging(s)&&!br.pg&&lvl()>0&&Math.random()<.4){grabQueued=true;br.spk=undefined;br.mv=1}br.pg=hidePinging(s);return}
   br.pg=hidePinging(s);
