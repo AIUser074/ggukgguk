@@ -178,7 +178,7 @@ function fbMini(){const s=G.ts;if(!s)return;const mw=210,mh=mw*(FB.Y1-FB.Y0+80)/
   for(const p of allPeers()){const g=fOfFB(p);if(g)dot(g.x,g.y,p===myPeer?"#ffcf3d":TEAM[fbTeam(p)],p===myPeer?5:4)}
   fbKeepers().forEach((q,k)=>dot(q.x,q.y,k?"#7fd4ff":"#ffa37a",3.5));const b=fbBall();dot(b.x,b.y,"#fff",3.5)}
 
-addMode("tsoc",{name:"탑다운 축구",icon:"⚽",desc:"패스 주고받고 구석으로 슛! 골키퍼는 봇이 막아 (탑다운 · 팀전)",min:1,team:true,
+addMode("tsoc",{name:"탑다운 축구",icon:"🥅",desc:"패스 주고받고 구석으로 슛! 골키퍼는 봇이 막아 (탑다운 · 팀전)",min:1,team:true,
   opts:[{k:"tw",label:"시간",vals:[90,120,180],fmt:v=>v+"초"},{k:"win",label:"목표",vals:[3,5],fmt:v=>v+"골"}],
   keys:["⚽ WASD 이동 · 공에 붙으면 드리블 · ",{k:"shove"}," 패스 · ",{k:"grab"}," 꾹 눌렀다 떼면 슛 (마우스로 조준)"]},{key:"ts",td:true,
   cfg:{spd:.85,r:FR,dcd:()=>1500},
