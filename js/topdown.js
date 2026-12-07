@@ -366,7 +366,7 @@ addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고
   speed(){const s=G.hd;return s&&s.sk.includes(myPeer)?1.1:1},
   color(p){return null},
   above(c){const s=G.hd;if(s&&s.sk.includes(c.peer)){ctx.textAlign="center";ctx.font=`26px ${FONT_D}`;ctx.fillText("🔦",c.x+PW/2,c.y-34)}},
-  dark(){const s=G.hd;if(!s)return null;return{r:isHid(myPeer)?120:s.sk.includes(myPeer)?250:210,a:.975}},
+  dark(){const s=G.hd;if(!s||!s.sk.includes(myPeer))return null;return{r:250,a:.975}}, // only the seekers play in the dark; hiders see the whole map
   tick(dt,now){const s=G.hd;if(!s)return;spotFx();
     if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.t);if(q&&!(s.sev&&s.sev.at===s.ev.at))popup(q.x+PW/2,q.y-20,"찾았다!","#ffcf3d");if(typeof sfx==="function")sfx("tag")}
     const pg=hidePinging(s);if(pg&&!xtL.pg&&typeof sfx==="function")sfx("whistle",.5);xtL.pg=pg;

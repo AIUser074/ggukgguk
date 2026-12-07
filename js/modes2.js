@@ -1,6 +1,6 @@
 "use strict";
 // ---------- new modes: 경찰과 도둑, 물풍선, 무궁화꽃, 프롭헌트 (top-down) · 유리다리, 차오르는 용암, 왕의 언덕 (platformer) ----------
-Object.assign(XOPT,{ct:90});G.opt=Object.assign({},XOPT,G.opt);
+Object.assign(XOPT,{ct:60});G.opt=Object.assign({},XOPT,G.opt);
 XKEYS.push("cr","wb","mg","pp","gs","lv","kh");XTOPICS.push("ccatch","clever","wbp","wbi","mg","mtag","pdg","phit","gbr","gok","gfin");
 const nowMs=()=>Date.now();
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -10,7 +10,7 @@ const GEN_THEMES=["school","hospital","mart","ship","house","dungeon"];
 
 // ================= 👮 경찰과 도둑 =================
 function makeCops(R){
-  const M=genMap(R,GEN_THEMES[Math.floor(R()*GEN_THEMES.length)]);
+  const M=genMap(R,GEN_THEMES[Math.floor(R()*GEN_THEMES.length)],true); // big map: room to run
   // jail = a cage in the room closest to the middle that is big enough
   const T=MG_T,big=M.rooms.filter(r=>r.w>=7&&r.h>=6),rooms=big.length?big:M.rooms;
   const room=rooms.slice().sort((a,b)=>Math.hypot((a.x+a.w/2)*T-M.w/2,(a.y+a.h/2)*T-M.h/2)-Math.hypot((b.x+b.w/2)*T-M.w/2,(b.y+b.h/2)*T-M.h/2))[0];
@@ -29,19 +29,19 @@ function copsOver(s,copsWin){const ps=allPeers(),cops=s.cp.filter(p=>ps.includes
     Tf=th.filter(p=>!s.jail.includes(p)).map(p=>({n:peerName(p),v:`🏃 탈출 성공${s.rs[p]?` · 구출 ${s.rs[p]}번`:""}`})),Tj=th.filter(p=>s.jail.includes(p)).map(p=>({n:peerName(p),v:"⛓ 수감"}));
   hostEnd(copsWin?[...C,...Tj,...Tf]:[...Tf,...Tj,...C],copsWin?"👮 경찰 승리! 전원 체포":`🏃 도둑 승리! (${Tf.length}명 탈출)`)}
 addMode("cops",{name:"경찰과 도둑",icon:"👮",desc:"잡히면 감옥, 동료가 레버로 구출 (탑다운)",min:2,
-  opts:[{k:"ct",label:"시간",vals:[60,90,120],fmt:v=>v+"초"}],keys:["👮 경찰은 몸으로 터치 · 🏃 도둑은 레버로 동료 구출 · ",{k:"grab"}," 대시"]},{key:"cr",td:true,
-  cfg:{dcd:()=>isCop(myPeer)?2200:1500},
+  opts:[{k:"ct",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["👮 경찰은 몸으로 터치 · 🏃 도둑은 레버로 동료 구출 · ",{k:"grab"}," 대시"]},{key:"cr",td:true,
+  cfg:{dcd:()=>isCop(myPeer)?3000:1500},
   make:makeCops,arena(){return tdMap()},
-  start(){const ps=shuffled(allPeers()),k=Math.max(1,Math.round(ps.length/2.8));G.cr={cp:ps.slice(0,k),jail:[],imm:{},lv:0,n:{},rs:{},end:G.st+([60,90,120].includes(G.opt.ct)?G.opt.ct:90)*1000,ev:null}},
+  start(){const ps=shuffled(allPeers()),k=Math.max(1,Math.round(ps.length/3.4));const imm={};for(const p of ps.slice(k))imm[p]=G.st+4500;G.cr={cp:ps.slice(0,k),jail:[],imm,lv:0,n:{},rs:{},end:G.st+([45,60,90].includes(G.opt.ct)?G.opt.ct:60)*1000,ev:null}},
   host(){const s=G.cr;if(!s||nowMs()<G.st)return;const ps=allPeers();s.jail=s.jail.filter(p=>ps.includes(p));
     if(!s.cp.some(p=>ps.includes(p))){const th=ps.filter(p=>!s.cp.includes(p));if(th.length)s.cp.push(th[0])}
     const th=ps.filter(p=>!s.cp.includes(p));if(th.length&&th.every(p=>s.jail.includes(p)))return copsOver(s,true);if(nowMs()>=s.end)copsOver(s,false)},
   on(topic,from,d){const s=G.cr,now=nowMs();if(!s||now<G.st)return;
     if(topic==="ccatch"){const t=String(d.t||"");if(!s.cp.includes(from)||s.cp.includes(t)||s.jail.includes(t)||!allPeers().includes(t)||now<(s.imm[t]||0))return;
       s.jail.push(t);s.n[from]=(s.n[from]|0)+1;s.ev={k:"c",t,by:from,at:now}}
-    if(topic==="clever"){if(s.cp.includes(from)||s.jail.includes(from)||!s.jail.length||now<s.lv)return;for(const p of s.jail)s.imm[p]=now+2000;s.rs[from]=(s.rs[from]|0)+s.jail.length;s.jail=[];s.lv=now+9000+700*Math.max(0,allPeers().length-s.cp.length-2);s.ev={k:"r",by:from,at:now}}},
-  round(){const M=tdMap(),s=G.cr;placeMe(s&&s.cp.includes(myPeer)?tdNear(M,M.lever.x,M.lever.y+60):tdSpawn(M))},
-  speed(){if(!isCop(myPeer))return 1;const s=G.cr,n=allPeers().length,k=s?s.cp.length:1,r=(n-k)/Math.max(1,k);return clamp(1.02+.04*(r-1),1.02,1.14)},
+    if(topic==="clever"){if(s.cp.includes(from)||s.jail.includes(from)||!s.jail.length||now<s.lv)return;for(const p of s.jail)s.imm[p]=now+3000;s.rs[from]=(s.rs[from]|0)+s.jail.length;s.jail=[];s.lv=now+6000+500*Math.max(0,allPeers().length-s.cp.length-2);s.ev={k:"r",by:from,at:now}}},
+  round(){const M=tdMap(),s=G.cr;if(s&&s.cp.includes(myPeer))return placeMe(tdNear(M,M.lever.x,M.lever.y+60));let q=tdSpawn(M);for(let i=0;i<60;i++){const c=tdSpawn(M);if(Math.hypot(c.x+PW/2-M.lever.x,c.y+PH-M.lever.y)>520){q=c;break}}placeMe(q)},
+  speed(){if(!isCop(myPeer))return 1;const s=G.cr,n=allPeers().length,k=s?s.cp.length:1,r=(n-k)/Math.max(1,k);return clamp(.95+.02*(r-1),.95,1)},
   lock(){return isCop(myPeer)&&nowMs()<G.st+3000},
   above(c){if(isCop(c.peer)){const x=c.x+PW/2,y=c.y-6;ctx.fillStyle="#000";roundRect(ctx,x-19,y-11,38,13,5);ctx.fill();ctx.fillStyle="#2a4aa8";roundRect(ctx,x-17,y-9,34,10,4);ctx.fill();ctx.fillStyle="#ffcf3d";ctx.fillRect(x-3,y-8,6,6)}
     else if(G.cr&&nowMs()<(G.cr.imm[c.peer]||0)){ctx.globalAlpha=.6;ctx.strokeStyle="#5ef0c0";ctx.lineWidth=3;ctx.beginPath();ctx.arc(c.x+PW/2,c.y+PH/2,34,0,7);ctx.stroke();ctx.globalAlpha=1}},
@@ -51,7 +51,7 @@ addMode("cops",{name:"경찰과 도둑",icon:"👮",desc:"잡히면 감옥, 동�
     if(jailed(myPeer)){if(!inCage(M,f)){placeMe({x:M.cage.x+M.cage.w/2-PW/2+(Math.random()-.5)*80,y:M.cage.y+M.cage.h/2-PH+8})}return}
     if(inCage(M,f)){placeMe(tdNear(M,M.lever.x+(Math.random()-.5)*60,M.lever.y+50));return}
     if(now-xtReq<200)return;
-    if(isCop(myPeer)){for(const [p,o] of others){if(isCop(p)||jailed(p)||nowMs()<(s.imm[p]||0))continue;const g=feet(o.dx,o.dy);if(Math.hypot(f.x-g.x,f.y-g.y)<FR*2+12){xtReq=now;toHost("ccatch",{t:p});break}}}
+    if(isCop(myPeer)&&nowMs()>=G.st+3000){for(const [p,o] of others){if(isCop(p)||jailed(p)||nowMs()<(s.imm[p]||0))continue;const g=feet(o.dx,o.dy);if(Math.hypot(f.x-g.x,f.y-g.y)<FR*2+12){xtReq=now;toHost("ccatch",{t:p});break}}}
     else if(s.jail.length&&nowMs()>=s.lv&&dist(f,M.lever)<46){me._lvh=(me._lvh||0)+dt;if(me._lvh>=.6){me._lvh=0;xtReq=now;toHost("clever",{})}}else me._lvh=0},
   deco(t){const s=G.cr,M=tdMap();if(!M.lever)return;const L=M.lever,ready=s&&nowMs()>=s.lv&&s.jail.length;
     ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(L.x,L.y+6,30,9,0,0,7);ctx.fill();

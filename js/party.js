@@ -130,7 +130,11 @@ hostStart=function(){if(!isHost||G.ph!=="free")return;if(G.sel!=="party"){G.pt=n
 const _hostEnd=hostEnd;
 hostEnd=function(res,title){const pt=G.pt;
   if(pt&&pt.on&&!pt.fin){const byName={};for(const p of allPeers())byName[peerName(p)]=p;pt.add={};let k=0;
-    for(const r of res||[]){const p=byName[r.n];if(!p)continue;const pts=/실패/.test(r.v||"")?0:(PT_PTS[k]??1);pt.sc[p]=(pt.sc[p]|0)+pts;pt.add[p]=pts;k++}}
+    // eliminated / failed players all get 0 (no ranking among losers); players with the same result share the same rank
+    const LOSE=/실패|탈락|버틴|아웃|추락|걸림|낭떠러지|못 건넘|들킴|수감|갇힘|쓰러짐|제거됨|잡힘/;let prevV=null,prevPts=0;
+    for(const r of res||[]){const p=byName[r.n];if(!p)continue;const v=String(r.v||"");let pts;
+      if(LOSE.test(v))pts=0;else if(v===prevV)pts=prevPts;else{pts=PT_PTS[k]??1;prevV=v;prevPts=pts}
+      pt.sc[p]=(pt.sc[p]|0)+pts;pt.add[p]=pts;k++}}
   _hostEnd(res,title)};
 const _hostToLobby=hostToLobby;
 hostToLobby=function(){const pt=G.pt;if(!isHost||!pt||!pt.on)return _hostToLobby();

@@ -60,7 +60,7 @@ function humanPost(b,td){const ps=persona(b),now=Date.now();
 // ---------- shoving people around, as much as the personality likes to ----------
 // a troll shoves everyone it brushes past, a shy bot almost never does; modes where a shove really matters (edges, pits, hills) get more of it
 const NO_AGG=new Set(["kart","tank","west","sqtug","rlgl","lms","props","hide","catch","liar","liar2","sqglass"]);
-const AGG_MUL={sumo:1.6,koth:1.6,sqduel:1.6,bumper:1.3,trs:1.5,obby:1.4,race2:1.4,chicken:.6,glass:1.5,hex:1.4,lava:1.4,meteor:1.3,ox:1.3,sqmingle:1.3,tail:1.3,crown:1.3,bomb:1.2};
+const AGG_MUL={cops:1.6,sumo:1.6,koth:1.6,sqduel:1.6,bumper:1.3,trs:1.5,obby:1.4,race2:1.4,chicken:.6,glass:1.5,hex:1.4,lava:1.4,meteor:1.3,ox:1.3,sqmingle:1.3,tail:1.3,crown:1.3,bomb:1.2};
 function aggOf(ps,b){if(ps.agg==null){const R=rng(hashS(b.id)%100000+77);ps.agg=clamp({troll:.95,hyper:.75,chill:.35,talker:.5,shy:.12}[ps.ty]+(R()-.5)*.25,.05,1)}return ps.agg}
 const AGG_FIGHT=new Set(["sumo","koth","sqduel","bumper","trs","tail","crown","ox","hex","meteor","bp","brt"]);
 function aggPost(b,td){if(G.ph!=="play"||!playing()||isOut(myPeer)||NO_AGG.has(G.m)||(XT[G.m]&&XT[G.m].social)||(G.m==="bomb"&&G.bomb&&G.bomb.hd!==myPeer))return;
@@ -72,14 +72,15 @@ function aggPost(b,td){if(G.ph!=="play"||!playing()||isOut(myPeer)||NO_AGG.has(G
   const steer=L=>{if(!safe(L))return false;if(td){const l=L.d||1;tdJoy={x:L.dx/l,y:L.dy/l}}else{const d=Math.sign(L.dx)||me.f||1;keys.right=d>0;keys.left=d<0;me.bspd=1}return true};
   const ready=()=>me.s==="ok"&&!me.holding&&t>=(me.shoveCd||0);
   // armed: close in during the reaction beat, then shove
-  if(ag.at){const L=look(ag.id);if(!L||L.d>(td?150:130)){ag.at=0;return}if(t<ag.at){if(L.d>(td?40:30))steer(L);return}ag.at=0;
+  if(G.m==="cops"&&isCop(myPeer))return;if(ag.at){const L=look(ag.id);if(!L||L.d>(td?150:130)){ag.at=0;return}if(t<ag.at){if(L.d>(td?40:30))steer(L);return}ag.at=0;
     if(L.d>(td?92:74)||!ready())return;steer(L);if(td)me.dir={x:L.dx/(L.d||1),y:L.dy/(L.d||1)};else me.f=Math.sign(L.dx)||me.f;
     shoveQueued=true;ag.hunt=null;if(Math.random()<ps.troll*.25)botSay(b,pickOne(LINES.troll),300+Math.random()*700);return}
   // hunting: walk over to someone for a moment
   if(ag.hunt){const L=look(ag.hunt.id);if(!L||t>ag.hunt.until||!ready()){ag.hunt=null}else{if(!steer(L)){ag.hunt=null;return}if(L.d<(td?80:58)){const [a,z]=reactS();ag.id=ag.hunt.id;ag.at=t+(a+Math.random()*(z-a))*1000*ps.react;ag.hunt=null}return}}
   if(t<(ag.next||0)||!ready())return;ag.next=t+200+Math.random()*250;
   const want=td?(tdJoy&&(tdJoy.x||tdJoy.y)?tdJoy:null):(keys.right?{x:1,y:0}:keys.left?{x:-1,y:0}:null),fight=AGG_FIGHT.has(G.m);
-  let best=null,bestH=null;for(const p of allPeers()){if(p===myPeer)continue;const tt=tm(p);if(tt!==undefined&&tt===tm(myPeer))continue;const L=look(p);if(!L)continue;
+  if(G.m==="cops"&&isCop(myPeer))return; // cops win by touching; a shove-stun-tag combo is too strong
+  let best=null,bestH=null;for(const p of allPeers()){if(p===myPeer)continue;if(G.m==="cops"&&!isCop(p))continue; // thieves only shove cops (to break away)const tt=tm(p);if(tt!==undefined&&tt===tm(myPeer))continue;const L=look(p);if(!L)continue;
     if(L.d<(td?84:62)&&(!best||L.d<best.d))best={p,d:L.d};
     const huntR=(td?110:90)+A*(td?230:200);if(L.d<huntR&&(fight||want&&(L.dx*want.x+L.dy*want.y)>0)&&(!bestH||L.d<bestH.d))bestH={p,d:L.d}}
   const k=aiSk(b),mul=AGG_MUL[G.m]||1;
