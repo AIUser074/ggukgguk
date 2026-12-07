@@ -271,7 +271,6 @@ addMode("tsoc",{name:"탑다운 축구",icon:"🥅",desc:"패스 주고받고 �
       if(b.post&&b.post!==xtL.post){xtL.post=b.post;popup(b.x,b.y-50,"땡!","#fff");if(typeof sfx==="function")sfx("land",.8)}
       if(xtL.ch&&!fbCan())xtL.ch=0}
     if(!playing()||isOut(myPeer)||s.gl>=0||frozen())return;fbClaim(now)},
-  speed(){return fbMine()?.9:1},
   overlay(){const s=G.ts;if(!s)return;const now=Date.now();
     ctx.textAlign="center";const y=46;ctx.fillStyle="rgba(18,13,34,.85)";roundRect(ctx,W/2-150,y-34,300,54,18);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.stroke();
     outlined(ctx,String(s.sc[0]),W/2-46,y+4,TEAM[0],38,FONT_D,7);outlined(ctx,":",W/2,y+2,"#f4eefc",32,FONT_D,6);outlined(ctx,String(s.sc[1]),W/2+46,y+4,TEAM[1],38,FONT_D,7);
