@@ -196,7 +196,7 @@ function tdRender(t,now){
   for(const r of M.rocks)if(r.x>vw&&r.x<vE&&r.y>vN&&r.y<vS)list.push({k:r.y,r});
   for(const b of M.bush)if(b.x>vw&&b.x<vE&&b.y>vN&&b.y<vS)list.push({k:b.y+b.r*.3,b});
   const viewer=feet(me.x,me.y);
-  const add=(c,peer,gx,gy,z)=>{c.peer=peer;c.gx=gx;c.gy=gy;c.y=gy-z;c.x=gx;c.z=z;c.noSh=true;if(h.color){const k=h.color(peer);if(k)c.color=k}
+  const add=(c,peer,gx,gy,z)=>{c.peer=peer;c.gx=gx;c.gy=gy;c.y=gy-z;c.x=gx;c.z=z;c.noSh=true;if(h.color){const k=h.color(peer);if(k)c.color=k}if(h.zom&&h.zom(peer))c.zom=1;
     const f=feet(gx,gy);if(peer!==myPeer&&!iAmOut&&M.bush.length&&inBush(M,f)&&Math.hypot(f.x-viewer.x,f.y-viewer.y)>90){c.hide=1}
     if(h.hidden&&h.hidden(c))c.hide=1;if(isHid(peer))c.hide=1;if(!c.hide)list.push({k:f.y,c})};
   for(const [peer,o] of others){const p=o.p;if(isOut(peer)&&!iAmOut&&!(Date.now()-(+p.fa||0)<1000))continue;
@@ -455,9 +455,12 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼
   round(){const M=tdMap();placeMe(tdSpawn(M))},
   lock(){const s=G.zb;if(!s||!isZ(myPeer))return false;const now=Date.now();return(s.z0.includes(myPeer)&&now<G.st+Z_LEAD)||now<(s.bt[myPeer]||0)},
   speed(){return isZ(myPeer)?1.08:1},
-  color(p){return isZ(p)?"#7cc860":null},
-  above(c){if(!isZ(c.peer))return;const x=c.gx+PW/2,y=c.y;ctx.fillStyle="#000";for(const s of [-1,1]){ctx.fillRect(x+s*8-5+c.f*14,y+PH-38,22*1,9)}
-    ctx.fillStyle="#7cc860";for(const s of [-1,1])ctx.fillRect(x+s*8-3+c.f*14,y+PH-36,18,5)},
+  color(p){return isZ(p)?"#93c47d":null},
+  zom(p){return isZ(p)},
+  // a couple of flies buzzing around a zombie's head
+  above(c,t){if(!isZ(c.peer))return;const x=c.gx+PW/2,y=c.y-6,sd=(c.peer||"").length;for(let i=0;i<2;i++){const a=t*(5+i*1.7)+sd+i*2.4,fx=x+Math.cos(a)*(16+i*4),fy=y+Math.sin(a*1.3)*6-4;
+      ctx.fillStyle="rgba(255,255,255,.75)";const wf=Math.sin(t*60+i)*1.5;ctx.beginPath();ctx.ellipse(fx-2,fy-2-wf*.3,2.2,1.2+Math.abs(wf)*.4,-.5,0,7);ctx.ellipse(fx+2,fy-2-wf*.3,2.2,1.2+Math.abs(wf)*.4,.5,0,7);ctx.fill();
+      ctx.fillStyle="#1b1530";ctx.beginPath();ctx.arc(fx,fy,1.8,0,7);ctx.fill()}},
   dark(){return{r:isHid(myPeer)?120:isZ(myPeer)?340:310,a:.985}},
   tick(dt,now){const s=G.zb;if(!s)return;spotFx();
     if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.t);if(q){popup(q.x+PW/2,q.y-20,"으적!","#7cc860");stars(q.x+PW/2,q.y+20)}

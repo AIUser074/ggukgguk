@@ -211,6 +211,7 @@ function drawChar(g,c,t){
   else if(air){if(vy<-150){sx=.88;sy=1.14}else if(vy>250){sx=.95;sy=1.06}}
   else if(run){const b=Math.abs(step);lift=b*4;sy=.97+b*.05;sx=1.02-b*.03;lean=f*.06}
   else{sy=1+Math.sin(t*2.6+seed*9)*.022;sx=2-sy}
+  if(c.zom&&ok)rot+=Math.sin(t*2.2+seed*5)*.09;
   if(sp>=0){const k=sp<70?-sp/70:sp<170?1:1-(sp-170)/90;lean=f*.2*k;sx*=1+.08*Math.max(0,k);sy*=1-.05*Math.max(0,k)}
   const hk=c.peer||(c.isMe?myPeer:null),fl=hk&&HITT.has(hk)?1-(performance.now()-HITT.get(hk))/260:0;if(fl>0){sx*=1+.26*fl;sy*=1-.22*fl;rot+=Math.sin(performance.now()*.09)*.22*fl}
   if(!c.ghost&&!c.noSh){g.fillStyle="rgba(0,0,0,.25)";g.beginPath();g.ellipse(0,0,PW*.55*sx*(1-lift*.03),6,0,0,7);g.fill()}
@@ -226,6 +227,7 @@ function drawChar(g,c,t){
   const back={x:-f*(w/2-1),y:13-swing},front={x:f*(w/2-1),y:13+swing};
   if(c.s==="held"){back.y=-6+Math.sin(t*25)*4;front.y=-6-Math.sin(t*25)*4;back.x*=1.15;front.x*=1.15}
   if(air&&ok){back.y=2;front.y=0;back.x*=1.12;front.x*=1.12}
+  if(c.zom&&ok){const r2=Math.sin(t*3+seed*7)*2;back.x=f*(w/2+3);back.y=-3+r2;front.x=f*(w/2+11);front.y=1-r2}
   if(typeof drawBack==='function')drawBack(g,LK.back,f,c.color,t);
   if(hands)hand(back.x,back.y,hr);
   blobPath(g,w+6,h+6);g.fillStyle=INK;g.fill();
@@ -235,15 +237,22 @@ function drawChar(g,c,t){
   if(typeof drawOutfit==='function')drawOutfit(g,LK.fit,f,c.color,w,h);if(typeof drawBack==='function'&&LK.back)drawBack(g,LK.back,f,c.color,t,1);
   g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=3;g.lineCap="round";g.beginPath();g.arc(-w*.12,-h*.08,h*.36,Math.PI*1.12,Math.PI*1.42);g.stroke();g.lineCap="butt";
   if(c.team!==undefined&&c.team!==null){g.save();blobPath(g,w,h);g.clip();g.fillStyle=TEAM[c.team];g.fillRect(-w/2,-h/2+16,w,7);g.fillStyle=INK;g.fillRect(-w/2,-h/2+23,w,2);g.restore()}
+  if(c.zom){g.save();blobPath(g,w,h);g.clip();g.fillStyle="rgba(60,90,40,.35)";for(const [x,y,r] of [[-f*12,10,6],[f*2,16,4],[-f*4,-14,3.5]]){g.beginPath();g.ellipse(x,y,r,r*.8,0,0,7);g.fill()}g.restore();
+    g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.moveTo(-f*14,-19);g.lineTo(-f*2,-22);for(let i=0;i<3;i++){const x=-f*(12-i*4.5),y=-19.6-i*1;g.moveTo(x-1.5,y-3);g.lineTo(x+1.5,y+3)}g.stroke()}
   // cheeks
-  if(ok||c.s==="held"){g.fillStyle="rgba(255,110,140,.38)";for(const k of [-1,1]){g.beginPath();g.ellipse(f*6+k*15,4,4.5,2.6,0,0,7);g.fill()}}
+  if((ok||c.s==="held")&&!c.zom){g.fillStyle="rgba(255,110,140,.38)";for(const k of [-1,1]){g.beginPath();g.ellipse(f*6+k*15,4,4.5,2.6,0,0,7);g.fill()}}
   // eyes (with a blink now and then)
   const blink=ok&&((t*.31+seed*3)%1)<.035;
   if(blink){g.strokeStyle=INK;g.lineWidth=2.5;for(const o of[-9,9]){g.beginPath();g.moveTo(f*6+o-5,-5);g.lineTo(f*6+o+5,-5);g.stroke()}}
+  else if(c.zom){const ex=f*6;g.fillStyle="#fffbe8";g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.arc(ex-9*f,-5,5.5,0,7);g.fill();g.stroke();
+    g.fillStyle=INK;g.beginPath();g.arc(ex-9*f+Math.sin(t*1.3+seed)*1.5,-5+Math.cos(t*1.7)*1,1.6,0,7);g.fill();
+    g.lineWidth=2.6;g.lineCap="round";g.beginPath();g.moveTo(ex+9*f-4,-9);g.lineTo(ex+9*f+4,-1);g.moveTo(ex+9*f+4,-9);g.lineTo(ex+9*f-4,-1);g.stroke();g.lineCap="butt"}
   else drawEyes(g,c.eye|0,f,c.s,t);
   // mouth
   g.fillStyle=INK;g.strokeStyle=INK;g.lineWidth=2.5;g.lineCap="round";const mx=f*6;
-  if(c.s==="held"||sp>=0&&sp<170){g.beginPath();g.ellipse(mx,9,4.5,5.5,0,0,7);g.fill()}
+  if(c.zom&&c.s!=="held"){const o=Math.abs(Math.sin(t*4+seed))*2;g.beginPath();g.moveTo(mx-7,7);for(let i=0;i<=6;i++)g.lineTo(mx-7+i*14/6,7+(i%2?2.5:-1));g.lineTo(mx+7,10+o);g.quadraticCurveTo(mx,14+o,mx-7,10+o);g.closePath();g.fill();
+    g.fillStyle="#fffbe8";g.fillRect(mx+1,7,3,3.5);g.fillStyle=INK}
+  else if(c.s==="held"||sp>=0&&sp<170){g.beginPath();g.ellipse(mx,9,4.5,5.5,0,0,7);g.fill()}
   else if(air&&vy<0||c.s==="tumble"){g.beginPath();g.ellipse(mx,9,3.5,3.2,0,0,7);g.fill()}
   else if(run){g.beginPath();g.arc(mx,7,4.5,0,Math.PI);g.fill()}
   else{g.beginPath();g.arc(mx,6,4,.25,Math.PI-.25);g.stroke()}
