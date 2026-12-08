@@ -458,10 +458,10 @@ function cmDrawPlayer(p,t){const M=CM,col=p.gk?p.look.color:M.teams[p.t].color,m
   drawChar(ctx,c,t);ctx.restore();
   if(p.gk){for(const s of [-1,1]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(p.x+s*PW*.62,p.y-PH*.45,10,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x+s*PW*.62,p.y-PH*.45,7.5,0,7);ctx.fill()}}
   if(p.offs&&p.t===M.me?.t){ctx.textAlign="center";outlined(ctx,"오프사이드",p.x,p.y-PH-24,"#ffb3b3",14,FONT_B,4)}}
-function cmDrawLabel(p){const M=CM,me=p===M.me,ab=p.gk?"GK":CPOS[p.pos].ab,lc=C_LINECOL[p.gk?"gk":p.pos],y=p.y-PH-20;ctx.font=`19px ${FONT_D}`;const aw=ctx.measureText(ab).width+16;ctx.font=`12px ${FONT_B}`;const nm=me?p.name+" (나)":p.name,nw=ctx.measureText(nm).width;
-    const w=aw+6+nw+8,x0=p.x-w/2;ctx.fillStyle="#000";roundRect(ctx,x0-2,y-17,aw+4,28,9);ctx.fill();ctx.fillStyle=lc;roundRect(ctx,x0,y-15,aw,24,7);ctx.fill();
-    ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font=`19px ${FONT_D}`;ctx.fillText(ab,x0+aw/2,y+4);
-    ctx.textAlign="left";outlined(ctx,nm,x0+aw+6,y+3,me?"#ffcf3d":"#f4eefc",12,FONT_B,3)}
+function cmDrawLabel(p){const M=CM,me=p===M.me,ab=p.gk?"GK":CPOS[p.pos].ab,lc=C_LINECOL[p.gk?"gk":p.pos],y=p.y-PH-16;ctx.font=`14px ${FONT_D}`;const aw=ctx.measureText(ab).width+10;ctx.font=`11px ${FONT_B}`;const nm=me?p.name+" (나)":p.name,nw=ctx.measureText(nm).width;
+    const w=aw+4+nw,x0=p.x-w/2;ctx.fillStyle="#000";roundRect(ctx,x0-1.5,y-12.5,aw+3,19,6);ctx.fill();ctx.fillStyle=lc;roundRect(ctx,x0,y-11,aw,16,5);ctx.fill();
+    ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font=`14px ${FONT_D}`;ctx.fillText(ab,x0+aw/2,y+2);
+    ctx.textAlign="left";outlined(ctx,nm,x0+aw+4,y+2,me?"#ffcf3d":"#f4eefc",11,FONT_B,3)}
 function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
   const focus=me?{x:me.x*.65+B.x*.35,y:me.y*.65+B.y*.35}:B;M.cam=M.cam||{x:focus.x,y:focus.y};M.cam.x+=(focus.x-M.cam.x)*.12;M.cam.y+=(focus.y-M.cam.y)*.12;
   const cx=clamp(M.cam.x-W/2,-60,CFD.WW-W+60),cy=clamp(M.cam.y-H/2,-60,CFD.WH-H+60);
