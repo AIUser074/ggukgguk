@@ -15,13 +15,15 @@ const fbTeam=p=>(G.tm&&G.tm[p])|0;
 const fbAtk=t=>t===0?FB.X1:FB.X0; // the goal line a team shoots at (빨강 → right)
 const fbOwn=t=>t===0?FB.X0:FB.X1;
 let fbSeq=0;
-function fbBall(){return xtL.ball||(xtL.ball={x:(FB.X0+FB.X1)/2,y:FB.GC,vx:0,vy:0,hz:0,vz:0,spin:0})}
-function fbKeepers(){return xtL.kd||(xtL.kd=[0,1].map(k=>({x:k?FB.X1-30:FB.X0+30,y:FB.GC,st:0,dv:0,f:k?-1:1})))}
+// shared by the host and every bot it runs (a bot's xtL is its own copy, so this can't live there)
+let FBS={k:0};const fbS=()=>{if(FBS.k!==G.st)FBS={k:G.st};return FBS};
+function fbBall(){fbS();return FBS.ball||(FBS.ball={x:(FB.X0+FB.X1)/2,y:FB.GC,vx:0,vy:0,hz:0,vz:0,spin:0})}
+function fbKeepers(){fbS();return FBS.kd||(FBS.kd=[0,1].map(k=>({x:k?FB.X1-30:FB.X0+30,y:FB.GC,st:0,dv:0,f:k?-1:1})))}
 
 // ---------- ball physics (same on every screen) ----------
 function fbStep(b,dt,ks,s){
   if(s&&s.hold){const k=ks[s.hold.k];if(k){b.x=k.x+(s.hold.k?-16:16);b.y=k.y+4;b.vx=b.vy=0}return}
-  const fr=Math.pow(.36,dt);b.vx*=fr;b.vy*=fr;const sp=Math.hypot(b.vx,b.vy);if(sp<12){b.vx=b.vy=0}
+  const fr=Math.pow(.36,dt);b.vx*=fr;b.vy*=fr;const sp=Math.hypot(b.vx,b.vy);if(sp<900)b.rk=false;if(sp<12){b.vx=b.vy=0}
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin=(b.spin||0)+sp*dt/FB.BR;
   b.vz=(b.vz||0)-1600*dt;b.hz=Math.max(0,(b.hz||0)+b.vz*dt);if(b.hz<=0){if(b.vz<-160)b.vz=-b.vz*.4;else b.vz=0}
   const R=FB.BR,e=.72;
@@ -45,7 +47,7 @@ function fbStep(b,dt,ks,s){
 }
 function fbApply(b,d){if(Math.hypot((+d.x||0)-b.x,(+d.y||0)-b.y)<150){b.x=+d.x;b.y=+d.y}
   const v=Math.hypot(+d.vx||0,+d.vy||0),m=v>1700?1700/v:1;b.vx=(+d.vx||0)*m;b.vy=(+d.vy||0)*m;
-  if(d.k===2)b.vz=Math.min(420,(+d.p||0)*380);else if(d.k===1)b.vz=Math.max(b.vz||0,90)}
+  b.rk=d.k===2;if(d.k===2)b.vz=Math.min(420,(+d.p||0)*380);else if(d.k===1)b.vz=Math.max(b.vz||0,90)}
 
 // ---------- my touches, passes and shots ----------
 const fbNear=()=>{const b=fbBall(),f=feet(me.x,me.y);return Math.hypot(b.x-f.x,b.y-f.y)<FR+FB.BR+30};
@@ -70,46 +72,69 @@ function fbShoot(d,p){const b=fbBall(),f=feet(me.x,me.y);if(!fbCan()||G.ts&&G.ts
   const t=fbShotTarget(b.x,b.y,d,p,fbTeam(myPeer),true);let dx=d.x,dy=d.y;if(t){dx=t.x-b.x;dy=t.y-b.y;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l}
   const sp=620+p*980;fbSend(b,dx*sp,dy*sp,2,p);me.shoveT=performance.now();
   popup(f.x,f.y-70,p>.85?"슛!!":"슛!","#ffcf3d");if(typeof sfx==="function")sfx("throw",.8)}
-function fbPassTo(){const b=fbBall(),f=feet(me.x,me.y),d=fbAim(),t=fbTeam(myPeer);let best=null,bs=-1e9;
-  for(const p of allPeers()){if(p===myPeer||fbTeam(p)!==t)continue;const q=posOf(p);if(!q)continue;const g=feet(q.x,q.y),dx=g.x-f.x,dy=g.y-f.y,l=Math.hypot(dx,dy);if(l<70||l>1150)continue;
-    const c=(dx*d.x+dy*d.y)/l;if(c<.25)continue;const sc=c*1.3-l/1400;if(sc>bs){bs=sc;best={p,g}}}
+// how safe a pass from f to g is: lane = closest opponent to the ball's path, open = closest opponent to g
+function fbLane(f,g,team){let lane=1e9,open=1e9;const vx=g.x-f.x,vy=g.y-f.y,L2=vx*vx+vy*vy||1;
+  for(const o of allPeers()){if(fbTeam(o)===team)continue;const h=o===myPeer?feet(me.x,me.y):fOfFB(o);if(!h)continue;open=Math.min(open,Math.hypot(h.x-g.x,h.y-g.y));
+    const u=((h.x-f.x)*vx+(h.y-f.y)*vy)/L2;if(u>.04&&u<.96)lane=Math.min(lane,Math.hypot(f.x+vx*u-h.x,f.y+vy*u-h.y))}
+  return{lane,open}}
+const fbLead=(p,t)=>{if(p===myPeer)return{x:me.vx*t,y:me.vy*t};const o=others.get(p);return o&&o.p?{x:(+o.p.vx||0)*t,y:(+o.p.vy||0)*t}:{x:0,y:0}};
+const fbIn=(x,y)=>({x:clamp(x,FB.X0+30,FB.X1-30),y:clamp(y,FB.Y0+30,FB.Y1-30)});
+// the teammate a human means: inside the aim cone, open and with a clear lane preferred
+function fbPassTo(){const f=feet(me.x,me.y),d=fbAim(),t=fbTeam(myPeer);let best=null,bs=-1e9;
+  for(const p of allPeers()){if(p===myPeer||fbTeam(p)!==t)continue;const g=fOfFB(p);if(!g)continue;const dx=g.x-f.x,dy=g.y-f.y,l=Math.hypot(dx,dy);if(l<70||l>1150)continue;
+    const c=(dx*d.x+dy*d.y)/l;if(c<.3)continue;const {lane,open}=fbLane(f,g,t);const sc=c*1.4-l/1500+Math.min(lane,140)/350+Math.min(open,240)/600;if(sc>bs){bs=sc;best={p,g}}}
   return best}
-function fbPass(){const b=fbBall(),f=feet(me.x,me.y);if(!fbCan()||G.ts&&G.ts.hold)return;fbRelease(true);const d=fbAim(),m=fbPassTo();let vx,vy;
-  if(m){const o=m.p===myPeer?null:others.get(m.p),lv=o?{x:+o.p.vx||0,y:+o.p.vy||0}:{x:0,y:0};const tx=m.g.x+lv.x*.35,ty=m.g.y+lv.y*.35,dx=tx-b.x,dy=ty-b.y,l=Math.hypot(dx,dy)||1,v=clamp(l*1.35,380,1150);vx=dx/l*v;vy=dy/l*v}
-  else{vx=d.x*680;vy=d.y*680}
-  fbSend(b,vx,vy,1,0);me.shoveT=performance.now();if(typeof sfx==="function")sfx("shove",.6)}
+// a ground pass to a point: arrives soft enough to be controlled
+function fbKickTo(x,y,through){const b=fbBall(),dx=x-b.x,dy=y-b.y,l=Math.hypot(dx,dy)||1,v=clamp(l*(through?1.6:2.0),460,1250);
+  fbRelease(true);fbSend(b,dx/l*v,dy/l*v,1,0);const now=performance.now();me.shoveT=now;me.pmT=now+1300; // pass and move: a burst for the one-two
+  if(typeof sfx==="function")sfx("shove",.6)}
+// through ball: into the space the receiver is running into (or just ahead of them toward goal)
+function fbThroughPt(p,g){const sg=fbTeam(p)===0?1:-1,ld=fbLead(p,1);let x=g.x+ld.x,y=g.y+ld.y;if(Math.hypot(ld.x,ld.y)<120)x+=sg*190;return fbIn(x,y)}
+function fbPass(through){if(!fbCan()||G.ts&&G.ts.hold)return;const b=fbBall(),d=fbAim(),m=fbPassTo();
+  if(m){const q=through?fbThroughPt(m.p,m.g):fbIn(m.g.x+fbLead(m.p,.35).x,m.g.y+fbLead(m.p,.35).y);fbKickTo(q.x,q.y,through);if(through)popup(b.x,b.y-60,"스루!","#7be07a")}
+  else{const r=through?560:380,q=fbIn(b.x+d.x*r,b.y+d.y*r);fbKickTo(q.x,q.y,through)}}
+// 제치기: a quick side-step with the ball glued on; for a moment nobody can poke or tackle it off you
+function fbSkill(dir){const now=performance.now();if(!fbMine()||now<(me.skCd||0)||me.s!=="ok")return false;
+  let d=dir;if(!d){const i=fbInput()&&tdJoy?{x:tdJoy.x,y:tdJoy.y}:null,k={x:(keys.right?1:0)-(keys.left?1:0),y:(tdK.down?1:0)-(tdK.up?1:0)},f=me.dir||{x:1,y:0};
+    d=i&&Math.hypot(i.x,i.y)>.2?i:(k.x||k.y)?k:{x:-f.y,y:f.x}}
+  const l=Math.hypot(d.x,d.y)||1;d={x:d.x/l,y:d.y/l};me.skCd=now+1700;me.skT=now+500;me.dashEnd=now+190;me.vx=d.x*SPEED*1.95;me.vy=d.y*SPEED*1.95;me.dir=d;
+  const f=feet(me.x,me.y);for(let i=0;i<8;i++)fx.push({kind:"spark",x:f.x-d.x*16+(Math.random()-.5)*24,y:f.y-4+(Math.random()-.5)*10,vx:-d.x*140,vy:-d.y*140,g:0,t:0,life:.3,color:"#ffffff"});
+  popup(f.x,f.y-90,"제치기!","#ffffff");if(typeof sfx==="function")sfx("throw",.5);me.dsT=0;return true}
 // ---------- possession: touch the ball and it's yours; it sticks to your feet until you pass, shoot, get
 // tackled or an opponent pokes it away. Everyone's screen glues the ball to the owner, and the owner gets a
 // team-coloured ring + arrow, so who has it is never a guess.
-const fbOwner=()=>xtL.own||null,fbMine=()=>!!xtL.own&&xtL.own===myPeer;
+const fbOwner=()=>{fbS();if(isHost&&G.ts)return G.ts.gl>=0||G.ts.hold?null:G.ts.own||null;return FBS.own||null},fbMine=()=>{const o=fbOwner();return!!o&&o===myPeer};
 const fbCan=()=>fbMine()||(!fbOwner()&&fbNear()); // may I pass / shoot right now
 function fbDirOf(p){if(p===myPeer){const d=me.dir||{x:me.f||1,y:0},l=Math.hypot(d.x,d.y)||1;return{x:d.x/l,y:d.y/l}}
-  const o=others.get(p),od=xtL.odir||(xtL.odir={});if(o&&o.p){const vx=+o.p.vx||0,vy=+o.p.vy||0,l=Math.hypot(vx,vy);if(l>50)od[p]={x:vx/l,y:vy/l}}
+  const o=others.get(p),od=FBS.odir||(FBS.odir={});if(o&&o.p){const vx=+o.p.vx||0,vy=+o.p.vy||0,l=Math.hypot(vx,vy);if(l>50)od[p]={x:vx/l,y:vy/l}}
   return od[p]||{x:o&&o.p&&o.p.f<0?-1:1,y:0}}
 function fbFoot(p){const q=p===myPeer?{x:me.x,y:me.y}:posOf(p);if(!q)return null;const f=feet(q.x,q.y),d=fbDirOf(p),R=FB.BR,r=FR+R+4;
   let x=f.x+d.x*r,y=f.y+d.y*r;y=clamp(y,FB.Y0+R,FB.Y1-R);if(y<FB.GY0||y>FB.GY1)x=clamp(x,FB.X0+R,FB.X1-R);return{x,y}}
-function fbRelease(kick){const now=performance.now();if(fbMine()){xtL.own=null;xtL.relQ=fbSeq+1;if(!kick){const b=fbBall();fbSend(b,me.vx*.8,me.vy*.8,4,0)}}xtL.ftc=now+(kick?320:450)}
+function fbRelease(kick){const now=performance.now();if(fbMine()){FBS.own=null;xtL.relQ=fbSeq+1;if(!kick){const b=fbBall();fbSend(b,me.vx*.8,me.vy*.8,4,0)}}me.ftc=now+(kick?320:450)}
 // touching the ball: take it if it's loose, poke it off an opponent (the host decides who wins a poke)
-function fbClaim(now){const b=fbBall(),s=G.ts;if(!s||s.gl>=0||s.hold||now<(xtL.ftc||0)||fbMine()||me.s!=="ok")return;const own=fbOwner();
+function fbClaim(now){const b=fbBall(),s=G.ts;if(!s||s.gl>=0||s.hold||now<(me.ftc||0)||fbMine()||me.s!=="ok")return;const own=fbOwner();
   if(own&&fbTeam(own)===fbTeam(myPeer))return;const f=feet(me.x,me.y);if(Math.hypot(b.x-f.x,b.y-f.y)>FR+FB.BR+8)return;
-  if(!own&&Math.hypot(b.vx,b.vy)>1050)return; // a rocket goes past you, not into your pocket
-  xtL.ftc=now+(own?260:140);fbSend(b,b.vx,b.vy,3,0);if(!own){xtL.own=myPeer;xtL.ownT=now}}
+  if(!own&&b.rk&&Math.hypot(b.vx,b.vy)>950)return; // a rocket goes past you, not into your pocket
+  me.ftc=now+(own?260:140);fbSend(b,b.vx,b.vy,3,0);if(!own){FBS.own=myPeer;FBS.ownT=now}}
 // I have it: keep it on my front foot and tell the host where it is
 function fbDribble(dt,now){const b=fbBall();if(me.s!=="ok"){fbRelease(false);return}const t=fbFoot(myPeer);if(!t)return;
-  if(Math.hypot(b.x-t.x,b.y-t.y)>110){fbRelease(false);return}const k=Math.min(1,dt*18);b.x+=(t.x-b.x)*k;b.y+=(t.y-b.y)*k;b.vx=me.vx;b.vy=me.vy;b.hz=0;b.vz=0;
-  if(now-(xtL.dsT||0)>80){xtL.dsT=now;fbSend(b,me.vx,me.vy,3,0)}}
+  if(Math.hypot(b.x-t.x,b.y-t.y)>130){fbRelease(false);return}const k=Math.min(1,dt*(now<(me.skT||0)?32:18));b.x+=(t.x-b.x)*k;b.y+=(t.y-b.y)*k;b.vx=me.vx;b.vy=me.vy;b.hz=0;b.vz=0;
+  if(now-(me.dsT||0)>80){me.dsT=now;const d={x:Math.round(b.x),y:Math.round(b.y),vx:Math.round(me.vx),vy:Math.round(me.vy),k:3,q:++fbSeq};if(now<(me.skT||0))d.sk=1;xtL.kq=d.q;xtL.kt=now;toHost("tsk",d)}}
 // charge: hold 슛 near the ball, release to fire (power fills in 0.75 s, then stays full)
 const fbPow=()=>xtL.ch?clamp((performance.now()-xtL.ch)/750,0,1):0;
 const _pressFB=press;
 press=function(a,down){
   if(G.m==="tsoc"&&G.ph==="play"&&tdOn()&&entered&&!isOut(myPeer)){
     if(a==="grab"){if(down){if(fbCan()&&!frozen()){xtL.ch=performance.now();return}}else if(xtL.ch){const p=fbPow();xtL.ch=0;fbShoot(fbAim(),Math.max(.12,p));return}}
-    if(a==="shove"&&down&&fbCan()&&!frozen()){fbPass();return}}
+    if(a==="shove"){if(down){if(fbCan()&&!frozen()){xtL.pc=performance.now();return}
+        const o=fbOwner();if(o&&o!==myPeer&&fbTeam(o)===fbTeam(myPeer)){if(performance.now()-(xtL.callT||0)>900){xtL.callT=performance.now();toHost("tsk",{k:5,q:++fbSeq})}return}}
+      else if(xtL.pc){const held=performance.now()-xtL.pc;xtL.pc=0;fbPass(held>280);return}}
+    if(a==="jump"&&down&&fbMine()){fbSkill();return}}
   return _pressFB(a,down)};
 
 // ---------- host: keepers, goals, kick-offs ----------
 function fbKeeperAI(s,b,dt,now){const L=lvl(),react=[.27,.21,.15][L],dspd=[540,620,720][L],err=[30,18,9][L];
-  const K=xtL.ks||(xtL.ks=[0,1].map(k=>({x:k?FB.X1-30:FB.X0+30,y:FB.GC,vx:0,vy:0,st:0,dv:0,until:0,rt:0,err:0,sv:0})));
+  const K=FBS.ks||(FBS.ks=[0,1].map(k=>({x:k?FB.X1-30:FB.X0+30,y:FB.GC,vx:0,vy:0,st:0,dv:0,until:0,rt:0,err:0,sv:0})));
   for(let k=0;k<2;k++){const q=K[k],gx=k?FB.X1:FB.X0,out=k?-1:1,home=gx+out*30;
     if(q.st===3){if(now>q.until){q.st=0;const team=k;let best=null,bs=-1e9;for(const p of allPeers()){if(fbTeam(p)!==team)continue;const g=fOfFB(p);if(!g)continue;const ahead=(g.x-q.x)*out,dd=Math.hypot(g.x-q.x,g.y-q.y);if(ahead<60||dd>1000)continue;const sc=-Math.abs(dd-450)/300+Math.random()*.8;if(sc>bs){bs=sc;best=g}}
         const tx=best?best.x:q.x+out*700,ty=best?best.y:FB.GC+(Math.random()-.5)*500,dx=tx-b.x,dy=ty-b.y,l=Math.hypot(dx,dy)||1,v=clamp(l*1.35,500,1050);
@@ -132,8 +157,8 @@ function fbKeeperAI(s,b,dt,now){const L=lvl(),react=[.27,.21,.15][L],dspd=[540,6
     const dx=tx-q.x,dy=ty-q.y,l=Math.hypot(dx,dy),v=shot?420:300;if(l>2){const m=Math.min(l,v*dt);q.x+=dx/l*m;q.y+=dy/l*m}}
   return K}
 const fOfFB=p=>{const q=posOf(p);return q?feet(q.x,q.y):null};
-function fbKickoff(s){const b=fbBall();Object.assign(b,{x:(FB.X0+FB.X1)/2,y:FB.GC,vx:0,vy:0,hz:0,vz:0});s.hold=null;s.lt=null;s.own=null;xtL.own=null;s.gl=-1;s.ko=(s.ko|0)+1;
-  if(xtL.ks)xtL.ks.forEach((q,k)=>Object.assign(q,{x:k?FB.X1-30:FB.X0+30,y:FB.GC,st:0,sv:0}))}
+function fbKickoff(s){const b=fbBall();Object.assign(b,{x:(FB.X0+FB.X1)/2,y:FB.GC,vx:0,vy:0,hz:0,vz:0});s.hold=null;s.lt=null;s.own=null;FBS.own=null;s.gl=-1;s.ko=(s.ko|0)+1;
+  if(FBS.ks)FBS.ks.forEach((q,k)=>Object.assign(q,{x:k?FB.X1-30:FB.X0+30,y:FB.GC,st:0,sv:0}))}
 function fbOver(s){const [a,c]=s.sc,w=a===c?-1:a>c?0:1,sc=Object.entries(s.gs||{}).sort((x,y)=>y[1]-x[1]);
   const L=[w<0?{n:"무승부!",v:`${a} : ${c}`}:{n:`${TEAMNAME[w]}팀 승리!`,v:`${a} : ${c}`}];for(const [p,n] of sc.slice(0,4))L.push({n:peerName(p),v:`⚽ ${n}골`});
   G.win=w<0?2:w;hostEnd(L,w<0?"⚽ 무승부!":`⚽ ${TEAMNAME[w]}팀 승리!`)}
@@ -191,6 +216,7 @@ function fbTop(){const {X0,X1,GY0,GY1,GD}=FB;
     if(tg){ctx.setLineDash([10,10]);ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(tg.x,tg.y);ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle="#000";ctx.beginPath();ctx.arc(tg.x,tg.y,12,0,7);ctx.fill();ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.arc(tg.x,tg.y,8,0,7);ctx.fill()}
     else{ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(b.x+d.x*160,b.y+d.y*160);ctx.stroke()}}
+  if(xtL.pc&&fbCan()&&performance.now()-xtL.pc>280){const m=fbPassTo(),b=fbBall();if(m){const q=fbThroughPt(m.p,m.g);ctx.setLineDash([12,10]);ctx.strokeStyle="#7be07a";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle="#000";ctx.beginPath();ctx.arc(q.x,q.y,11,0,7);ctx.fill();ctx.fillStyle="#7be07a";ctx.beginPath();ctx.arc(q.x,q.y,7,0,7);ctx.fill()}}
   // near the ball: who a pass would go to
   if(entered&&!isOut(myPeer)&&fbCan()&&!xtL.ch&&G.ph==="play"){const m=fbPassTo();if(m){ctx.strokeStyle="rgba(255,255,255,.8)";ctx.lineWidth=3;ctx.setLineDash([6,8]);ctx.beginPath();ctx.ellipse(m.g.x,m.g.y,30,12,0,0,7);ctx.stroke();ctx.setLineDash([])}}}
 // rocks double as the ball / keepers / posts so they sort with everyone (and players bump into them)
@@ -208,20 +234,20 @@ function fbMini(){const s=G.ts;if(!s)return;const mw=210,mh=mw*(FB.Y1-FB.Y0+80)/
 
 addMode("tsoc",{name:"탑다운 축구",icon:"🥅",desc:"패스 주고받고 구석으로 슛! 골키퍼는 봇이 막아 (탑다운 · 팀전)",min:1,team:true,
   opts:[{k:"tw",label:"시간",vals:[90,120,180],fmt:v=>v+"초"},{k:"win",label:"목표",vals:[3,5],fmt:v=>v+"골"}],
-  keys:["⚽ WASD 이동 · 공에 닿으면 내 공 (상대 공도 몸 대면 뺏기) · ",{k:"shove"}," 패스 · ",{k:"grab"}," 꾹 눌렀다 떼면 슛 (마우스로 조준)"]},{key:"ts",td:true,
+  keys:["⚽ WASD 이동 · 공에 닿으면 내 공 · ",{k:"shove"}," 패스 (꾹=스루패스, 공 없으면 패스 요청) · ",{k:"grab"}," 꾹→슛 · ","Space 제치기 · 등지고 있으면 잘 안 뺏겨"]},{key:"ts",td:true,
   cfg:{spd:.85,r:FR,dcd:()=>1500},
   make(){const {X0,X1,GY0,GY1,GD}=FB,walls=[],rocks=[];
     for(const [gx,sg] of [[X0,-1],[X1,1]]){const x=sg<0?gx-GD-14:gx;
       walls.push({x:sg<0?gx-GD:gx,y:GY0-14,w:GD,h:10,z:8,top:"#e8e8f0",side:"#b8b8c8"},{x:sg<0?gx-GD:gx,y:GY1+4,w:GD,h:10,z:8,top:"#e8e8f0",side:"#b8b8c8"},{x:sg<0?gx-GD-10:gx+GD,y:GY0-14,w:10,h:GY1-GY0+28,z:8,top:"#e8e8f0",side:"#b8b8c8"});
       walls.push({x:sg<0?gx-10:gx,y:GY0,w:10,h:GY1-GY0,z:0,inv:1}); // players stay out of the goals
       rocks.push({x:gx,y:GY0-2,r:6,fpost:1},{x:gx,y:GY1+2,r:6,fpost:1})}
-    rocks.push(xtL.ballRock={x:(X0+X1)/2,y:FB.GC,r:-99,fb:1}); /* drawn & sorted like a rock, but nobody bumps into it (it used to shove the carrier back on every turn) */xtL.gkRock=[0,1].map(k=>{const r={x:k?X1-30:X0+30,y:FB.GC,r:22,gk:k};rocks.push(r);return r});
+    rocks.push(FBS.ballRock={x:(X0+X1)/2,y:FB.GC,r:-99,fb:1}); /* drawn & sorted like a rock, but nobody bumps into it (it used to shove the carrier back on every turn) */FBS.gkRock=[0,1].map(k=>{const r={x:k?X1-30:X0+30,y:FB.GC,r:22,gk:k};rocks.push(r);return r});
     return{id:"pitch",w:1900,h:1160,walls,rocks,void:"#22602c",floor:fbFloor,top:fbTop,spawn:()=>({x:950-PW/2,y:FB.GC-PH})}},
   arena(){return tdMap()},
-  start(){G.ts={b:[0,0,0,0],sc:[0,0],gl:-1,glT:0,ko:0,q:{},gs:{},ks:[],hold:null,lt:null,own:null,ev:null,end:G.st+fbT()*1000,t:0};xtL.ball=null;xtL.ks=null;fbKickoff(G.ts)},
+  start(){G.ts={b:[0,0,0,0],sc:[0,0],gl:-1,glT:0,ko:0,q:{},gs:{},ks:[],hold:null,lt:null,own:null,ev:null,end:G.st+fbT()*1000,t:0};FBS={k:G.st};fbKickoff(G.ts)},
   host(){const s=G.ts;if(!s)return;const now=Date.now(),b=fbBall(),pn=performance.now(),dt=Math.min(.05,(pn-(xtL.hl||pn))/1000);xtL.hl=pn;
     const K=fbKeeperAI(s,b,dt,now);
-    if(s.own&&(now-(s.ownT||0)>400||s.gl>=0||s.hold))s.own=null;xtL.own=s.own;
+    if(s.own&&(now-(s.ownT||0)>400||s.gl>=0||s.hold))s.own=null;FBS.own=s.own;
     if(b.caught!==undefined){const k=b.caught;delete b.caught;if(s.gl<0&&!s.hold){K[k].st=3;K[k].until=now+900;s.hold={k};s.own=null;s.ev={t:"catch",k,at:now}}}
     if(b.par!==undefined){const k=b.par;delete b.par;if(s.gl<0)s.ev={t:"save",k,at:now}}
     if(s.gl<0&&now>=G.st){const R=FB.BR,inM=b.y>FB.GY0&&b.y<FB.GY1;
@@ -234,42 +260,50 @@ addMode("tsoc",{name:"탑다운 축구",icon:"🥅",desc:"패스 주고받고 �
     s.b=[Math.round(b.x),Math.round(b.y),Math.round(b.vx),Math.round(b.vy)];s.t=now;
     if(now>=s.end&&s.gl<0)fbOver(s)},
   timeup(){if(G.ts)fbOver(G.ts)},
-  on(topic,from,d){const s=G.ts;if(topic!=="tsk"||!s||s.gl>=0||s.hold||Date.now()<G.st)return;const b=fbBall(),g=fOfFB(from);if(!g||Math.hypot(g.x-b.x,g.y-b.y)>180)return;
+  on(topic,from,d){const s=G.ts;if(topic!=="tsk"||!s||s.gl>=0||s.hold||Date.now()<G.st)return;
+    if(d.k===5){if(s.own&&s.own!==from&&fbTeam(s.own)===fbTeam(from)){s.call={p:from,at:Date.now()};s.ev={t:"call",by:from,at:Date.now()}}return} // "패스 줘!"
+    const b=fbBall(),g=fOfFB(from);if(!g||Math.hypot(g.x-b.x,g.y-b.y)>180)return;
     const now=Date.now();s.q[from]=d.q|0;
     if(d.k===3){ // hold / claim / poke
-      if(s.own===from){fbApply(b,d);s.ownT=now;return}
-      if(s.own&&(fbTeam(s.own)===fbTeam(from)||now-(s.stealT||0)<1100||now-(s.ownSince||0)<500||Math.random()<.45))return; // a poke doesn't always come off
+      if(s.own===from){fbApply(b,d);s.ownT=now;if(d.sk)s.skU=now+500;return}
+      if(s.own){if(fbTeam(s.own)===fbTeam(from)||now-(s.stealT||0)<1100||now-(s.ownSince||0)<90||now<(s.skU||0))return;
+        // shielding: poking from behind the carrier rarely works, from the front it often does
+        const og=fOfFB(s.own),od=fbDirOf(s.own);let ch=.5;if(og){const vx=g.x-og.x,vy=g.y-og.y,l=Math.hypot(vx,vy)||1,dt=(vx*od.x+vy*od.y)/l;ch=dt<-.3?.1:dt<.3?.32:.58}
+        if(Math.random()>ch)return}
       if(s.own){s.ev={t:"steal",by:from,from:s.own,at:now};s.stealT=now}
-      s.own=from;s.ownT=now;s.ownSince=now;s.lt=from;xtL.own=from;fbApply(b,d);return}
-    if(d.k===4){if(s.own===from){s.own=null;xtL.own=null;fbApply(b,d)}return}
+      s.own=from;s.ownT=now;s.ownSince=now;s.lt=from;FBS.own=from;fbApply(b,d);return}
+    if(d.k===4){if(s.own===from){s.own=null;FBS.own=null;fbApply(b,d)}return}
     if(s.own&&s.own!==from)return; // the ball was taken off you before your kick arrived
-    s.own=null;xtL.own=null;fbApply(b,d);s.lt=from;if(d.k===2)s.ev={t:"shot",by:from,at:now}},
+    s.own=null;FBS.own=null;fbApply(b,d);s.lt=from;if(d.k===2)s.ev={t:"shot",by:from,at:now}},
   round(){fbPlace();xtL.ko=G.ts?G.ts.ko:0},
+  speed(){return performance.now()<(me.pmT||0)?1.15:1},
   lock(){const s=G.ts;return!!(s&&s.gl>=0&&Date.now()-s.glT>1900)},
   under(c,t){if(c.peer&&!c.npc&&G.tm&&G.tm[c.peer]!==undefined)c.team=G.tm[c.peer];if(c.peer&&c.peer===fbOwner())fbOwnRing(c.peer,t)},
   above(c,t){if(c.peer&&!c.npc&&c.peer===fbOwner())fbOwnPin(c,t)},
   tick(dt,now){const s=G.ts;if(!s)return;const b=fbBall(),K=fbKeepers();
     // keepers: the host's own, everyone else smooths toward the host's
-    if(isHost&&xtL.ks)xtL.ks.forEach((q,k)=>{const d=K[k];d.mv=(q.x-d.x)/Math.max(dt,.001);Object.assign(d,{x:q.x,y:q.y,st:q.st,dv:q.dv})});
+    if(isHost&&FBS.ks)FBS.ks.forEach((q,k)=>{const d=K[k];d.mv=(q.x-d.x)/Math.max(dt,.001);Object.assign(d,{x:q.x,y:q.y,st:q.st,dv:q.dv})});
     else if(!BOT&&s.ks&&s.ks.length)s.ks.forEach((a,k)=>{const d=K[k],a0=d.x,kk=Math.min(1,dt*16);d.x+=(a[0]-d.x)*kk;d.y+=(a[1]-d.y)*kk;d.st=a[2];d.dv=a[3];d.mv=(d.x-a0)/Math.max(dt,.001)});
     if(!isHost&&!BOT){let o=s.own||null;if(o===myPeer&&((s.q||{})[myPeer]|0)<(xtL.relQ|0))o=null; // host hasn't seen my kick yet
-      if(xtL.own===myPeer){if(o!==myPeer&&performance.now()-(xtL.ownT||0)>450)xtL.own=o}else xtL.own=o}
-    if(isHost)xtL.own=s.own||null;
-    if(s.hold||s.gl>=0)xtL.own=null;
-    if(!isHost&&!BOT&&s.t&&s.t!==xtL.gt){xtL.gt=s.t;if(!xtL.own)fbReconcile(s,b)}
+      if(FBS.own===myPeer){if(o!==myPeer&&performance.now()-(FBS.ownT||0)>450)FBS.own=o}else FBS.own=o}
+    if(isHost)FBS.own=s.own||null;
+    if(s.hold||s.gl>=0)FBS.own=null;
+    if(!isHost&&!BOT&&s.t&&s.t!==xtL.gt){xtL.gt=s.t;if(!FBS.own)fbReconcile(s,b)}
     if(!BOT){fbStep(b,Math.min(dt,.05),K,s);if(!isHost){delete b.caught;delete b.par}
-      const o=xtL.own;if(o&&o!==myPeer&&!(isHost&&isBot(o))){const t=fbFoot(o);if(t){const k=Math.min(1,dt*14);b.x+=(t.x-b.x)*k;b.y+=(t.y-b.y)*k;const q=others.get(o);b.vx=q&&q.p?+q.p.vx||0:0;b.vy=q&&q.p?+q.p.vy||0:0;b.hz=0}}}
+      const o=FBS.own;if(o&&o!==myPeer&&!(isHost&&isBot(o))){const t=fbFoot(o);if(t){const k=Math.min(1,dt*14);b.x+=(t.x-b.x)*k;b.y+=(t.y-b.y)*k;const q=others.get(o);b.vx=q&&q.p?+q.p.vx||0:0;b.vy=q&&q.p?+q.p.vy||0:0;b.hz=0}}}
     if(fbMine()&&playing()&&!isOut(myPeer))fbDribble(dt,now);
-    if(xtL.ballRock){const o=fbOwner();xtL.ballRock.x=b.x;xtL.ballRock.y=b.y+(o&&fbDirOf(o).y>-.35?12:0);xtL.gkRock.forEach((r,k)=>{r.x=K[k].x;r.y=K[k].y})}
+    if(!FBS.ballRock){const M=tdMap();FBS.ballRock=M.rocks.find(r=>r.fb);FBS.gkRock=[0,1].map(k=>M.rocks.find(r=>r.gk===k))}
+    if(FBS.ballRock){const o=fbOwner();FBS.ballRock.x=b.x;FBS.ballRock.y=b.y+(o&&fbDirOf(o).y>-.35?12:0);FBS.gkRock.forEach((r,k)=>{r.x=K[k].x;r.y=K[k].y})}
     if(!BOT){
       if(s.ko!==xtL.ko){xtL.ko=s.ko;if(xtL.ko>1)fbPlace()}
       if(s.gl>=0&&xtL.gl!==s.glT){xtL.gl=s.glT;const q=s.gsc?fOfFB(s.gsc):null;boom(b.x,b.y);confetti(b.x,b.y-40);if(typeof sfx==="function")sfx("whistle");shakeUntil=Math.max(shakeUntil,performance.now()+300)}
       if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const e=s.ev,q=K[e.k];
         if(e.t==="save"&&q){popup(q.x,q.y-90,"선방!","#7be07a");stars(q.x,q.y-40);if(typeof sfx==="function")sfx("stomp",.7)}
         if(e.t==="catch"&&q){popup(q.x,q.y-90,"잡았다!","#ffcf3d");if(typeof sfx==="function")sfx("grab",.7)}
+        if(e.t==="call"){const g=fOfFB(e.by);if(g){popup(g.x,g.y-95,"패스 줘!","#ffffff");if(typeof sfx==="function")sfx("coin",.4)}}
         if(e.t==="steal"){const g=fOfFB(e.by);if(g){popup(g.x,g.y-95,e.by===myPeer?"뺏었다!":"뺏김!",TEAM[fbTeam(e.by)]);stars(g.x,g.y-40)}if(e.from===myPeer&&typeof sfx==="function")sfx("wrong",.6);else if(typeof sfx==="function")sfx("coin",.6)}}
       if(b.post&&b.post!==xtL.post){xtL.post=b.post;popup(b.x,b.y-50,"땡!","#fff");if(typeof sfx==="function")sfx("land",.8)}
-      if(xtL.ch&&!fbCan())xtL.ch=0}
+      if(xtL.ch&&!fbCan())xtL.ch=0;if(xtL.pc&&!fbCan())xtL.pc=0}
     if(!playing()||isOut(myPeer)||s.gl>=0||frozen())return;fbClaim(now)},
   overlay(){const s=G.ts;if(!s)return;const now=Date.now();
     ctx.textAlign="center";const y=46;ctx.fillStyle="rgba(18,13,34,.85)";roundRect(ctx,W/2-150,y-34,300,54,18);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.stroke();
@@ -279,7 +313,7 @@ addMode("tsoc",{name:"탑다운 축구",icon:"🥅",desc:"패스 주고받고 �
     fbMini();
     if(s.gl>=0&&now-s.glT<2300){const who=s.gsc?`${peerName(s.gsc)} 골!!`:s.og?`${peerName(s.og)} 자책골..`:"골!!";bigText(`⚽ ${who}`,H/2-40,TEAM[s.gl],60);
       ctx.textAlign="center";outlined(ctx,`${TEAMNAME[s.gl]}팀 득점`,W/2,H/2+10,"#fff",28,FONT_D,6)}
-    const t=fbTeam(myPeer);if(G.tm&&G.tm[myPeer]!==undefined)hint(fbMine()?["⚽ 내 공! ",{k:"shove"}," 패스 · ",{k:"grab"}," 꾹→떼면 슛"]:fbOwner()&&fbTeam(fbOwner())!==t?["🛡️ 공에 몸을 대면 뺏어 · ",{k:"shove"}," 태클 · ",{k:"grab"}," 대시"]:fbCan()?["⚽ ",{k:"shove"}," 패스 · ",{k:"grab"}," 꾹→떼면 슛"]:[t===0?"⚽ 빨강: 오른쪽 골대로! → ":"⚽ 파랑: ← 왼쪽 골대로! "," ",{k:"grab"}," 대시 · ",{k:"shove"}," 밀치기"],TEAM[t])}
+    const t=fbTeam(myPeer);if(G.tm&&G.tm[myPeer]!==undefined)hint(fbMine()?["⚽ ",{k:"shove"}," 패스 (꾹=스루) · ",{k:"grab"}," 꾹→슛 · ","Space 제치기"]:fbOwner()&&fbTeam(fbOwner())===t?["🙋 ",{k:"shove"}," 패스 달라고 하기 · 빈 공간으로 뛰어!"]:fbOwner()&&fbTeam(fbOwner())!==t?["🛡️ 공에 몸을 대면 뺏어 · ",{k:"shove"}," 태클 · ",{k:"grab"}," 대시"]:fbCan()?["⚽ ",{k:"shove"}," 패스 · ",{k:"grab"}," 꾹→떼면 슛"]:[t===0?"⚽ 빨강: 오른쪽 골대로! → ":"⚽ 파랑: ← 왼쪽 골대로! "," ",{k:"grab"}," 대시 · ",{k:"shove"}," 밀치기"],TEAM[t])}
 });
 function fbReconcile(s,b){const [x,y,vx,vy]=s.b;const age=typeof hostAge==="function"?hostAge():.06,tgt={x,y,vx,vy,hz:b.hz,vz:b.vz,spin:b.spin};
   for(let k=age;k>1e-4;k-=1/60)fbStep(tgt,Math.min(k,1/60),fbKeepers(),s);
@@ -291,41 +325,84 @@ function fbPlace(){const t=fbTeam(myPeer),mates=allPeers().filter(p=>fbTeam(p)==
   const lane=r?r[i]:((i%4)-1.5)*.8,depth=r?(n===1?150:i===0&&n===3?260:180):180+Math.floor(i/4)*200;
   placeMe({x:mx+sg*(depth+(n>=3&&Math.abs(lane)<.5?100:0))-PW/2,y:FB.GC+lane*200-PH+8});me.dir={x:-sg,y:0};me.f=-sg;xtL.ch=0}
 
-// ---------- bots: one chases, the rest hold shape ----------
-TB.tsoc=b=>{const s=G.ts,br=b.br;if(!s)return;const B=fbBall(),f=feet(me.x,me.y),t=fbTeam(myPeer),sg=t===0?1:-1,gx=fbAtk(t),ox=fbOwn(t),L=lvl(),now=performance.now();
-  const joy=(x,y,near)=>{const dx=x-f.x,dy=y-f.y,l=Math.hypot(dx,dy);tdJoy=l<(near||14)?{x:0,y:0}:{x:dx/l,y:dy/l}};
-  if(s.gl>=0||s.hold){const mates=allPeers().filter(p=>fbTeam(p)===t).sort(),i=mates.indexOf(myPeer);joy((FB.X0+FB.X1)/2-sg*(200+i*60),FB.GC+(i%3-1)*220,30);return}
-  const mates=allPeers().filter(p=>fbTeam(p)===t);let ch=null,cd=1e9;for(const p of mates){const g=fOfFB(p);if(!g)continue;const d=Math.hypot(g.x-B.x,g.y-B.y)*(isBot(p)?1:.8);if(d<cd){cd=d;ch=p}}
-  const opp=allPeers().filter(p=>fbTeam(p)!==t);
-  const own=fbOwner(),ownT=own?fbTeam(own):-1;
+// ---------- bots: a team, not a swarm ----------
+// Every bot reads the same picture each frame and takes a role:
+//  · we have the ball → the carrier weighs shoot / pass / through ball / dribble / 제치기; the others look for
+//    open space with a clear passing lane (one hangs back when there are 3+)
+//  · they have it → one presses goal-side and jockeys before poking; the rest mark the most dangerous
+//    runners goal-side and sit in passing lanes; a spare covers the box
+//  · loose ball → only whoever gets there first goes; everyone else takes shape
+const fbPred=(B,t)=>{const e=(1-Math.exp(-1.02*t))/1.02;return{x:B.x+B.vx*e,y:B.y+B.vy*e}};
+function fbETA(g,B,v){for(let t=0;t<=1.6;t+=.08){const q=fbPred(B,t);if(Math.hypot(q.x-g.x,q.y-g.y)<=v*t+28)return t}return 1.7+Math.hypot(B.x-g.x,B.y-g.y)/v}
+TB.tsoc=b=>{const s=G.ts,br=b.br;if(!s)return;const B=fbBall(),f=feet(me.x,me.y),t=fbTeam(myPeer),sg=t===0?1:-1,gx=fbAtk(t),ox=fbOwn(t),L=lvl(),now=performance.now(),V=SPEED*.85;
+  const joy=(x,y,near)=>{const q=fbIn(x,y),dx=q.x-f.x,dy=q.y-f.y,l=Math.hypot(dx,dy);tdJoy=l<(near||14)?{x:0,y:0}:{x:dx/l,y:dy/l}};
+  const face=(x,y)=>{const dx=x-f.x,dy=y-f.y,l=Math.hypot(dx,dy);if(l>1)me.dir={x:dx/l,y:dy/l}};
+  const P=new Map();for(const p of allPeers()){const g=p===myPeer?f:fOfFB(p);if(g)P.set(p,g)}
+  const mates=allPeers().filter(p=>fbTeam(p)===t&&P.has(p)),opp=allPeers().filter(p=>fbTeam(p)!==t&&P.has(p));
+  const dist=(a,c)=>Math.hypot(a.x-c.x,a.y-c.y),near=(g,r)=>opp.filter(p=>dist(P.get(p),g)<r).length;
+  if(s.gl>=0||s.hold){const m=mates.slice().sort(),i=m.indexOf(myPeer);joy((FB.X0+FB.X1)/2-sg*(200+i*60),FB.GC+(i%3-1)*220,30);return}
+  const own=fbOwner(),ownT=own?fbTeam(own):-1,G0={x:ox,y:FB.GC},GA={x:gx,y:FB.GC};
+
+  // ===== I have the ball =====
   if(fbMine()){
-    const tg={x:gx,y:FB.GC},dx=tg.x-f.x,dy=tg.y-f.y,dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl;br.dc=(br.dc||0)-lastDt;
-    const pressure=opp.some(p=>{const g=fOfFB(p);return g&&Math.hypot(g.x-f.x,g.y-f.y)<120});
-    if(br.dc<=0&&now-(xtL.ownT||0)>250){br.dc=.22+Math.random()*.2-L*.05;
-      const K=fbKeepers()[t===0?1:0],side=K.y>FB.GC?-1:1,aimY=FB.GC+side*(FB.GH/2-30)+(Math.random()-.5)*(60-L*20),ad={x:gx-B.x,y:aimY-B.y},al=Math.hypot(ad.x,ad.y)||1;
-      if(dl<380+L*50||(dl<620&&Math.random()<.1)){fbShoot({x:ad.x/al,y:ad.y/al},clamp(.7+Math.random()*.25+L*.04,0,1));return}
-      // an open teammate further up the pitch
-      let best=null,bs=-1e9;for(const p of mates){if(p===myPeer)continue;const g=fOfFB(p);if(!g)continue;const ahead=(g.x-f.x)*sg,dd=Math.hypot(g.x-f.x,g.y-f.y);if(ahead<40||dd>820||dd<140)continue;
-        let free=1e9;for(const o of opp){const h=fOfFB(o);if(h)free=Math.min(free,Math.hypot(h.x-g.x,h.y-g.y))}const sc=ahead/400+Math.min(free,300)/300-dd/1500;if(sc>bs){bs=sc;best=g}}
-      if(best&&(pressure?Math.random()<.6:Math.random()<.18)){const pd={x:best.x-f.x,y:best.y-f.y},pl=Math.hypot(pd.x,pd.y)||1;me.dir={x:pd.x/pl,y:pd.y/pl};fbPass();return}}
-    // dribble: lean toward the goal, sidestep whoever is in the way
-    let ax=ux,ay=uy;for(const o of opp){const h=fOfFB(o);if(!h)continue;const ddx=h.x-f.x,ddy=h.y-f.y,dd=Math.hypot(ddx,ddy);if(dd<170&&(ddx*ux+ddy*uy)>0){const sd=(ddx*uy-ddy*ux)>0?-1:1;ax+=-uy*sd*.9;ay+=ux*sd*.9}}
-    const al=Math.hypot(ax,ay)||1;tdJoy={x:ax/al,y:ay/al};me.dir={x:tdJoy.x,y:tdJoy.y};return}
-  if(own&&ownT===t){/* a teammate has it: fall through to support */}
-  else if(ch===myPeer||Math.hypot(f.x-B.x,f.y-B.y)<110){
-    // loose ball: run onto it · opponent has it: go at the ball, and tackle the carrier when close
-    const lead=own?.12:.25;joy(B.x+B.vx*lead,B.y+B.vy*lead,2);me.dir=tdJoy.x||tdJoy.y?{x:tdJoy.x,y:tdJoy.y}:me.dir;
-    if(own){const g=fOfFB(own);if(g&&Math.hypot(g.x-f.x,g.y-f.y)<85&&Math.random()<lastDt*(.5+L*.4))shoveQueued=true}
-    else if(Math.hypot(B.x-f.x,B.y-f.y)>260&&Math.random()<lastDt*.3*(L+1))grabQueued=true;
+    const pres=opp.map(p=>P.get(p)).filter(g=>dist(g,f)<110),front=pres.filter(g=>((g.x-f.x)*sg)>-10);
+    if(!br.dir)br.dir={x:sg,y:0};
+    if(now>(br.dc||0)&&now-(FBS.ownT||0)>180){br.dc=now+(280-L*70)+Math.random()*140;
+      const opts=[];const noise=()=>(Math.random()-.5)*(.5-L*.15);
+      // shoot
+      const dg=dist(f,GA);if(dg<760){const K=fbKeepers()[t===0?1:0],side=K.y>FB.GC?-1:1,ay=FB.GC+side*(FB.GH/2-30),ad={x:gx-f.x,y:ay-f.y},al=Math.hypot(ad.x,ad.y)||1;
+        const blk=fbLane(f,{x:gx,y:ay},t).lane;opts.push({sc:1.45-dg/500+(dg<320?.5:0)-(blk<40?.6:blk<80?.25:0)+noise(),go:()=>fbShoot({x:ad.x/al,y:ad.y/al},clamp(.72+Math.random()*.22+L*.04,0,1))})}
+      // passes: to feet, and through balls into space
+      for(const q of mates){if(q===myPeer)continue;const g=P.get(q),call=s.call&&s.call.p===q&&Date.now()-s.call.at<1800?.75:0,hum=isBot(q)?0:.12;
+        for(const thr of [false,true]){const tg=thr?fbThroughPt(q,g):fbIn(g.x+fbLead(q,.35).x,g.y+fbLead(q,.35).y),l=dist(f,tg);if(l<120||l>(thr?900:820))continue;
+          const {lane,open}=fbLane(f,tg,t);if(lane<(thr?50:40)*(call?.55:1))continue;const prog=clamp(((tg.x-f.x)*sg)/450,-.8,1.2);if(thr&&prog<.3)continue;
+          opts.push({sc:.2+Math.min(open,260)/260*.55+Math.min(lane,150)/150*.35+prog*(thr?.7:.5)-(l>650?.25:0)+(pres.length?.35:0)+call+hum-(thr?.1:0)+noise(),go:()=>{face(tg.x,tg.y);fbKickTo(tg.x,tg.y,thr)}})}}
+      // dribble: the most open way that still goes forward
+      let bd=null,bc=-1e9;for(let a=-80;a<=80;a+=20){const base=Math.atan2(GA.y-f.y,GA.x-f.x)+a*Math.PI/180,d={x:Math.cos(base),y:Math.sin(base)},pt=fbIn(f.x+d.x*150,f.y+d.y*150);
+        let cl=260;for(const p of opp)cl=Math.min(cl,dist(P.get(p),pt));const sc=Math.cos(a*Math.PI/180)*.55+cl/260*.75-(pt.x!==f.x+d.x*150||pt.y!==f.y+d.y*150?.4:0);if(sc>bc){bc=sc;bd=d}}
+      opts.push({sc:.3+bc*.5-(front.length?.35:0)+noise(),go:()=>{br.dir=bd}});
+      // 제치기 when someone's right in front
+      if(front.length&&now>(me.skCd||0)&&Math.random()<.22+L*.14){const g=front[0],side=((g.x-f.x)*(-br.dir.y)+(g.y-f.y)*br.dir.x)>0?-1:1;opts.push({sc:9,go:()=>{fbSkill({x:-br.dir.y*side*.8+br.dir.x*.6,y:br.dir.x*side*.8+br.dir.y*.6})}})}
+      opts.sort((a,c)=>c.sc-a.sc);opts[0].go();if(!fbMine())return}
+    // keep running the chosen way, easing around anyone in the path
+    let ax=br.dir.x,ay=br.dir.y;for(const g of pres){const dx=g.x-f.x,dy=g.y-f.y,dd=Math.hypot(dx,dy);if((dx*ax+dy*ay)/dd>.3){const sd=(dx*ay-dy*ax)>0?1:-1;ax+=ay*sd*.7;ay+=-ax*sd*.7}}
+    const al=Math.hypot(ax,ay)||1;const q=fbIn(f.x+ax/al*120,f.y+ay/al*120);joy(q.x,q.y,2);return}
+
+  // ===== loose ball: only the first one there goes =====
+  let first=null,fe=1e9,oe=1e9;if(!own){for(const p of mates){let e=fbETA(P.get(p),B,V);if(!isBot(p))e*=.85;if(e<fe-.02||(Math.abs(e-fe)<=.02&&p<first)){fe=e;first=p}}
+    for(const p of opp)oe=Math.min(oe,fbETA(P.get(p),B,V));
+    if(first===myPeer){const q=fbPred(B,Math.min(fe,1.3));joy(q.x,q.y,2);face(B.x,B.y);return}}
+  const attack=own?ownT===t:fe<oe;
+
+  if(attack){
+    // ===== support: find a pocket of space the carrier can reach =====
+    const car=own?P.get(own):B,sup=mates.filter(p=>p!==own&&p!==first).sort((a,c)=>dist(P.get(a),G0)-dist(P.get(c),G0));
+    if(sup.length>=2&&sup[0]===myPeer){joy(clamp(car.x-sg*280,FB.X0+180,FB.X1-180),FB.GC+(car.y-FB.GC)*.3,20);face(B.x,B.y);return} // rest defence
+    if(!br.spot||now>(br.spotT||0)||dist(br.spot,car)<150){br.spotT=now+380+Math.random()*240;let bs=-1e9,best=null;
+      const others=mates.filter(p=>p!==myPeer&&p!==own).map(p=>P.get(p));
+      for(let i=0;i<30;i++){const c=fbIn(car.x+sg*(-120+Math.random()*560),FB.Y0+70+Math.random()*(FB.Y1-FB.Y0-140));
+        const {lane,open}=fbLane(car,c,t),dc=dist(c,car);let sp=240;for(const o of others)sp=Math.min(sp,dist(o,c));
+        const sc=Math.min(open,260)/260*.8+Math.min(lane,130)/130*.6+clamp(((c.x-car.x)*sg)/400,-.5,1)*.7+sp/240*.6-dist(f,c)/650*.5-(dc<170?.8:0)-(dc>680?.6:0)+(dist(c,GA)<520?.2:0);
+        if(sc>bs){bs=sc;best=c}}br.spot=best}
+    joy(br.spot.x,br.spot.y,22);if(dist(f,br.spot)<40)face(B.x,B.y);return}
+
+  // ===== defend =====
+  const car=own?P.get(own):fbPred(B,.3);
+  const ord=mates.map(p=>({p,d:dist(P.get(p),car)-(((P.get(p).x-car.x)*-sg)>0?50:0)})).sort((a,c)=>a.d-c.d).map(x=>x.p);
+  if(ord[0]===myPeer){
+    const gl=dist(car,G0)||1,gs={x:(G0.x-car.x)/gl,y:(G0.y-car.y)/gl},side={x:car.x+gs.x*52,y:car.y+gs.y*52},dd=dist(f,car);
+    if(dd>120||!own){br.jk=0;joy(side.x,side.y,6);face(car.x,car.y);return}
+    if(!br.jk)br.jk=now+(650-L*200)*(.6+Math.random()*.8); // jockey a moment, then step in
+    if(now<br.jk){joy(side.x,side.y,6);face(B.x,B.y)}else{joy(B.x,B.y,1);face(B.x,B.y);if(now-br.jk>900)br.jk=0}
+    if(dd<72&&now>(br.tk||0)&&Math.random()<lastDt*(.25+L*.2)){shoveQueued=true;br.tk=now+3800}
     return}
-  // off the ball: defend when it's in our half, else find space ahead of it
-  const mi=mates.filter(p=>p!==ch).sort(),i=Math.max(0,mi.indexOf(myPeer)),n=Math.max(1,mi.length),lane=n===1?0:(i/(n-1)-.5)*2;
-  const ownHalf=(B.x-(FB.X0+FB.X1)/2)*sg<0;let tx,ty;
-  if(ownHalf&&i%2===0){tx=ox+(B.x-ox)*.45;ty=FB.GC+(B.y-FB.GC)*.6+lane*90}
-  else{tx=clamp(B.x+sg*(220+i*90),FB.X0+80,FB.X1-80);ty=clamp(FB.GC+lane*300+(B.y-FB.GC)*.3,FB.Y0+60,FB.Y1-60)}
-  joy(tx,ty,24);if(Math.hypot(tx-f.x,ty-f.y)<40)me.dir={x:B.x-f.x,y:B.y-f.y}};
+  const thr=opp.filter(p=>p!==own).sort((a,c)=>dist(P.get(a),G0)-dist(P.get(c),G0)),i=ord.indexOf(myPeer)-1;
+  if(i<thr.length){const m=P.get(thr[i]),ml=dist(m,G0)||1,gs={x:(G0.x-m.x)/ml,y:(G0.y-m.y)/ml};let x=m.x+gs.x*70,y=m.y+gs.y*70;
+    x+=((car.x+(m.x-car.x)*.6)-x)*.35;y+=((car.y+(m.y-car.y)*.6)-y)*.35;joy(x,y,10);face(B.x,B.y);return}
+  joy(ox+sg*170,FB.GC+(car.y-FB.GC)*.4,16);face(B.x,B.y)};
+const _recvFB=receive;receive=function(kind,from,d){if(G.m==="tsoc"&&kind==="shove"&&performance.now()<(me.skT||0))return;return _recvFB(kind,from,d)};
 if(typeof NO_AGG!=="undefined")NO_AGG.add("tsoc");
-if(typeof BTN_LBL!=="undefined")BTN_LBL.tsoc={jump:null,shove:()=>fbCan()?"패스":fbOwner()&&fbTeam(fbOwner())!==fbTeam(myPeer)?"태클":"밀치기"};
+if(typeof BTN_LBL!=="undefined")BTN_LBL.tsoc={jump:()=>fbMine()?"제치기":null,shove:()=>{if(fbCan())return xtL.pc&&performance.now()-xtL.pc>280?"스루!":"패스";const o=fbOwner();return o&&fbTeam(o)===fbTeam(myPeer)?"패스 줘!":o?"태클":"밀치기"}};
 XT.tsoc.btn=()=>fbCan()?"슛 (꾹)":"대시";
 for(const g of (typeof MODE_GROUPS!=="undefined"?MODE_GROUPS:[]))if(/팀전/.test(g[0])&&!g[1].includes("tsoc"))g[1].splice(1,0,"tsoc");
 if(typeof MUS_OF!=="undefined")MUS_OF.tsoc="sports";
