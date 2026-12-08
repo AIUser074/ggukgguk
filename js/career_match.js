@@ -68,13 +68,14 @@ function cmNew(o){const rnd=cRng(o.seed||Date.now());
     ball:{x:CFD.MX,y:CFD.GC,z:0,vx:0,vy:0,vz:0,own:null,last:null,lastT:-1,rk:false,spin:0},
     teams:o.teams.map((tm,i)=>({i,name:tm.name,color:tm.color,band:cBand(tm.color),phil:tm.phil,tac:Object.assign({},CPHIL[tm.phil]||CPHIL.pulse,tm.tac||{}),gk:null})),
     me:null,stats:{pass:0,passOk:0,shot:0,onT:0,goal:0,ast:0,key:0,tkl:0,int:0,drb:0,lost:0,foul:0,inZone:0,zoneN:0,touch:0},pend:null,stealT:-9,koT:1};
-  const names=["두부","만두","호떡","콩떡","식빵","젤리","쫀득","찹쌀","단무지","말랑","보리","감자","고구마","떡볶","순대","라면","김밥","우동"];let ni=0;
+  const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Math.floor(r()*11):0,back=r()<.08?1+Math.floor(r()*6):0;return{color,hat:typeof lookEnc==="function"?lookEnc({hat,face,fit:0,back}):hat%8,eye:Math.floor(r()*(typeof EYES!=="undefined"?EYES.length:4))}};
+  const names=["두부","만두","호떡","콩떡","식빵","젤리","쫀득","찹쌀","단무지","말랑","보리","감자","고구마","떡볶","순대","라면","김밥","우동","꿀떡","치즈","모찌","호빵","깨비","도토리","마루","몽실","뭉치","별이","쿠키","팥빙"];let ni=Math.floor(rnd()*names.length);
   for(let t=0;t<2;t++){const T=M.teams[t],lv=o.teams[t].lv||52;
-    const gk={id:t*10,t,gk:true,pos:"gk",x:cOX(t)+cSg(t)*30,y:CFD.GC,vx:0,vy:0,dir:{x:cSg(t),y:0},st:o.teams[t].flat?cFlat(o.teams[t].flat):cGen("cm","metro",lv,rnd),dist:0,sta:1,s:"ok",until:0,human:false,look:{color:cGkCol(o.teams,t)},name:"",kst:0,kdv:0,kuntil:0,krt:0,ksv:0,kerr:0,br:{}};
+    const gk={id:t*10,t,gk:true,pos:"gk",x:cOX(t)+cSg(t)*30,y:CFD.GC,vx:0,vy:0,dir:{x:cSg(t),y:0},st:o.teams[t].flat?cFlat(o.teams[t].flat):cGen("cm","metro",lv,rnd),dist:0,sta:1,s:"ok",until:0,human:false,look:cLook(rnd,cGkCol(o.teams,t)),name:names[(ni++)%names.length],kst:0,kdv:0,kuntil:0,krt:0,ksv:0,kerr:0,br:{}};
     T.gk=gk;M.ps.push(gk);
     CSHAPE.forEach((sl,i)=>{const mine=t===0&&o.me&&!M.me&&o.me.pos===sl.pos;const vr=mine?o.me.var:CPOS[sl.pos].vars[Math.floor(rnd()*2)].k;
       const p={id:t*10+i+1,t,gk:false,pos:sl.pos,var:vr,slot:i,bu:sl.u,bv:sl.v,x:0,y:0,vx:0,vy:0,dir:{x:cSg(t),y:0},st:mine?Object.assign({},o.me.stats):o.teams[t].flat?cFlat(o.teams[t].flat):cGen(sl.pos,vr,lv+(rnd()-.5)*6,rnd),dist:0,
-        sta:1,s:"ok",until:0,human:!!mine,look:mine?o.me.look:{color:o.teams[t].color},name:mine?o.me.name:names[(ni++)%names.length],br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false};
+        sta:1,s:"ok",until:0,human:!!mine,look:mine?o.me.look:cLook(rnd,o.teams[t].color),name:mine?o.me.name:names[(ni++)%names.length],br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false};
       if(mine)M.me=p;M.ps.push(p)})}
   CM=M;cmKickoff(0);return M}
 const cmField=t=>CM.ps.filter(p=>p.t===t&&!p.gk);
@@ -367,9 +368,9 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
   // ===== loose ball: first one there =====
   const eta=(q,s)=>{for(let k=0;k<=1.6;k+=.08){const e=(1-Math.exp(-1.02*k))/1.02,x=B.x+B.vx*e,y=B.y+B.vy*e;if(Math.hypot(x-q.x,y-q.y)<=s*k+28)return k}return 1.7+cDist(q,B)/s};
   let first=null,fe=1e9,oe=1e9;if(!own&&!B.held){for(const q of mates){let e=eta(q,cmSpeed(q));if(q.human)e*=.85;if(q===B.to)e*=.6;if(M.kick&&M.kick.by===q&&M.kick.kind!=="x"&&M.clock-M.kick.t<.9)e+=5;if(e<fe-.02||(Math.abs(e-fe)<=.02&&q.id<first.id)){fe=e;first=q}}for(const q of opp)oe=Math.min(oe,eta(q,cmSpeed(q)));
-    if(first===p){const k=Math.min(fe,1.3),e=(1-Math.exp(-1.02*k))/1.02;go(B.x+B.vx*e,B.y+B.vy*e,2,fe>.4);face(B.x,B.y);return}}
-  const attack=B.held?B.held.t===t:own?ownT===t:fe<oe;
-  if(attack){
+    if(first===p){br.mode="chase";const k=Math.min(fe,1.3),e=(1-Math.exp(-1.02*k))/1.02;go(B.x+B.vx*e,B.y+B.vy*e,2,fe>.4);face(B.x,B.y);return}}
+  const attack=B.held?B.held.t===t:own?ownT===t:(fe<oe-.3&&cU(t,B.x)>.45)||(M.possTeam===t&&fe<oe&&M.clock-(M.possT0||0)>.5);
+  if(attack){br.mode="support";
     // ===== support: open space near my slot, a clear lane from the ball =====
     const car=own||B;
     if(br.run&&(M.clock>br.run.until||!own||own.t!==t)){br.run=null;br.runCd=M.clock+1.5}
@@ -386,9 +387,9 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     go(br.spot.x,br.spot.y,22,cDist(p,br.spot)>260);face(B.x,B.y);return}
   // ===== defend: one presses goal-side, the rest mark goal-side / hold the zone =====
   const car=own||B,G0={x:cOX(t),y:CFD.GC};
-  const ord=mates.map(q=>({q,d:cDist(q,car)-(((q.x-car.x)*-sg)>0?50:0)-cRole(q).press*70+(q.var==="sweep"&&cU(t,car.x)>.4?400:0)})).sort((a,c)=>a.d-c.d).map(x=>x.q);
+  const ord=mates.map(q=>({q,d:cDist(q,car)-(((q.x-car.x)*-sg)>0?50:0)-cRole(q).press*70+(q.pos==="df"&&cU(t,car.x)>(q.var==="sweep"?.4:.5)?400:0)})).sort((a,c)=>a.d-c.d).map(x=>x.q);
   const pressN=T.press===2?2:1,rank=ord.indexOf(p),pressOn=T.press>0||cU(t,car.x)<.55||(M.possTeam!==t&&M.clock-(M.possT0||0)>4);
-  if(rank===0&&pressOn||(rank===1&&pressN===2&&own&&cU(t,car.x)<.8)){
+  if(rank===0&&pressOn||(rank===1&&pressN===2&&own&&cU(t,car.x)<.8)){br.mode="press"+rank;
     if(rank===1){const near=opp.filter(q=>q!==own).sort((a,c)=>cDist(a,car)-cDist(c,car))[0];if(near){go(car.x+(near.x-car.x)*.5,car.y+(near.y-car.y)*.5,10,true);face(B.x,B.y);return}}
     const gl=cDist(car,G0)||1,gs={x:(G0.x-car.x)/gl,y:(G0.y-car.y)/gl},side={x:car.x+gs.x*50,y:car.y+gs.y*50},dd=cDist(p,car);
     if(dd>120||!own){br.jk=0;go(side.x,side.y,6,dd>200);face(car.x,car.y);return}
@@ -396,8 +397,8 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     if(M.clock<br.jk){go(side.x,side.y,6);face(B.x,B.y)}else{go(B.x,B.y,1);face(B.x,B.y);if(M.clock-br.jk>1.6)br.jk=0}
     const behind=((p.x-own.x)*own.dir.x+(p.y-own.y)*own.dir.y)/(dd||1)<-.35;if(dd<72&&!behind&&M.clock>=br.jk&&M.clock>(br.tk||0)&&M_r()<dt*(2+p.st.tac/60)){br.tk=M.clock+.8+M_r()*.6;if(M_r()<.12&&p.st.tac>55)cmSlide(p);else cmTackle(p)}
     return}
-  const a=cmAnchor(p,"def");let tgt=a;
-  if(T.mark===1){const MAP={df:"fw",wg:"wg",cm:"am",am:"cm",fw:"df"};let mk=opp.find(q=>q.pos===MAP[p.pos]&&(p.pos!=="wg"||Math.sign(q.bv)===Math.sign(p.bv)));if(mk&&mk!==own&&cU(t,mk.x)<.75){const ml=cDist(mk,G0)||1;tgt={x:mk.x+(G0.x-mk.x)/ml*42,y:mk.y+(G0.y-mk.y)/ml*42};go(tgt.x,tgt.y,8,cDist(p,tgt)>160);face(B.x,B.y);return}}
+  br.mode="zone";const a=cmAnchor(p,"def");let tgt=a;
+  if(T.mark===1){const MAP={df:"fw",wg:"wg",cm:"am",am:"cm",fw:"df"};let mk=opp.find(q=>q.pos===MAP[p.pos]&&(p.pos!=="wg"||Math.sign(q.bv)===Math.sign(p.bv)));if(mk&&mk!==own&&cU(t,mk.x)<.75){br.mode="mark";const ml=cDist(mk,G0)||1;tgt={x:mk.x+(G0.x-mk.x)/ml*42,y:mk.y+(G0.y-mk.y)/ml*42};go(tgt.x,tgt.y,8,cDist(p,tgt)>160);face(B.x,B.y);return}}
   const thr=opp.filter(q=>q!==own&&cDist(q,a)<300).sort((x,y)=>cDist(x,G0)-cDist(y,G0))[0];
   if(thr){const ml=cDist(thr,G0)||1;tgt={x:thr.x+(G0.x-thr.x)/ml*60,y:thr.y+(G0.y-thr.y)/ml*60};tgt.x+=((car.x+(thr.x-car.x)*.6)-tgt.x)*.3;tgt.y+=((car.y+(thr.y-car.y)*.6)-tgt.y)*.3}
   go(tgt.x,tgt.y,12,cDist(p,tgt)>300);face(B.x,B.y)}
@@ -450,11 +451,14 @@ function cmDrawBall(B){const x=B.x,y=B.y,h=B.z||0,R=CFD.BR;ctx.fillStyle="rgba(0
 function cmDrawPlayer(p,t){const M=CM,col=p.gk?p.look.color:M.teams[p.t].color,me=p===M.me,own=M.ball.own===p;
   if(own){ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.45);ctx.strokeStyle="#000";ctx.lineWidth=9;ctx.beginPath();ctx.arc(0,0,40,0,7);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=5;ctx.stroke();ctx.restore()}
   if(me){ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.45);ctx.strokeStyle="#ffcf3d";ctx.lineWidth=4;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(0,0,48,t*2,t*2+6.28);ctx.stroke();ctx.restore()}
-  const lay=p.gk&&(p.kst===1||p.kst===2);const c={x:p.x-PW/2,y:p.y-PH+8,f:p.dir.x>=0?1:-1,s:p.s==="tumble"||p.s==="down"?"tumble":"ok",color:col,hat:me?p.look.hat:0,eye:me?p.look.eye:0,name:me?p.name:"",isMe:me,
+  const lay=p.gk&&(p.kst===1||p.kst===2);const c={x:p.x-PW/2,y:p.y-PH+8,f:p.dir.x>=0?1:-1,s:p.s==="tumble"||p.s==="down"?"tumble":"ok",color:col,hat:p.look.hat||0,eye:p.look.eye||0,name:me?CPOS[p.pos].ab+" "+p.name:"",isMe:me,
     moving:Math.hypot(p.vx,p.vy)>30||(p.gk&&p.mv>0),og:1,sp:performance.now()-(p.shoveT||-1e9),band:p.gk?undefined:M.teams[p.t].band,noLabel:!me,noSh:false,peer:"c"+p.id};
   ctx.save();if(lay){ctx.translate(p.x,p.y-PH/2);ctx.rotate((p.kdv||1)*cSg(p.t)*1.2);ctx.translate(-p.x,-(p.y-PH/2))}if(p.s==="slide"){ctx.translate(p.x,p.y-10);ctx.rotate(p.dir.x>=0?1.1:-1.1);ctx.translate(-p.x,-(p.y-10))}
   drawChar(ctx,c,t);ctx.restore();
   if(p.gk){for(const s of [-1,1]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(p.x+s*PW*.62,p.y-PH*.45,10,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x+s*PW*.62,p.y-PH*.45,7.5,0,7);ctx.fill()}}
+  if(!me){const ab=p.gk?"GK":CPOS[p.pos].ab,y=p.y-PH-16;ctx.font=`13px ${FONT_B}`;const nw=ctx.measureText(p.name).width,w=nw+34,x0=p.x-w/2;ctx.globalAlpha=.92;
+    ctx.fillStyle="rgba(18,13,34,.72)";roundRect(ctx,x0,y-12,w,18,7);ctx.fill();ctx.fillStyle=p.gk?p.look.color:M.teams[p.t].color;roundRect(ctx,x0+2,y-10,26,14,5);ctx.fill();
+    ctx.textAlign="center";ctx.fillStyle=cBand(p.gk?p.look.color:M.teams[p.t].color);ctx.font=`bold 10px ${FONT_B}`;ctx.fillText(ab,x0+15,y+1);ctx.fillStyle="#f4eefc";ctx.font=`13px ${FONT_B}`;ctx.textAlign="left";ctx.fillText(p.name,x0+31,y+2);ctx.globalAlpha=1}
   if(p.offs&&p.t===M.me?.t){ctx.textAlign="center";outlined(ctx,"오프사이드",p.x,p.y-PH-24,"#ffb3b3",14,FONT_B,4)}}
 function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
   const focus=me?{x:me.x*.65+B.x*.35,y:me.y*.65+B.y*.35}:B;M.cam=M.cam||{x:focus.x,y:focus.y};M.cam.x+=(focus.x-M.cam.x)*.12;M.cam.y+=(focus.y-M.cam.y)*.12;
