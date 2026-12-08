@@ -98,27 +98,31 @@ const CM_EASY=CM_CATS.length; // "쉬운 단어" is only used when picked on pur
 const CM_HARDCATS=["속담·사자성어","감정·추상","과학·우주","어려운 단어"].map(n=>CM_CATS.findIndex(c=>c[0]===n)+1);
 const CM_DIFF=CM_WORDS.map((w,i)=>{const n=[...w].length,c=CM_CAT[i];return c===CM_EASY?0:CM_HARDCATS.includes(c)||n>=7?2:n<=2?0:1});
 const CM_DN=["쉬움","보통","어려움"],CM_DC=["#5ef0c0","#ffcf3d","#ff5a6e"],CM_PICK=12000;
-function cmOpts(used){const ct=(G.opt.ct|0)>=0&&(G.opt.ct|0)<=CM_CATS.length?G.opt.ct|0:0;const pool=[];for(let i=0;i<CM_WORDS.length;i++)if((ct?CM_CAT[i]===ct:CM_CAT[i]!==CM_EASY)&&!used.includes(i))pool.push(i);
-  const out=[];for(const d of [0,1,2]){const p=pool.filter(i=>CM_DIFF[i]===d&&!out.includes(i));if(p.length)out.push(p[Math.floor(Math.random()*p.length)])}
+function cmCats(){const m=(G.opt.ctm|0)&CM_ALLM||CM_DEFM,out=[];for(let c=1;c<=CM_CATS.length;c++)if(m&(1<<(c-1)))out.push(c);return out}
+// 3 options, one per difficulty if possible; topics drawn evenly from the picked set and never the same topic twice in a row
+function cmOpts(used,lastCat){const cats=cmCats(),pool=[];for(let i=0;i<CM_WORDS.length;i++)if(cats.includes(CM_CAT[i])&&!used.includes(i))pool.push(i);
+  const out=[],usedCat=[];const pickCat=d=>{let cs=cats.filter(c=>!usedCat.includes(c)&&c!==lastCat&&pool.some(i=>CM_CAT[i]===c&&CM_DIFF[i]===d));if(!cs.length)cs=cats.filter(c=>pool.some(i=>CM_CAT[i]===c&&CM_DIFF[i]===d));return cs[Math.floor(Math.random()*cs.length)]};
+  for(const d of [0,1,2]){const c=pickCat(d);if(c==null)continue;usedCat.push(c);const p=pool.filter(i=>CM_CAT[i]===c&&CM_DIFF[i]===d&&!out.includes(i));if(p.length)out.push(p[Math.floor(Math.random()*p.length)])}
   while(out.length<3&&pool.length>out.length){const i=pool[Math.floor(Math.random()*pool.length)];if(!out.includes(i))out.push(i)}
   return out.sort((a,b)=>CM_DIFF[a]-CM_DIFF[b])}
 const CM_CARD=k=>({x:BX+45+k*285,y:BY+150,w:255,h:190});
-Object.assign(XOPT,{ct:0});G.opt=Object.assign({},XOPT,G.opt);
+const CM_ALLM=(1<<CM_CATS.length)-1,CM_DEFM=CM_ALLM&~(1<<(CM_EASY-1));
+Object.assign(XOPT,{ctm:CM_DEFM});G.opt=Object.assign({},XOPT,G.opt);
 const CM_T=80000,CM_SHOW=4500;
 // last 20 s: show about a third of the letters (never all, never the first and last together); same positions on every screen
 function cmMask(w,hint){const ch=[...w],n=ch.length;if(!hint||n<2)return ch.map(()=>"○").join(" ");let h=7;for(const x of w)h=(h*31+x.charCodeAt(0))>>>0;
   const k=Math.max(1,Math.min(n-1,Math.round(n/3))),off=(h%1000)/1000,idx=[];for(let j=0;j<k;j++)idx.push(Math.min(n-1,Math.floor((j+off)*n/k)));
   return ch.map((x,i)=>idx.includes(i)?x:"○").join(" ")}
-function cmWord(used){const ct=(G.opt.ct|0)>=0&&(G.opt.ct|0)<=CM_CATS.length?G.opt.ct|0:0,pool=[];for(let i=0;i<CM_WORDS.length;i++)if(ct?CM_CAT[i]===ct:CM_CAT[i]!==CM_EASY)pool.push(i);
+function cmWord(used){const cats=cmCats(),pool=[];for(let i=0;i<CM_WORDS.length;i++)if(cats.includes(CM_CAT[i]))pool.push(i);
   const free=pool.filter(i=>!used.includes(i));const src=free.length?free:pool;return src[Math.floor(Math.random()*src.length)]}
 const CM_PAL=[0,9,1,12, 7,4,17,11, 3,16,15,19, 2,14,13,6, 10,5,18,8]; // palette slots → INKC index (last = eraser)
 const CM_SW=CM_PAL.map((_,k)=>[1108+(k%4)*42,122+Math.floor(k/4)*42]); // swatch centres
 const CM_PW=[[1090,54,"가늘게",4],[1146,54,"보통",8],[1202,58,"굵게",18]];
 addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 나머지가 채팅으로 맞히기",min:2,
-  opts:[{k:"cr",label:"라운드",vals:[1,2,3],fmt:v=>v+"바퀴"},{k:"ct",label:"주제",vals:[0,...CM_CATS.map((_,i)=>i+1)],fmt:v=>v?CM_CATS[v-1][0]:"🎲 전부 섞기"}],keys:["🎨 그리는 사람은 판에 그리기 · 나머지는 ",{k:"chat"}," 채팅으로 정답!"]},{key:"cm",social:true,
+  opts:[{k:"cr",label:"라운드",vals:[1,2,3],fmt:v=>v+"바퀴"},{k:"ctm",label:"주제 (여러 개 선택)",multi:true,vals:CM_CATS.map((_,i)=>1<<i),fmt:v=>CM_CATS[Math.round(Math.log2(v))][0],sum:v=>{const n=cmCats().length;return((v|0)&CM_ALLM)===CM_ALLM?"주제 전부":`주제 ${n}개`}}],keys:["🎨 그리는 사람은 판에 그리기 · 나머지는 ",{k:"chat"}," 채팅으로 정답!"]},{key:"cm",social:true,
   arena(){return socialArena},
   page(){const c=G.cm;return c?G.r+":"+c.i:""},
-  start(){const ps=allPeers(),ord=[];for(let k=0;k<([1,2,3].includes(G.opt.cr)?G.opt.cr:1);k++)ord.push(...shuffled(ps));
+  start(){const ps=allPeers(),ord=[];for(let k=0;k<([1,2,3].includes(G.opt.cr)?G.opt.cr:1);k++){let sh=shuffled(ps);if(ord.length&&sh.length>1&&sh[0]===ord[ord.length-1])sh.push(sh.shift());ord.push(...sh)}
     G.cm={ord,i:0,w:-1,opts:cmOpts([]),ph:"pick",end:G.st+CM_PICK,sc:{},got:[],feed:[],used:[]}},
   host(){const c=G.cm;if(!c)return;const now=Date.now();if(now<G.st)return;const ps=allPeers();
     if(c.ph==="pick"){const dr=c.ord[c.i];if(!ps.includes(dr)){c.end=now}if(c.pk==null&&now<c.end)return;
@@ -129,18 +133,19 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
     let i=c.i+1;while(i<c.ord.length&&!ps.includes(c.ord[i]))i++;
     if(i>=c.ord.length){const ids=ps.slice().sort((a,b)=>(c.sc[b]|0)-(c.sc[a]|0));
       hostEnd(ids.map(p=>({n:peerName(p),v:(c.sc[p]|0)+"점"})),`🎨 ${peerName(ids[0])} 우승!`);return}
-    c.i=i;c.w=-1;c.opts=cmOpts(c.used);c.pk=null;c.ph="pick";c.end=now+CM_PICK;c.got=[];c.feed=[];pushPresence(true)},
+    const lc=CM_CAT[c.w];c.i=i;c.w=-1;c.opts=cmOpts(c.used,lc);c.pk=null;c.ph="pick";c.end=now+CM_PICK;c.got=[];c.gp={};c.feed=[];pushPresence(true)},
   on(topic,from,d){const c=G.cm;if(topic==="cpick"&&c&&c.ph==="pick"&&from===c.ord[c.i]){const k=d.i|0;if(k>=0&&k<c.opts.length)c.pk=k;return}if(topic!=="cguess"||!c||c.ph!=="draw")return;const dr=c.ord[c.i];if(from===dr||c.got.includes(from))return;
     const t=clean(String(d.t||""),40).trim();if(!t)return;
     if(norm(t)===norm(CM_WORDS[c.w])){c.got.push(from);const left=Math.max(0,c.end-Date.now());
-      const df=CM_DIFF[c.w]|0;c.sc[from]=(c.sc[from]|0)+Math.max(3,12-c.got.length*2)+Math.round(left/CM_T*8)+df*3;c.sc[dr]=(c.sc[dr]|0)+4+df*2;c.feed.push([from,"",1])}
+      const df=CM_DIFF[c.w]|0,ord=c.got.length,pts=Math.round(100+300*left/CM_T)+([60,30,15][ord-1]||0)+df*40;c.sc[from]=(c.sc[from]|0)+pts;c.sc[dr]=(c.sc[dr]|0)+Math.round(pts*.3);c.feed.push([from,"+"+pts,1]);
+      c.gp=c.gp||{};c.gp[from]=pts}
     else c.feed.push([from,t,0]);
     if(c.feed.length>8)c.feed.shift()},
   round(){placeMe(socialArena.spawn());xtL.pc=0;xtL.pw=8;inkBind()},
   tick(){const c=G.cm;if(!c)return;inkSync();const key=c.i+c.ph;
     if(xtL.k!==key){xtL.k=key;if(c.ph==="pick"){xtL.myPk=null;if(c.ord[c.i]===myPeer){toast("🎨 네 차례! 그릴 단어를 골라");if(typeof sfx==="function")sfx("power")}xtL.gn=0}else if(c.ph==="draw"){xtL.gn=0}
       else if(typeof sfx==="function")sfx(c.got.length?"correct":"wrong")}
-    if(c.got.length>(xtL.gn|0)){xtL.gn=c.got.length;const p=c.got[c.got.length-1];toast(p===myPeer?"🎉 정답!":`✅ ${peerName(p)} 정답!`);if(typeof sfx==="function")sfx("coin")}},
+    if(c.got.length>(xtL.gn|0)){xtL.gn=c.got.length;const p=c.got[c.got.length-1];toast(p===myPeer?`🎉 정답! +${(c.gp&&c.gp[p])|0}점`:`✅ ${peerName(p)} 정답! (${c.got.length}번째)`);if(typeof sfx==="function")sfx("coin")}},
   press(x,y){const c=G.cm;if(c&&c.ph==="pick"&&c.ord[c.i]===myPeer){for(let k=0;k<c.opts.length;k++){const r=CM_CARD(k);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){xtL.myPk=k;toHost("cpick",{i:k});if(typeof sfx==="function")sfx("coin",.4);return"ui"}}return null}
     if(!c||c.ph!=="draw"||c.ord[c.i]!==myPeer)return null;
     for(let k=0;k<CM_SW.length;k++){const [sx,sy]=CM_SW[k];if(Math.abs(x-sx)<20&&Math.abs(y-sy)<20){xtL.pc=CM_PAL[k];return"ui"}}
@@ -174,7 +179,7 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
     for(const p of ids.slice(0,6)){dot(p,24,y-6,7);ctx.textAlign="left";outlined(ctx,wrapText(peerName(p),90),36,y,p===dr?"#ffcf3d":c.got.includes(p)?"#5ef0c0":"#fff",15,FONT_B,3);
       ctx.textAlign="right";outlined(ctx,String(c.sc[p]|0),172,y,"#fff",15,FONT_B,3);y+=24}
     y=Math.max(y+10,BY+220);ctx.textAlign="left";outlined(ctx,"💬 답",20,y,"#ffcf3d",16,FONT_D,4);y+=24;
-    for(const [p,t,ok] of c.feed){ctx.textAlign="left";const s=ok?`${peerName(p)} 정답!`:`${peerName(p)}: ${t}`;ctx.font=`14px ${FONT_B}`;
+    for(const [p,t,ok] of c.feed){ctx.textAlign="left";const s=ok?`${peerName(p)} 정답! ${t||""}`:`${peerName(p)}: ${t}`;ctx.font=`14px ${FONT_B}`;
       let line=s;while(line.length&&ctx.measureText(line).width>150)line=line.slice(0,-1);outlined(ctx,line,18,y,ok?"#5ef0c0":"#f4eefc",14,FONT_B,3);y+=22;if(y>BY+BH-8)break}
     // right: palette for the drawer
     if(me1&&c.ph==="draw"){panel(1088,BY,174,350);

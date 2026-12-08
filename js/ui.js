@@ -192,12 +192,14 @@ function renderPanel(){
     body.append(grid);
     const d=MODES[G.sel];
     // extra settings stay folded: sensible defaults (보통, 랜덤 맵) so nobody has to think about them
-    const sum=d.opts.map(o=>o.fmt(G.opt[o.k])).concat(d.maps?[G.opt.map&&ARENAS[G.opt.map]?ARENAS[G.opt.map].icon+" "+ARENAS[G.opt.map].name:"🎲 랜덤 맵"]:[]).join(" · ");
+    const sum=d.opts.map(o=>o.multi?o.sum(G.opt[o.k]):o.fmt(G.opt[o.k])).concat(d.maps?[G.opt.map&&ARENAS[G.opt.map]?ARENAS[G.opt.map].icon+" "+ARENAS[G.opt.map].name:"🎲 랜덤 맵"]:[]).join(" · ");
     body.append(el("button",{class:"adv"+(showAdv?" open":""),"aria-expanded":String(showAdv),onclick:()=>{showAdv=!showAdv;panelKey="";renderPanel()}},
       el("span",{text:"⚙ 추가 설정"}),el("small",{text:sum}),el("b",{text:showAdv?"▲":"▼"})));
     if(showAdv){
       for(const o of d.opts){const seg=el("div",{class:"seg",role:"group","aria-label":o.label});
-        for(const v of o.vals)seg.append(el("button",{class:G.opt[o.k]===v?"on":"",disabled:!isHost,onclick:()=>hostOpt(o.k,v)},o.fmt(v)));
+        if(o.multi){const cur=G.opt[o.k]|0;for(const v of o.vals)seg.append(el("button",{class:cur&v?"on":"","aria-pressed":String(!!(cur&v)),disabled:!isHost,onclick:()=>hostOpt(o.k,(G.opt[o.k]|0)^v)},o.fmt(v)));
+          const all=o.vals.reduce((a,v)=>a|v,0);seg.append(el("button",{class:"allbtn",disabled:!isHost,onclick:()=>hostOpt(o.k,all)},"✅ 전체선택"),el("button",{class:"allbtn",disabled:!isHost,onclick:()=>hostOpt(o.k,0)},"⬜ 전체해제"))}
+        else for(const v of o.vals)seg.append(el("button",{class:G.opt[o.k]===v?"on":"",disabled:!isHost,onclick:()=>hostOpt(o.k,v)},o.fmt(v)));
         body.append(el("div",{class:"optrow"},el("span",{text:o.label}),seg))}
       if(d.maps)body.append(mapPicker());
     }
