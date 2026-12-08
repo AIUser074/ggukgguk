@@ -155,7 +155,7 @@ function cmSkill(p,kind){const M=CM,B=M.ball;if(B.own!==p||M.clock<p.skCd||p.s!=
   else{cmRelease(p,(M_r()-.5)*200+d.x*120,(M_r()-.5)*200+d.y*120,0,"x");p.clCd=M.clock+.5;if(p===M.me)M.stats.lost++}
   if(typeof sfx==="function")sfx("throw",.4)}
 // standing tackle: wins it more often from the front, and on a heavy touch; from behind it's a foul
-function cmTackle(p){const M=CM,B=M.ball,o=B.own;if(M.clock<p.tkCd||p.s!=="ok")return;p.tkCd=M.clock+.9;p.sta=Math.max(0,p.sta-.03);p.tkAnim=M.clock;p.tkDir=cmNorm({x:M.ball.x-p.x,y:M.ball.y-p.y});
+function cmTackle(p){const M=CM,B=M.ball,o=B.own;if(M.clock<p.tkCd||p.s!=="ok")return;p.tkCd=M.clock+.9;p.sta=Math.max(0,p.sta-.03);p.tkAnim=M.clock;p.tkDir=cmNorm({x:M.ball.x-p.x,y:M.ball.y-p.y});{const v=cmSpeed(p)*1.55;p.vx=p.tkDir.x*v;p.vy=p.tkDir.y*v;p.dir=p.tkDir;p.dash=M.clock+.13}
   if(!o||o.t===p.t||cDist(p,o)>66){cmLog("tackle",{p:p.id,tm:p.t,vs:o&&o.t!==p.t?o.id:null,x:Math.round(p.x),y:Math.round(p.y),d:o?Math.round(cDist(p,o)):null,res:"whiff",ang:"-"});return}
   {const ox=p.x-o.x,oy=p.y-o.y,l=Math.hypot(ox,oy)||1,dt2=(ox*o.dir.x+oy*o.dir.y)/l;cmLog("tackle",{p:p.id,tm:p.t,vs:o.id,x:Math.round(o.x),y:Math.round(o.y),d:Math.round(l),ang:dt2>.35?"front":dt2<-.35?"behind":"side",res:M.clock<o.imm?"dodged":"try"})}if(M.clock<o.imm){popup(p.x,p.y-80,"헛발!","#ccc");return}
   const ox=p.x-o.x,oy=p.y-o.y,l=Math.hypot(ox,oy)||1,dot=(ox*o.dir.x+oy*o.dir.y)/l,far=cDist(B,o)>44;
@@ -507,9 +507,10 @@ function cmDrawPlayer(p,t){const M=CM,col=p.gk?p.look.color:M.teams[p.t].color,m
   drawChar(ctx,c,t);ctx.restore();
   if(p.gk){for(const s of [-1,1]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(p.x+s*PW*.62,p.y-PH*.45,10,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x+s*PW*.62,p.y-PH*.45,7.5,0,7);ctx.fill()}}
   if(p.offs&&p.t===M.me?.t){ctx.textAlign="center";outlined(ctx,"오프사이드",p.x,p.y-PH-24,"#ffb3b3",14,FONT_B,4)}}
-function cmDrawLeg(p){const M=CM,col=p.gk?p.look.color:M.teams[p.t].color;
-  {const ta=M.clock-(p.tkAnim||-9);if(ta<.3){const k=Math.sin(ta/.3*Math.PI),d=p.tkDir||p.dir,L=16+30*k,ex=p.x+d.x*L,ey=p.y-6+d.y*L*.6;ctx.lineCap="round";
-    ctx.strokeStyle="#000";ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(p.x+d.x*14,p.y-8+d.y*8);ctx.lineTo(ex,ey);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=7;ctx.stroke();ctx.fillStyle="#000";ctx.beginPath();ctx.arc(ex,ey,8,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(ex,ey,5,0,7);ctx.fill()}}}
+function cmDrawLeg(p){const M=CM,ta=M.clock-(p.tkAnim||-9);if(ta>=.32)return;const d=p.tkDir||p.dir,k=1-ta/.32,px=-d.y,py=d.x;
+  ctx.save();ctx.lineCap="round";ctx.strokeStyle=`rgba(255,255,255,${.75*k})`;ctx.lineWidth=4;
+  for(const o of [-14,0,14]){const bx=p.x-d.x*(26+Math.abs(o)*.6)+px*o,by=p.y-24-d.y*(26+Math.abs(o)*.6)*.6+py*o*.5;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-d.x*28*k,by-d.y*18*k);ctx.stroke()}
+  ctx.fillStyle=`rgba(230,220,200,${.55*k})`;for(let i2=0;i2<3;i2++){ctx.beginPath();ctx.arc(p.x-d.x*(18+i2*10)+(i2-1)*8,p.y+2-i2*2,5+ta*20,0,7);ctx.fill()}ctx.restore()}
 function cmDrawLabel(p){const M=CM,me=p===M.me,ab=p.gk?"GK":CPOS[p.pos].ab,lc=C_LINECOL[p.gk?"gk":p.pos],y=p.y-PH-16;ctx.font=`14px ${FONT_D}`;const aw=ctx.measureText(ab).width+10;ctx.font=`11px ${FONT_B}`;const nm=me?p.name+" (나)":p.name,nw=ctx.measureText(nm).width;
     const w=aw+4+nw,x0=p.x-w/2;ctx.fillStyle="#000";roundRect(ctx,x0-1.5,y-12.5,aw+3,19,6);ctx.fill();ctx.fillStyle=lc;roundRect(ctx,x0,y-11,aw,16,5);ctx.fill();
     ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font=`14px ${FONT_D}`;ctx.fillText(ab,x0+aw/2,y+2);
