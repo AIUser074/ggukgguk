@@ -73,16 +73,29 @@ function dot(p,x,y,r){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x,y,r+2,0,7);
 function wrapText(s,max){ctx.font=`20px ${FONT_B}`;if(ctx.measureText(s).width<=max)return s;while(s.length&&ctx.measureText(s+"…").width>max)s=s.slice(0,-1);return s+"…"}
 
 // ================= 🎨 캐치마인드 =================
-const CM_WORDS=("사과 바나나 포도 수박 딸기 당근 고양이 강아지 토끼 기린 코끼리 펭귄 물고기 상어 고래 문어 거북이 나비 거미 달팽이 해바라기 장미 나무 선인장 버섯 구름 무지개 번개 눈사람 태양 "+
-  "달 별 화산 섬 집 학교 병원 성 다리 등대 자동차 버스 기차 비행기 배 자전거 로켓 헬리콥터 우산 안경 모자 신발 양말 장갑 시계 가위 연필 책 컴퓨터 휴대폰 텔레비전 카메라 기타 피아노 "+
-  "드럼 축구공 텐트 침대 의자 소파 냉장고 세탁기 전구 열쇠 왕관 반지 선물 케이크 피자 햄버거 라면 아이스크림 도넛 김밥 치킨 계란 빵 우유 커피 사탕 바다 산 폭포 사막 피라미드 에펠탑 "+
-  "로봇 외계인 유령 해골 마녀 공주 해적 경찰 소방관 의사 요리사 눈물 하트 수영 스키 낚시 생일 크리스마스 산타 루돌프 똥 방귀 코 귀 이빨 손 발 용 공룡 상어 부엉이 돼지 소 말 닭 "+
-  "오리 개구리 뱀 거울 칫솔 시소 미끄럼틀 그네 연 풍선 촛불 화분 편지 돈 지도 망원경 현미경 주사기 마스크 청소기 다리미 젓가락 숟가락 포크 컵 주전자 냄비 프라이팬").split(" ");
+const CM_CATS=[
+  ["동물","카멜레온 아르마딜로 오리너구리 나무늘보 미어캣 해마 불가사리 가오리 홍학 공작새 딱따구리 두더지 고슴도치 너구리 스컹크 캥거루 코알라 판다 하이에나 바다코끼리 해파리 오징어 랍스터 소라게 반딧불이 사마귀 무당벌레 잠자리 매미 지렁이 낙타 얼룩말 하마 코뿔소 치타 독수리 올빼미 앵무새 펠리컨 비버 수달 알파카 북극곰 바다표범 장수풍뎅이 쇠똥구리 전기뱀장어 복어 아귀 개미핥기 청설모 다람쥐 물개 범고래 상어지느러미 도마뱀 이구아나 산호 성게 굼벵이"],
+  ["음식","떡볶이 붕어빵 호떡 탕후루 마라탕 짜장면 짬뽕 탕수육 삼겹살 곱창 족발 보쌈 부대찌개 김치찌개 비빔밥 냉면 칼국수 수제비 잡채 감자탕 닭갈비 핫도그 타코 초밥 라멘 쌀국수 팥빙수 마카롱 와플 크로플 소금빵 츄러스 솜사탕 팝콘 컵라면 삼각김밥 계란말이 오므라이스 돈가스 샌드위치 버블티 아메리카노 제로콜라 육회 회오리감자 군고구마 호빵 떡꼬치 어묵 두바이쫀득쿠키 약과 인절미 송편 식혜 치즈돈가스 엽기떡볶이 로제떡볶이 붕어싸만코 메로나 바나나우유 짜파구리 불닭볶음면 부먹 찍먹 민트초코 하와이안피자"],
+  ["물건","에어팟 셀카봉 보조배터리 키보드 노트북 태블릿 스마트워치 드론 로봇청소기 에어프라이어 전자레인지 가습기 선풍기 에어컨 리모컨 멀티탭 체온계 줄자 스테이플러 형광펜 포스트잇 돋보기 나침반 모래시계 오르골 저금통 효자손 빨래집게 옷걸이 고데기 드라이기 면도기 립스틱 향수 우비 장화 슬리퍼 캐리어 텀블러 병따개 국자 뒤집개 도마 밥솥 쓰레기통 소화기 신호등 횡단보도 자판기 인형뽑기 붕대 파스 마이크 헤드셋 게임기 조이스틱 이어폰 안마의자 전동킥보드 블랙박스 내비게이션 하이패스 택배상자 에어캡 테이프"],
+  ["장소","놀이공원 롤러코스터 회전목마 동물원 수족관 박물관 도서관 편의점 찜질방 PC방 코인노래방 볼링장 수영장 헬스장 캠핑장 공항 지하철 버스정류장 주유소 세차장 결혼식장 법원 교도소 경찰서 소방서 우체국 은행 전통시장 백화점 카페 빵집 미용실 치과 약국 응급실 기숙사 고시원 독서실 교무실 엘리베이터 에스컬레이터 옥상 지하주차장 무인도 정글 동굴 우주정거장 스키장 해수욕장 온천 사우나 오락실 방탈출카페 만화카페 키즈카페 무인사진관 다이소 이케아 군대 훈련소"],
+  ["직업·인물","우주비행사 바리스타 마술사 피에로 탐정 판사 변호사 기자 아나운서 유튜버 스트리머 아이돌 래퍼 개그맨 성우 웹툰작가 프로게이머 택배기사 배달기사 경비원 사육사 수의사 간호사 약사 미용사 네일아티스트 제빵사 파일럿 승무원 선장 해녀 농부 어부 광부 목수 배관공 대통령 여왕 기사 닌자 사무라이 카우보이 마녀 뱀파이어 좀비 미라 늑대인간 산타클로스 이순신 세종대왕 신데렐라 피노키오 슈퍼맨 스파이더맨 아이언맨 해리포터 셜록홈즈 백종원 손흥민 김연아"],
+  ["행동·상황","줄넘기 팔씨름 가위바위보 숨바꼭질 술래잡기 얼음땡 무궁화꽃이피었습니다 팔굽혀펴기 물구나무서기 다이어트 야근 지각 낮잠 코골이 잠꼬대 하품 재채기 딸꾹질 기지개 소개팅 프러포즈 이사 대청소 빨래 설거지 장보기 주차 등산 산책 조깅 줄서기 새치기 소매치기 벌서기 하이파이브 포옹 윙크 눈싸움 베개싸움 물싸움 김장 세배 성묘 불꽃놀이 캠프파이어 바비큐 피크닉 수학여행 졸업식 입학식 결혼식 돌잔치 집들이 생일파티 몰래카메라 복불복 밸런스게임 눈치게임 마피아게임 이어달리기 단체줄넘기 손님찾기"],
+  ["스포츠·취미","번지점프 스카이다이빙 서핑 스노보드 스케이트보드 볼링 당구 탁구 배드민턴 테니스 골프 야구 농구 배구 피구 씨름 태권도 유도 복싱 레슬링 펜싱 양궁 사격 역도 체조 마라톤 클라이밍 패러글라이딩 요가 필라테스 크로스핏 발레 탭댄스 비보잉 뜨개질 퍼즐 레고 보드게임 체스 바둑 장기 루빅스큐브 화투 캠핑 차박 스쿠버다이빙 수상스키 래프팅 승마 컬링 봅슬레이 아이스하키 피겨스케이팅 이스포츠 풋살 축구 승부차기 홈런 덩크슛 오버헤드킥"],
+  ["영화·드라마·애니","기생충 오징어게임 겨울왕국 타이타닉 어벤져스 토이스토리 니모를찾아서 슈렉 라이온킹 쥬라기공원 반지의제왕 센과치히로의행방불명 이웃집토토로 명탐정코난 짱구는못말려 포켓몬스터 원피스 슬램덩크 귀멸의칼날 진격의거인 도라에몽 신과함께 부산행 극한직업 범죄도시 해운대 괴물 아바타 인사이드아웃 미니언즈 알라딘 인어공주 백설공주 미녀와야수 헐크 배트맨 터미네이터 매트릭스 킹콩 고질라 나홀로집에 미션임파서블 응답하라1988 무한도전 런닝맨 나는솔로 흑백요리사 더글로리 이상한변호사우영우 눈물의여왕 케이팝데몬헌터스 해리포터 스타워즈 캐리비안의해적 트랜스포머 쿵푸팬더 주토피아 엘리멘탈 업 코코 몬스터주식회사"],
+  ["속담·사자성어","고래싸움에새우등터진다 소잃고외양간고친다 개구리올챙이적생각못한다 원숭이도나무에서떨어진다 빈수레가요란하다 등잔밑이어둡다 벼는익을수록고개를숙인다 누워서떡먹기 그림의떡 우물안개구리 하늘의별따기 닭쫓던개지붕쳐다보듯 바늘도둑이소도둑된다 낮말은새가듣고밤말은쥐가듣는다 돌다리도두들겨보고건너라 세살버릇여든까지간다 사공이많으면배가산으로간다 백지장도맞들면낫다 꿩먹고알먹고 일석이조 오리무중 동문서답 자화자찬 금상첨화 설상가상 어부지리 구사일생 수박겉핥기 식은죽먹기 발없는말이천리간다 티끌모아태산 호랑이도제말하면온다 개천에서용난다 작은고추가맵다 하룻강아지범무서운줄모른다 열번찍어안넘어가는나무없다 소귀에경읽기 우이독경 다된밥에재뿌리기 금강산도식후경 물에빠진생쥐 눈엣가시 그림자도안보인다 계란으로바위치기 꿀먹은벙어리 도토리키재기 마른하늘에날벼락 비온뒤에땅이굳는다 산넘어산 엎친데덮친격"],
+  ["신조어·밈","혼밥 혼술 치맥 갑분싸 인싸 아싸 소확행 워라밸 월급루팡 얼죽아 뇌절 킹받네 오운완 갓생 플렉스 존버 꿀잼 노잼 댕댕이 집콕 먹방 럭키비키 중꺾마 알잘딱깔센 스불재 할많하않 머선129 읽씹 안읽씹 칼퇴 월요병 금사빠 모솔 밀당 고백공격 돈쭐 혼코노 내돈내산 가성비 가심비 인생샷 핵인싸 멍때리기 불멍 물멍 번아웃 텅장 영끌 떡상 떡락 무지출챌린지 오픈런 도파민 숏폼 극T 극F 파워J 어쩔티비 킹정 국룰 찐친 어그로 TMI 스포 팩폭 사바사 케바케 별다줄 많관부 잼민이 꼰대 라떼는말이야 맵부심 헬창 바디프로필 꾸안꾸 원영적사고 슬릭백 그잡채 오히려좋아 가보자고 폼미쳤다 쿨거래 당근이세요 꽁꽁얼어붙은한강위로고양이가걸어다닙니다 너T야 아이스아메리카노 제로슈거 두쫀쿠 마라탕후루 MBTI 깻잎논쟁 민초단 반민초 탕후루챌린지 하이볼 편의점털기 오마카세 플러팅 공주님 가오 쫄보 맛도리 존맛탱 개꿀 꿀팁 인증샷 셀카 브이로그 언박싱 구독과좋아요 알림설정 좋댓구알"],
+  ["나라·랜드마크","자유의여신상 만리장성 피사의사탑 스핑크스 피라미드 타지마할 남산타워 경복궁 첨성대 석굴암 콜로세움 빅벤 오페라하우스 모아이석상 마추픽추 금문교 롯데타워 광안대교 제주도 독도 하와이 남극 북극 아마존 그랜드캐니언 나이아가라폭포 에베레스트 사하라사막 베네치아 크렘린궁 앙코르와트 후지산 개선문 루브르박물관 스톤헨지 에펠탑 디즈니랜드 라스베이거스 할리우드 브로드웨이 오로라 빙하 화산섬 성산일출봉 한라산 백두산 해운대 숭례문 청와대 63빌딩"],
+  ["감정·추상","짝사랑 첫사랑 질투 배신 후회 자존심 우정 이별 고백 행운 불면증 소름 사춘기 향수병 데자뷔 콩깍지 눈치 거짓말 비밀 중력 메아리 그림자 무중력 인생 운명 텔레파시 희망 외로움 권태기 짜증 설렘 긴장 부끄러움 자신감 질풍노도 동상이몽 기억상실 타임머신 평행우주 블랙홀 빅뱅 진화 광합성 무지개다리 꿈속의꿈 시간여행 첫눈 첫키스"],
+  ["쉬운 단어","사과 바나나 포도 수박 딸기 당근 고양이 강아지 토끼 기린 코끼리 펭귄 물고기 상어 고래 문어 거북이 나비 거미 달팽이 해바라기 장미 나무 선인장 버섯 구름 무지개 번개 눈사람 태양 달 별 화산 섬 집 학교 병원 성 다리 등대 자동차 버스 기차 비행기 배 자전거 로켓 헬리콥터 우산 안경 모자 신발 양말 장갑 시계 가위 연필 책 컴퓨터 휴대폰 텔레비전 카메라 기타 피아노 드럼 축구공 텐트 침대 의자 소파 냉장고 세탁기 전구 열쇠 왕관 반지 선물 케이크 피자 햄버거 라면 아이스크림 도넛 김밥 치킨 계란 빵 우유 커피 사탕 바다 산 폭포 사막 피라미드 에펠탑 로봇 외계인 유령 해골 마녀 공주 해적 경찰 소방관 의사 요리사 눈물 하트 수영 스키 낚시 생일 크리스마스 산타 루돌프 똥 방귀 코 귀 이빨 손 발 용 공룡 상어 부엉이 돼지 소 말 닭 오리 개구리 뱀 거울 칫솔 시소 미끄럼틀 그네 연 풍선 촛불 화분 편지 돈 지도 망원경 현미경 주사기 마스크 청소기 다리미 젓가락 숟가락 포크 컵 주전자 냄비 프라이팬"]];
+const CM_WORDS=[],CM_CAT=[];CM_CATS.forEach(([n,w],ci)=>{for(const x of w.split(" "))if(x&&!CM_WORDS.includes(x)){CM_WORDS.push(x);CM_CAT.push(ci+1)}});
+const CM_EASY=CM_CATS.length; // "쉬운 단어" is only used when picked on purpose
+Object.assign(XOPT,{ct:0,cs:1});G.opt=Object.assign({},XOPT,G.opt);
 const CM_T=80000,CM_SHOW=4500;
-function cmWord(used){let w;for(let k=0;k<30;k++){w=Math.floor(Math.random()*CM_WORDS.length);if(!used.includes(w))break}return w}
+function cmWord(used){const ct=(G.opt.ct|0)>=0&&(G.opt.ct|0)<=CM_CATS.length?G.opt.ct|0:0,pool=[];for(let i=0;i<CM_WORDS.length;i++)if(ct?CM_CAT[i]===ct:CM_CAT[i]!==CM_EASY)pool.push(i);
+  const free=pool.filter(i=>!used.includes(i));const src=free.length?free:pool;return src[Math.floor(Math.random()*src.length)]}
 const CM_SW=[[1110,120],[1160,120],[1210,120],[1110,170],[1160,170],[1210,170],[1110,220],[1160,220],[1210,220]]; // palette swatches (centre)
 addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 나머지가 채팅으로 맞히기",min:2,
-  opts:[{k:"cr",label:"라운드",vals:[1,2,3],fmt:v=>v+"바퀴"}],keys:["🎨 그리는 사람은 판에 그리기 · 나머지는 ",{k:"chat"}," 채팅으로 정답!"]},{key:"cm",social:true,
+  opts:[{k:"cr",label:"라운드",vals:[1,2,3],fmt:v=>v+"바퀴"},{k:"ct",label:"주제",vals:[0,...CM_CATS.map((_,i)=>i+1)],fmt:v=>v?CM_CATS[v-1][0]:"🎲 전부 섞기"},{k:"cs",label:"주제 힌트",vals:[1,0],fmt:v=>v?"주제 공개":"주제 비공개"}],keys:["🎨 그리는 사람은 판에 그리기 · 나머지는 ",{k:"chat"}," 채팅으로 정답!"]},{key:"cm",social:true,
   arena(){return socialArena},
   page(){const c=G.cm;return c?G.r+":"+c.i:""},
   start(){const ps=allPeers(),ord=[];for(let k=0;k<([1,2,3].includes(G.opt.cr)?G.opt.cr:1);k++)ord.push(...shuffled(ps));
@@ -96,7 +109,7 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
       hostEnd(ids.map(p=>({n:peerName(p),v:(c.sc[p]|0)+"점"})),`🎨 ${peerName(ids[0])} 우승!`);return}
     c.i=i;c.w=cmWord(c.used);c.used.push(c.w);c.ph="draw";c.end=now+CM_T;c.got=[];c.feed=[];pushPresence(true)},
   on(topic,from,d){const c=G.cm;if(topic!=="cguess"||!c||c.ph!=="draw")return;const dr=c.ord[c.i];if(from===dr||c.got.includes(from))return;
-    const t=clean(String(d.t||""),20).trim();if(!t)return;
+    const t=clean(String(d.t||""),40).trim();if(!t)return;
     if(norm(t)===norm(CM_WORDS[c.w])){c.got.push(from);const left=Math.max(0,c.end-Date.now());
       c.sc[from]=(c.sc[from]|0)+Math.max(3,12-c.got.length*2)+Math.round(left/CM_T*8);c.sc[dr]=(c.sc[dr]|0)+4;c.feed.push([from,"",1])}
     else c.feed.push([from,t,0]);
@@ -116,11 +129,11 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
   say(t){const c=G.cm;if(!c||c.ph!=="draw")return false;const word=CM_WORDS[c.w];
     if(c.ord[c.i]===myPeer||c.got.includes(myPeer)){if(norm(t).includes(norm(word))){toast("🤐 정답은 말하면 안 돼!");return true}return false}
     toHost("cguess",{t});return true},
-  overlay(){const c=G.cm;if(!c)return;const dr=c.ord[c.i],word=CM_WORDS[c.w]||"",me1=dr===myPeer,know=me1||c.got.includes(myPeer);
+  overlay(){const c=G.cm;if(!c)return;const dr=c.ord[c.i],word=CM_WORDS[c.w]||"",me1=dr===myPeer,know=me1||c.got.includes(myPeer),cat=(CM_CATS[(CM_CAT[c.w]||1)-1]||["?"])[0],showCat=G.opt.cs!==0;
     if(c.ph==="show")banner(`정답: ${word}`,"#5ef0c0",c.got.length?`${c.got.length}명 맞힘`:"아무도 못 맞힘");
-    else if(me1)banner(`🎨 그려줘: ${word}`,"#ffcf3d","글자 쓰면 안 돼!");
+    else if(me1)banner(`🎨 그려줘: ${word}`,"#ffcf3d",`주제: ${cat}${showCat?"":" (다른 사람은 몰라)"} · 글자 쓰면 안 돼!`);
     else{const el=1-(c.end-Date.now())/CM_T,mask=el>.45?chosung(word):[...word].map(()=>"○").join(" ");
-      banner(know?`✅ ${word}`:mask,know?"#5ef0c0":"#fff",`${peerName(dr)} 그리는 중 · ${[...word].length}글자${el>.45&&!know?" · 초성 힌트":""}`)}
+      banner(know?`✅ ${word}`:mask,know?"#5ef0c0":"#fff",`${showCat?"주제: "+cat+" · ":""}${peerName(dr)} 그리는 중 · ${[...word].length}글자${el>.45&&!know?" · 초성 힌트":""}`)}
     if(c.ph==="draw")timeBar(c.end,CM_T);
     // left: scores and the guess feed
     panel(8,BY,172,BH);ctx.textAlign="left";outlined(ctx,"🏆 점수",20,BY+28,"#ffcf3d",18,FONT_D,4);
@@ -182,7 +195,7 @@ function liarMode(id,v){
       if(topic==="lhint"&&!s.v&&s.ph==="turn"&&s.ord[s.i]===from){const t=clean(String(d.t||""),24).trim();if(!t)return;s.h.push([from,t]);if(s.h.length>16)s.h.shift();liarNext(s,now)}
       else if(topic==="ldone"&&s.v&&s.ph==="turn"&&s.ord[s.i]===from)liarNext(s,now);
       else if(topic==="lvote"&&s.ph==="vote"){const t=String(d.t||"");if(t!==from&&allPeers().includes(t))s.vt[from]=t}
-      else if(topic==="lguess"&&s.ph==="guess"&&from===s.liar){const t=clean(String(d.t||""),20).trim();if(!t)return;const ok=norm(t)===norm(liarWord(s));
+      else if(topic==="lguess"&&s.ph==="guess"&&from===s.liar){const t=clean(String(d.t||""),40).trim();if(!t)return;const ok=norm(t)===norm(liarWord(s));
         liarFinish(s,ok,ok?`라이어가 제시어 맞힘 (${t})`:`라이어 오답 (${t})`)}},
     round(){placeMe(socialArena.spawn());inkBind();xtL.drew=false;xtL.used=0},
     tick(){const s=G.lr;if(!s)return;inkSync();const key=s.ph+":"+s.i,cur=s.ord[s.i];
@@ -233,3 +246,5 @@ function liarMode(id,v){
   });
 }
 liarMode("liar",false);liarMode("liar2",true);
+// long option lists (캐치마인드 주제) wrap instead of squeezing
+(function(){const st=document.createElement("style");st.textContent=".optrow .seg{flex-wrap:wrap}.optrow .seg button{flex:1 0 auto}";document.head.appendChild(st)})();
