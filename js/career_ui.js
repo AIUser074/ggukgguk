@@ -1,5 +1,6 @@
 "use strict";
 /* ================= ⚽ 커리어: 선수 생성 · 허브 · 결과 · 경기 연결 ================= */
+let CAR_TEST=true;try{CAR_TEST=localStorage.getItem("kk-car-test")!=="0"}catch(e){}
 const CAR={on:false,match:false,paused:false,save:null,draft:null,scr:null,avRaf:0};
 const CAR_TEAMS=[{name:"번개 유나이티드",color:"#3d8bff",phil:"counter"},{name:"모래성 FC",color:"#f4f4f8",phil:"carousel"},{name:"달팽이 시티",color:"#8b5cf6",phil:"pivo"},{name:"벽돌 로버스",color:"#e8384f",phil:"pulse"},{name:"솜사탕 SC",color:"#ff6fc8",phil:"pivo"},{name:"먹물 원더러스",color:"#2b2b3a",phil:"counter"}];
 const CAR_HOME="#ffd23f";
@@ -73,6 +74,7 @@ const carCol=v=>v>=75?"#2fbf62":v>=65?"#9ccc3a":v>=55?"#ffc02e":v>=45?"#ff9440":
 #career .cbtn:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
 #career .legend{display:flex;gap:10px;font-size:12px;color:#7a6c9e;margin-top:6px;flex-wrap:wrap}
 #career .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;border:1.5px solid #000;margin-right:3px;vertical-align:-1px}
+#career .ttest{display:flex;align-items:center;gap:8px;background:#efe9ff;border:3px solid #000;border-radius:14px;padding:8px 12px;margin-top:10px;font-size:16px;cursor:pointer}#career .ttest input{width:20px;height:20px;accent-color:#8b6bff}#career .ttest small{color:#7a6c9e}
 #career .kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}
 #career .kv div{background:#fff;border:3px solid #000;border-radius:14px;padding:8px;text-align:center}
 #career .kv b{display:block;font-family:'Black Han Sans',Jua;font-size:26px}
@@ -192,13 +194,15 @@ function carHub(){const S=CAR.save;CAR.scr="hub";carShow();const st=S.stats,g=S.
   <div class="step"><h3>최근 경기</h3><div class="hist">${n?g.slice(-8).reverse().map(x=>`<span>${x.res} ${x.s} vs ${carEsc(x.op)} · <b style="color:${x.r>=7?"#0f8a3a":x.r<6?"#d33":"#2b1f4f"}">${x.r.toFixed(1)}</b></span>`).join(""):`<span>아직 경기가 없어 — 친선 경기로 데뷔해봐!</span>`}</div></div>
   <div class="step"><h3>능력치</h3><div class="srows">${CSTATS.map(([k,nm])=>`<div class="srow" style="grid-template-columns:78px 1fr 34px"><span>${nm}</span><div class="sbar"><i style="width:${st[k]}%;background:${carCol(st[k])}"></i></div><span class="v" style="color:${carCol(st[k])}">${st[k]}</span></div>`).join("")}</div></div>
   <div class="step"><h3>조작</h3><div class="sub" style="margin:0;line-height:1.7">방향키 이동 · <b>E</b> 질주 · <b>S</b> 패스 · <b>W</b> 스루패스 · <b>A</b> 띄우기/크로스 · <b>D</b> 꾹 눌러 슛 (초록 구간에서 떼면 완벽한 슛)<br>수비: <b>S</b> 태클 · <b>D</b> 슬라이딩 · <b>A</b> 꾹 따라붙기 · 공 없을 때 <b>S</b> 패스 요청 · <b>W</b> 침투 요청 · <b>Q</b>+방향 기술</div></div>
+  <label class="ttest"><input type="checkbox" data-test ${CAR_TEST?"checked":""}> 🧪 엔진 테스트 모드 <small>모든 선수 능력치 99 · 기록·성장 반영 안 함</small></label>
   <div class="cta"><button class="cbtn go" data-play>⚽ 친선 경기 시작</button><button class="cbtn" data-redo>✏ 다시 만들기</button><button class="cbtn" data-lobby>↩ 대기실로</button></div>
   </div></div></div></div>`;carAvatar(S.look)}
 
 /* ---------- match ---------- */
 function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR_HOME)>250),op=ok[Math.floor(Math.random()*ok.length)];CAR.op=op;
   const lv=46+Math.min(10,S.games.length*.6);
-  cmNew({seed:(Math.random()*1e9)|0,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,stats:S.stats},teams:[{name:"꾹꾹 FC",color:CAR_HOME,phil:"pulse",lv},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4}]});
+  const T=CAR_TEST,st99=T?cFlat(99):S.stats;CAR.testRun=T;
+  cmNew({seed:(Math.random()*1e9)|0,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,stats:st99},teams:[{name:"꾹꾹 FC",color:CAR_HOME,phil:"pulse",lv,flat:T?99:0},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4,flat:T?99:0}]});
   fx.length=0;for(const k in CK.hold)CK.hold[k]=0;CK.up=CK.down=CK.left=CK.right=CK.spr=false;CK.jx=CK.jy=CK.jm=0;
   if(typeof keys!=="undefined")for(const k in keys)keys[k]=false;
   CAR.match=true;CAR.paused=false;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");
@@ -206,7 +210,7 @@ function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR
 function careerOnEnd(M){const S=CAR.save,s=M.stats,gf=M.score[0],ga=M.score[1],res=gf>ga?"승":gf<ga?"패":"무";
   const g={r:M.rating,g:s.goal,a:s.ast,s:`${gf}:${ga}`,op:CAR.op.name,res,t:Date.now()};S.games.push(g);if(S.games.length>60)S.games.shift();
   /* growth: a good game nudges one stat the position uses */
-  let grow=null;if(M.rating>=6.5){const w=Object.assign({},CW[S.pos]);for(const k in CVAR[S.var])w[k]=(w[k]||0)+CVAR[S.var][k];const ks=Object.keys(w).filter(k=>S.stats[k]<95);
+  let grow=null;if(CAR.testRun){S.games.pop()}else if(M.rating>=6.5){const w=Object.assign({},CW[S.pos]);for(const k in CVAR[S.var])w[k]=(w[k]||0)+CVAR[S.var][k];const ks=Object.keys(w).filter(k=>S.stats[k]<95);
     let r=Math.random()*ks.reduce((a,k)=>a+w[k],0);for(const k of ks){r-=w[k];if(r<=0){const up=M.rating>=8?2:1;S.stats[k]=Math.min(95,S.stats[k]+up);grow={k,up};break}}}
   carStore();setTimeout(()=>carResult(M,g,grow),1800)}
 function carResult(M,g,grow){CAR.match=false;carHud.hidden=true;carPause.hidden=true;CAR.scr="res";carShow();const s=M.stats,S=CAR.save,acc=s.pass?Math.round(s.passOk/s.pass*100)+"%":"-";
@@ -217,7 +221,7 @@ function carResult(M,g,grow){CAR.match=false;carHud.hidden=true;carPause.hidden=
   <div class="kv"><div><b>${s.goal}</b><small>골</small></div><div><b>${s.ast}</b><small>도움</small></div><div><b>${s.shot}</b><small>슈팅</small></div><div><b>${acc}</b><small>패스 성공 (${s.passOk}/${s.pass})</small></div>
   <div><b>${s.key}</b><small>키패스</small></div><div><b>${s.tkl}</b><small>태클·뺏기</small></div><div><b>${s.drb}</b><small>드리블 성공</small></div><div><b>${s.zoneN?Math.round(s.inZone/s.zoneN*100):0}%</b><small>전술 위치</small></div></div>
   ${M.ev.length?`<div class="hist" style="justify-content:center">${M.ev.map(e=>`<span>${Math.floor(e.t/60)}:${String(Math.floor(e.t%60)).padStart(2,"0")} <i style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #000;vertical-align:-1px;background:${M.teams[e.team].color}"></i> ${carEsc(e.by)}</span>`).join("")}</div>`:""}
-  ${grow?`<div class="grow">📈 좋은 경기였어! <b>${CSTATS.find(x=>x[0]===grow.k)[1]} +${grow.up}</b> (OVR ${cOVR(S.stats,S.pos)})</div>`:`<div class="grow" style="background:#fff3e6">평점 6.5 이상이면 능력치가 올라</div>`}
+  ${grow?`<div class="grow">📈 좋은 경기였어! <b>${CSTATS.find(x=>x[0]===grow.k)[1]} +${grow.up}</b> (OVR ${cOVR(S.stats,S.pos)})</div>`:(CAR.testRun?`<div class="grow" style="background:#efe9ff">🧪 엔진 테스트 경기 (전원 99) — 기록·성장 반영 안 함</div>`:`<div class="grow" style="background:#fff3e6">평점 6.5 이상이면 능력치가 올라</div>`)}
   <div class="cta" style="justify-content:center"><button class="cbtn go" data-play>⚽ 한 경기 더</button><button class="cbtn sky" data-hub>🏟 커리어 화면</button></div></div></div>`}
 
 /* ---------- open/close ---------- */
@@ -254,3 +258,4 @@ addEventListener("blur",()=>{if(CAR.match&&!CAR.paused)carSetPause(true)});
 {const tools=document.getElementById("tools");if(tools){const b=document.createElement("button");b.className="ib wide";b.id="btnCareer";b.title="풋볼 커리어";b.setAttribute("aria-label","풋볼 커리어");b.textContent="⚽";
   const lb=document.createElement("span");lb.className="lbl";lb.textContent=" 커리어";b.appendChild(lb);b.style.background="#3fd16a";
   b.addEventListener("click",()=>carOpen());tools.insertBefore(b,tools.firstChild)}}
+carRoot.addEventListener("change",e=>{const t=e.target;if(t&&t.matches&&t.matches("[data-test]")){CAR_TEST=t.checked;try{localStorage.setItem("kk-car-test",CAR_TEST?"1":"0")}catch(_){}}});
