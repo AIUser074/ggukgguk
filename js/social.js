@@ -89,13 +89,17 @@ const CM_CATS=[
   ["쉬운 단어","사과 바나나 포도 수박 딸기 당근 고양이 강아지 토끼 기린 코끼리 펭귄 물고기 상어 고래 문어 거북이 나비 거미 달팽이 해바라기 장미 나무 선인장 버섯 구름 무지개 번개 눈사람 태양 달 별 화산 섬 집 학교 병원 성 다리 등대 자동차 버스 기차 비행기 배 자전거 로켓 헬리콥터 우산 안경 모자 신발 양말 장갑 시계 가위 연필 책 컴퓨터 휴대폰 텔레비전 카메라 기타 피아노 드럼 축구공 텐트 침대 의자 소파 냉장고 세탁기 전구 열쇠 왕관 반지 선물 케이크 피자 햄버거 라면 아이스크림 도넛 김밥 치킨 계란 빵 우유 커피 사탕 바다 산 폭포 사막 피라미드 에펠탑 로봇 외계인 유령 해골 마녀 공주 해적 경찰 소방관 의사 요리사 눈물 하트 수영 스키 낚시 생일 크리스마스 산타 루돌프 똥 방귀 코 귀 이빨 손 발 용 공룡 상어 부엉이 돼지 소 말 닭 오리 개구리 뱀 거울 칫솔 시소 미끄럼틀 그네 연 풍선 촛불 화분 편지 돈 지도 망원경 현미경 주사기 마스크 청소기 다리미 젓가락 숟가락 포크 컵 주전자 냄비 프라이팬"]];
 const CM_WORDS=[],CM_CAT=[];CM_CATS.forEach(([n,w],ci)=>{for(const x of w.split(" "))if(x&&!CM_WORDS.includes(x)){CM_WORDS.push(x);CM_CAT.push(ci+1)}});
 const CM_EASY=CM_CATS.length; // "쉬운 단어" is only used when picked on purpose
-Object.assign(XOPT,{ct:0,cs:1});G.opt=Object.assign({},XOPT,G.opt);
+Object.assign(XOPT,{ct:0});G.opt=Object.assign({},XOPT,G.opt);
 const CM_T=80000,CM_SHOW=4500;
+// last 20 s: show about a third of the letters (never all, never the first and last together); same positions on every screen
+function cmMask(w,hint){const ch=[...w],n=ch.length;if(!hint||n<2)return ch.map(()=>"○").join(" ");let h=7;for(const x of w)h=(h*31+x.charCodeAt(0))>>>0;
+  const k=Math.max(1,Math.min(n-1,Math.round(n/3))),off=(h%1000)/1000,idx=[];for(let j=0;j<k;j++)idx.push(Math.min(n-1,Math.floor((j+off)*n/k)));
+  return ch.map((x,i)=>idx.includes(i)?x:"○").join(" ")}
 function cmWord(used){const ct=(G.opt.ct|0)>=0&&(G.opt.ct|0)<=CM_CATS.length?G.opt.ct|0:0,pool=[];for(let i=0;i<CM_WORDS.length;i++)if(ct?CM_CAT[i]===ct:CM_CAT[i]!==CM_EASY)pool.push(i);
   const free=pool.filter(i=>!used.includes(i));const src=free.length?free:pool;return src[Math.floor(Math.random()*src.length)]}
 const CM_SW=[[1110,120],[1160,120],[1210,120],[1110,170],[1160,170],[1210,170],[1110,220],[1160,220],[1210,220]]; // palette swatches (centre)
 addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 나머지가 채팅으로 맞히기",min:2,
-  opts:[{k:"cr",label:"라운드",vals:[1,2,3],fmt:v=>v+"바퀴"},{k:"ct",label:"주제",vals:[0,...CM_CATS.map((_,i)=>i+1)],fmt:v=>v?CM_CATS[v-1][0]:"🎲 전부 섞기"},{k:"cs",label:"주제 힌트",vals:[1,0],fmt:v=>v?"주제 공개":"주제 비공개"}],keys:["🎨 그리는 사람은 판에 그리기 · 나머지는 ",{k:"chat"}," 채팅으로 정답!"]},{key:"cm",social:true,
+  opts:[{k:"cr",label:"라운드",vals:[1,2,3],fmt:v=>v+"바퀴"},{k:"ct",label:"주제",vals:[0,...CM_CATS.map((_,i)=>i+1)],fmt:v=>v?CM_CATS[v-1][0]:"🎲 전부 섞기"}],keys:["🎨 그리는 사람은 판에 그리기 · 나머지는 ",{k:"chat"}," 채팅으로 정답!"]},{key:"cm",social:true,
   arena(){return socialArena},
   page(){const c=G.cm;return c?G.r+":"+c.i:""},
   start(){const ps=allPeers(),ord=[];for(let k=0;k<([1,2,3].includes(G.opt.cr)?G.opt.cr:1);k++)ord.push(...shuffled(ps));
@@ -129,11 +133,11 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
   say(t){const c=G.cm;if(!c||c.ph!=="draw")return false;const word=CM_WORDS[c.w];
     if(c.ord[c.i]===myPeer||c.got.includes(myPeer)){if(norm(t).includes(norm(word))){toast("🤐 정답은 말하면 안 돼!");return true}return false}
     toHost("cguess",{t});return true},
-  overlay(){const c=G.cm;if(!c)return;const dr=c.ord[c.i],word=CM_WORDS[c.w]||"",me1=dr===myPeer,know=me1||c.got.includes(myPeer),cat=(CM_CATS[(CM_CAT[c.w]||1)-1]||["?"])[0],showCat=G.opt.cs!==0;
+  overlay(){const c=G.cm;if(!c)return;const dr=c.ord[c.i],word=CM_WORDS[c.w]||"",me1=dr===myPeer,know=me1||c.got.includes(myPeer),cat=(CM_CATS[(CM_CAT[c.w]||1)-1]||["?"])[0],showCat=false;
     if(c.ph==="show")banner(`정답: ${word}`,"#5ef0c0",c.got.length?`${c.got.length}명 맞힘`:"아무도 못 맞힘");
-    else if(me1)banner(`🎨 그려줘: ${word}`,"#ffcf3d",`주제: ${cat}${showCat?"":" (다른 사람은 몰라)"} · 글자 쓰면 안 돼!`);
-    else{const el=1-(c.end-Date.now())/CM_T,mask=el>.45?chosung(word):[...word].map(()=>"○").join(" ");
-      banner(know?`✅ ${word}`:mask,know?"#5ef0c0":"#fff",`${showCat?"주제: "+cat+" · ":""}${peerName(dr)} 그리는 중 · ${[...word].length}글자${el>.45&&!know?" · 초성 힌트":""}`)}
+    else if(me1)banner(`🎨 그려줘: ${word}`,"#ffcf3d",`주제: ${cat} (나만 보여) · 글자 쓰면 안 돼!`);
+    else{const left=c.end-Date.now(),hint=left<=20000,mask=cmMask(word,hint);
+      banner(know?`✅ ${word}`:mask,know?"#5ef0c0":"#fff",`${showCat?"주제: "+cat+" · ":""}${peerName(dr)} 그리는 중 · ${[...word].length}글자${hint&&!know?" · 글자 힌트":""}`)}
     if(c.ph==="draw")timeBar(c.end,CM_T);
     // left: scores and the guess feed
     panel(8,BY,172,BH);ctx.textAlign="left";outlined(ctx,"🏆 점수",20,BY+28,"#ffcf3d",18,FONT_D,4);

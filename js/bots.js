@@ -400,7 +400,7 @@ function socialBrain(b,dt,now){const br=b.br;b.br.want=0;
     if(c.ord[c.i]===myPeer){br.next-=dt;if(br.next<=0&&br.dr<6){br.next=2.5+Math.random()*3;br.dr++;botDoodle()}return}
     if(c.got.includes(myPeer))return;br.next-=dt;if(br.next>0)return;br.next=[7,5,3.5][lvl()]+Math.random()*4;
     const el=1-(c.end-Date.now())/CM_T,cand=CM_WORDS.filter(w=>[...w].length===[...word].length&&!br.cg.includes(w));
-    let pick;if(el>.45){const ch=chosung(word),m=cand.filter(w=>chosung(w)===ch);pick=m.length&&Math.random()<[.55,.8,.95][lvl()]?m[Math.floor(Math.random()*m.length)]:null}
+    let pick;if(c.end-Date.now()<=20000){const mk=cmMask(word,true).split(" "),m=cand.filter(w=>[...w].every((x,i)=>mk[i]==="○"||mk[i]===x));pick=m.length&&Math.random()<[.55,.8,.95][lvl()]?m[Math.floor(Math.random()*m.length)]:null}
     if(!pick&&Math.random()<[.03,.06,.1][lvl()])pick=word;
     if(!pick)pick=cand[Math.floor(Math.random()*cand.length)]||CM_WORDS[Math.floor(Math.random()*CM_WORDS.length)];br.cg.push(pick);say(pick);return}
   const s=G.lr;if(!s)return;const key=G.r+":"+s.ph+":"+s.i;if(br.lk!==key){br.lk=key;br.lt=1.5+Math.random()*4}br.lt-=dt;if(br.lt>0)return;br.lt=1e9;
