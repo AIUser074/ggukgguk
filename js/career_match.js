@@ -156,9 +156,10 @@ function cmSkill(p,kind){const M=CM,B=M.ball;if(B.own!==p||M.clock<p.skCd||p.s!=
   if(typeof sfx==="function")sfx("throw",.4)}
 // standing tackle: wins it more often from the front, and on a heavy touch; from behind it's a foul
 function cmTackle(p){const M=CM,B=M.ball,o=B.own;if(M.clock<p.tkCd||p.s!=="ok")return;p.tkCd=M.clock+.9;p.sta=Math.max(0,p.sta-.03);p.tkAnim=M.clock;p.tkDir=cmNorm({x:M.ball.x-p.x,y:M.ball.y-p.y});
-  if(!o||o.t===p.t||cDist(p,o)>66)return;cmLog("tackle",{p:p.id,tm:p.t,vs:o.id,x:Math.round(o.x),y:Math.round(o.y),res:M.clock<o.imm?"dodged":"try"});if(M.clock<o.imm){popup(p.x,p.y-80,"헛발!","#ccc");return}
+  if(!o||o.t===p.t||cDist(p,o)>66){cmLog("tackle",{p:p.id,tm:p.t,vs:o&&o.t!==p.t?o.id:null,x:Math.round(p.x),y:Math.round(p.y),d:o?Math.round(cDist(p,o)):null,res:"whiff",ang:"-"});return}
+  {const ox=p.x-o.x,oy=p.y-o.y,l=Math.hypot(ox,oy)||1,dt2=(ox*o.dir.x+oy*o.dir.y)/l;cmLog("tackle",{p:p.id,tm:p.t,vs:o.id,x:Math.round(o.x),y:Math.round(o.y),d:Math.round(l),ang:dt2>.35?"front":dt2<-.35?"behind":"side",res:M.clock<o.imm?"dodged":"try"})}if(M.clock<o.imm){popup(p.x,p.y-80,"헛발!","#ccc");return}
   const ox=p.x-o.x,oy=p.y-o.y,l=Math.hypot(ox,oy)||1,dot=(ox*o.dir.x+oy*o.dir.y)/l,far=cDist(B,o)>44;
-  if(dot<-.35&&M_r()<.55){cmFoul(p,o);return}
+  if(dot<-.35&&M_r()<.55){if(M.rec)M.log[M.log.length-1].res="foul";cmFoul(p,o);return}
   const ch=.3+(p.st.tac-o.st.ctl)/200+(far?.35:0)+(dot<-.35?-.2:0)+(o.fooledBy?0:0);
   if(M.rec)M.log[M.log.length-1].res="pending";if(M_r()<ch){if(M.rec)M.log[M.log.length-1].res="won";cmRelease(o,(p.x-o.x)*1.5+(M_r()-.5)*80,(p.y-o.y)*1.5+(M_r()-.5)*80,0,"x");B.last=p;B.lastT=p.t;o.clCd=M.clock+.6;if(p===M.me)M.stats.tkl++;if(o===M.me)M.stats.lost++;popup(p.x,p.y-80,"태클!","#fff")}
   else{if(M.rec)M.log[M.log.length-1].res="lost";p.until=M.clock+.3;p.s="slow"}}
@@ -167,7 +168,7 @@ function cmTackleAuto(p){const M=CM,B=M.ball,o=B.own;if(M.clock<p.tkCd||p.s!=="o
   if(o&&o.t!==p.t&&d<=66){cmTackle(p);return}
   if(d<175&&Math.hypot(p.vx,p.vy)>110){p.dir=cmNorm({x:B.x+B.vx*.12-p.x,y:B.y+B.vy*.12-p.y});cmSlide(p);return}
   cmTackle(p)}
-function cmSlide(p){const M=CM;if(M.clock<p.tkCd||p.s!=="ok")return;p.tkCd=M.clock+1.6;p.sta=Math.max(0,p.sta-.06);p.s="slide";p.until=M.clock+.42;const v=cmSpeed(p)*2.1;p.vx=p.dir.x*v;p.vy=p.dir.y*v;p.slHit=false}
+function cmSlide(p){const M=CM;if(M.clock<p.tkCd||p.s!=="ok")return;p.tkCd=M.clock+1.6;p.sta=Math.max(0,p.sta-.06);p.s="slide";p.until=M.clock+.42;const v=cmSpeed(p)*2.1;p.vx=p.dir.x*v;p.vy=p.dir.y*v;p.slHit=false;const o=M.ball.own;p.slEv=cmLog("slide",{p:p.id,tm:p.t,x:Math.round(p.x),y:Math.round(p.y),d:Math.round(o&&o.t!==p.t?cDist(p,o):cDist(p,M.ball)),vs:o&&o.t!==p.t?o.id:null,res:"miss"})}
 function cmFoul(by,vic){const M=CM;cmLog("foul",{p:by.id,tm:by.t,vs:vic.id,x:Math.round(vic.x),y:Math.round(vic.y)});if(by===M.me)M.stats.foul++;vic.s="tumble";vic.until=M.clock+.6;const t=vic.t,inBox=Math.abs(vic.x-cGX(t))<CFD.BOXD&&Math.abs(vic.y-CFD.GC)<CFD.BOXH;
   M.msg={text:"파울!",t:M.clock};if(typeof sfx==="function")sfx("whistle",.7);
   if(inBox)cmRestart("pk",t,cGX(t)-cSg(t)*200,CFD.GC,null);else cmRestart("fk",t,clamp(vic.x,CFD.X0+40,CFD.X1-40),clamp(vic.y,CFD.Y0+20,CFD.Y1-20),null)}
@@ -209,9 +210,9 @@ function cmMove(dt){const M=CM;
     if(d<m&&d>.01){const k=(m-d)/2,nx=dx/d,ny=dy/d,wa=a.gk?.15:a===M.ball.own?(1-a.st.str/140):.5,wb=b.gk?.15:b===M.ball.own?(1-b.st.str/140):.5;a.x-=nx*k*wa*2;a.y-=ny*k*wa*2;b.x+=nx*k*wb*2;b.y+=ny*k*wb*2}}
   // a slide that reaches the ball knocks it; one that reaches the man first is a foul
   for(const p of fs){if(p.s!=="slide"||p.slHit)continue;const B=M.ball,o=B.own;
-    if(cDist(p,B)<CFD.R+CFD.BR+10&&B.z<20){p.slHit=true;cmLog("slide",{p:p.id,tm:p.t,x:Math.round(p.x),y:Math.round(p.y),res:o&&o.t!==p.t&&M.clock>=o.imm?"won":"ball"});if(o&&o.t!==p.t&&M.clock>=o.imm){cmRelease(o,p.vx*.6,p.vy*.6,0,"x");B.last=p;B.lastT=p.t;o.clCd=M.clock+.6;if(p===M.me)M.stats.tkl++;if(o===M.me)M.stats.lost++;popup(p.x,p.y-80,"슬라이딩!","#fff")}
+    if(cDist(p,B)<CFD.R+CFD.BR+10&&B.z<20){p.slHit=true;if(p.slEv){p.slEv.res=o&&o.t!==p.t?(M.clock>=o.imm?"won":"dodged"):"ball";p.slEv.hx=Math.round(p.x);p.slEv.hy=Math.round(p.y)}if(o&&o.t!==p.t&&M.clock>=o.imm){cmRelease(o,p.vx*.6,p.vy*.6,0,"x");B.last=p;B.lastT=p.t;o.clCd=M.clock+.6;if(p===M.me)M.stats.tkl++;if(o===M.me)M.stats.lost++;popup(p.x,p.y-80,"슬라이딩!","#fff")}
       else if(!o){B.vx=p.vx*.7;B.vy=p.vy*.7;B.last=p;B.lastT=p.t}}
-    else if(o&&o.t!==p.t&&cDist(p,o)<CFD.R*2+2){p.slHit=true;cmFoul(p,o);return}}}
+    else if(o&&o.t!==p.t&&cDist(p,o)<CFD.R*2+2){p.slHit=true;if(p.slEv)p.slEv.res="foul";cmFoul(p,o);return}}}
 function cmBallStep(dt){const M=CM,B=M.ball,o=B.own;
   if(o){const knock=o.spr&&o.sta>.05,r=CFD.R+CFD.BR+4+(knock?26*(1.2-o.st.dri/100):0),tx=o.x+o.dir.x*r,ty=o.y+o.dir.y*r,k=Math.min(1,dt*(knock?9:18));
     B.x+=(tx-B.x)*k;B.y+=(ty-B.y)*k;B.vx=o.vx;B.vy=o.vy;B.z=0;B.vz=0;B.spin+=Math.hypot(o.vx,o.vy)*dt/CFD.BR;return}
@@ -314,7 +315,7 @@ function cmAerial(){const M=CM,B=M.ball,K=M.kick;if(!K||K.kind!=="c"||B.own||B.h
     const d=cmNorm({x:cGX(p.t)-B.x,y:ay-B.y}),press=M.ps.some(o=>o.t!==p.t&&!o.gk&&cDist(o,p)<60)?1.4:1,err=(.06+(1-st/100)*.32)*press*(M_r()+M_r()-1),a=Math.atan2(d.y,d.x)+err,v=(head?800:1080)*(.8+st/400);
     cmRelease(p,Math.cos(a)*v,Math.sin(a)*v,head?-60:50,"s");if(M.open)M.open.how=head?"header":"volley";if(p===M.me){M.stats.shot++}M.lastShot={by:p,t:M.clock,team:p.t};
     if(K.by===M.me)M.stats.key++;popup(p.x,p.y-90,head?"헤더!":"발리!","#ffcf3d")}
-  else{cmTouch(p);const out=cSg(p.t),sd=Math.sign(B.y-CFD.GC)||1;cmRelease(p,out*(420+M_r()*320),sd*(180+M_r()*320),360,"x");popup(p.x,p.y-90,"걷어내기!","#fff")}}
+  else{cmTouch(p);cmLog("clear",{p:p.id,tm:p.t,x:Math.round(p.x),y:Math.round(p.y),how:B.z>26?"header":"foot"});const out=cSg(p.t),sd=Math.sign(B.y-CFD.GC)||1;cmRelease(p,out*(420+M_r()*320),sd*(180+M_r()*320),360,"x");popup(p.x,p.y-90,"걷어내기!","#fff")}}
 function cmIsOff(q){const t=q.t,u=cU(t,q.x);if(u<=2/3)return false;const defs=CM.ps.filter(o=>o.t!==t).map(o=>cU(t,o.x)).sort((a,c)=>c-a);return u>Math.max(defs[1]||0,cU(t,CM.ball.x))+.004}
 function cmSafe(t,f,g,v0){let m=1e9;const vx=g.x-f.x,vy=g.y-f.y,L=Math.hypot(vx,vy)||1;for(const q of CM.ps){if(q.t===t)continue;const qd=cDist(q,f);if(qd<50&&((q.x-f.x)*vx+(q.y-f.y)*vy)/(L*qd||1)>-.5)return -1;const u=((q.x-f.x)*vx+(q.y-f.y)*vy)/(L*L);if(u<-.03||u>1.25)continue;
   const s=Math.min(u,1)*L,px=f.x+vx*Math.min(u,1),py=f.y+vy*Math.min(u,1),a=1-s*1.02/v0,tb=a<=.05?3:-Math.log(a)/1.02,d=Math.hypot(px-q.x,py-q.y),reach=(q.gk?300:cmSpeed(q))*Math.max(0,tb-.1)*.9+40;m=Math.min(m,d-reach)}return m}

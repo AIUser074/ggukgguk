@@ -183,7 +183,8 @@ carRoot.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)re
   else if("back" in b.dataset||"lobby" in b.dataset)carClose();
   else if("redo" in b.dataset)carCreate();
   else if("play" in b.dataset)carStart();
-  else if("hub" in b.dataset)carHub()});
+  else if("hub" in b.dataset)carHub();
+  else if("report" in b.dataset)window.open("sim.html?last=1","_blank")});
 
 /* ---------- screen: 허브 ---------- */
 function carHub(){const S=CAR.save;CAR.scr="hub";carShow();const st=S.stats,g=S.games,n=g.length,avg=n?(g.reduce((a,x)=>a+x.r,0)/n).toFixed(1):"-",goals=g.reduce((a,x)=>a+x.g,0),ast=g.reduce((a,x)=>a+x.a,0);
@@ -202,12 +203,13 @@ function carHub(){const S=CAR.save;CAR.scr="hub";carShow();const st=S.stats,g=S.
 function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR_HOME)>250),op=ok[Math.floor(Math.random()*ok.length)];CAR.op=op;
   const lv=46+Math.min(10,S.games.length*.6);
   const T=CAR_TEST,st99=T?cFlat(99):S.stats;CAR.testRun=T;
-  cmNew({seed:(Math.random()*1e9)|0,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,stats:st99},teams:[{name:"꾹꾹 FC",color:CAR_HOME,phil:"pulse",lv,flat:T?99:0},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4,flat:T?99:0}]});
+  cmNew({seed:(Math.random()*1e9)|0,rec:true,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,stats:st99},teams:[{name:"꾹꾹 FC",color:CAR_HOME,phil:"pulse",lv,flat:T?99:0},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4,flat:T?99:0}]});
   fx.length=0;for(const k in CK.hold)CK.hold[k]=0;CK.up=CK.down=CK.left=CK.right=CK.spr=false;CK.jx=CK.jy=CK.jm=0;
   if(typeof keys!=="undefined")for(const k in keys)keys[k]=false;
   CAR.match=true;CAR.paused=false;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");
   if(typeof sfx==="function")sfx("whistle",.7);try{cv.focus()}catch(e){}}
-function careerOnEnd(M){const S=CAR.save,s=M.stats,gf=M.score[0],ga=M.score[1],res=gf>ga?"승":gf<ga?"패":"무";
+function careerOnEnd(M){try{localStorage.setItem("kk-car-last",JSON.stringify({clock:M.clock,score:M.score,log:M.log,smp:M.smp,ps:M.ps.map(p=>({id:p.id,t:p.t,gk:p.gk,pos:p.pos,var:p.var,bv:p.bv||0,name:p.name,dist:Math.round(p.dist||0),me:p===M.me})),teams:M.teams.map(T=>({name:T.name,color:T.color,phil:T.phil}))}))}catch(e){}
+  const S=CAR.save,s=M.stats,gf=M.score[0],ga=M.score[1],res=gf>ga?"승":gf<ga?"패":"무";
   const g={r:M.rating,g:s.goal,a:s.ast,s:`${gf}:${ga}`,op:CAR.op.name,res,t:Date.now()};S.games.push(g);if(S.games.length>60)S.games.shift();
   /* growth: a good game nudges one stat the position uses */
   let grow=null;if(CAR.testRun){S.games.pop()}else if(M.rating>=6.5){const w=Object.assign({},CW[S.pos]);for(const k in CVAR[S.var])w[k]=(w[k]||0)+CVAR[S.var][k];const ks=Object.keys(w).filter(k=>S.stats[k]<95);
@@ -222,7 +224,7 @@ function carResult(M,g,grow){CAR.match=false;carHud.hidden=true;carPause.hidden=
   <div><b>${s.key}</b><small>키패스</small></div><div><b>${s.tkl}</b><small>태클·뺏기</small></div><div><b>${s.drb}</b><small>드리블 성공</small></div><div><b>${s.zoneN?Math.round(s.inZone/s.zoneN*100):0}%</b><small>전술 위치</small></div></div>
   ${M.ev.length?`<div class="hist" style="justify-content:center">${M.ev.map(e=>`<span>${Math.floor(e.t/60)}:${String(Math.floor(e.t%60)).padStart(2,"0")} <i style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #000;vertical-align:-1px;background:${M.teams[e.team].color}"></i> ${carEsc(e.by)}</span>`).join("")}</div>`:""}
   ${grow?`<div class="grow">📈 좋은 경기였어! <b>${CSTATS.find(x=>x[0]===grow.k)[1]} +${grow.up}</b> (OVR ${cOVR(S.stats,S.pos)})</div>`:(CAR.testRun?`<div class="grow" style="background:#efe9ff">🧪 엔진 테스트 경기 (전원 99) — 기록·성장 반영 안 함</div>`:`<div class="grow" style="background:#fff3e6">평점 6.5 이상이면 능력치가 올라</div>`)}
-  <div class="cta" style="justify-content:center"><button class="cbtn go" data-play>⚽ 한 경기 더</button><button class="cbtn sky" data-hub>🏟 커리어 화면</button></div></div></div>`}
+  <div class="cta" style="justify-content:center"><button class="cbtn go" data-play>⚽ 한 경기 더</button><button class="cbtn sky" data-hub>🏟 커리어 화면</button><button class="cbtn" data-report>📊 경기 리포트</button></div></div></div>`}
 
 /* ---------- open/close ---------- */
 function carShow(){CAR.on=true;carRoot.hidden=false;document.documentElement.classList.add("car-on");carRoot.scrollTop=0}
