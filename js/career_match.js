@@ -187,7 +187,7 @@ function cmStep(dt){const M=CM;if(!M||M.phase==="end")return;M.t+=dt;
   for(const p of M.ps)if(!p.human||(M.phase==="restart"&&M.rs.taker!==p&&p.human)){if(p.human&&M.phase!=="restart")continue;p.gk?cmKeeper(p,dt):cmBrain(p,dt)}
   if(M.me&&M.me.human)cmHuman(M.me,dt);
   if(M.phase==="restart")cmRestartTick(dt);
-  cmMove(dt);cmBallStep(dt);if(M.phase==="play"){cmAerial();if(M.phase==="play")cmClaims();if(M.phase==="play")cmReferee()}if(M.rec)cmSample();
+  cmMove(dt);cmBallStep(dt);if(M.phase==="play"){cmAerial();if(M.phase==="play")cmClaims();if(M.phase==="play")cmReferee()}if(M.rec)cmSample();if(M.me)cmRateTick();
   // tactic adherence for my rating
   const me=M.me;if(me&&M.ball.own!==me&&M.phase==="play"){M.stats.zoneN++;const a=cmAnchor(me);if(cDist(me,a)<240)M.stats.inZone++}}
 function cmMove(dt){const M=CM;
@@ -262,6 +262,11 @@ function cmGoal(t){const M=CM,B=M.ball;if(M.open)cmResolve(M.open.tm===t?"goal":
   if(sc===M.me)M.stats.goal++;if(sc&&M.lastPass&&M.lastPass.by===M.me&&M.me!==sc&&M.me.t===t&&M.clock-M.lastPass.t<5)M.stats.ast++;
   if(typeof sfx==="function")sfx("whistle");if(typeof confetti==="function")confetti(B.x,B.y-40);shakeUntil=performance.now()+300}
 function cmEnd(){const M=CM;M.phase="end";if(typeof sfx==="function")sfx("whistle");M.rating=cmRating();if(typeof careerOnEnd==="function")careerOnEnd(M)}
+const C_RLAB={goal:"⚽ 골",ast:"🅰 도움",key:"🔑 키패스",shot:"슈팅",passOk:"패스 성공",lost:"공 뺏김",tkl:"태클·뺏기",int:"가로채기",drb:"돌파 성공",foul:"파울"};
+function cmRateTick(){const M=CM,s=M.stats;if(!M.rs0){M.rs0=Object.assign({},s);M.rNow=cmRating();M.rfeed=[];return}
+  const keys=Object.keys(C_RLAB).filter(k=>s[k]!==M.rs0[k]);
+  if(keys.length){const r=cmRating(),d=r-M.rNow;M.rNow=r;M.rs0=Object.assign({},s);if(Math.abs(d)>=.05)M.rfeed.push({t:M.clock,d,l:keys.map(k=>C_RLAB[k]).join(" · ")});if(M.rfeed.length>4)M.rfeed.shift()}
+  else if(M.clock-(M.rT||0)>1){M.rT=M.clock;M.rNow=cmRating()}}
 function cmRating(){const s=CM.stats,acc=s.pass?s.passOk/s.pass:.75,zone=s.zoneN?s.inZone/s.zoneN:.6;
   const r=5.9+s.goal*.9+s.ast*.6+s.key*.25+s.tkl*.12+s.int*.1+s.drb*.1+(acc-.7)*2-s.lost*.12-s.foul*.2+(zone-.55)*1.2+(s.shot?.1:0);return Math.round(clamp(r,3,10)*10)/10}
 
@@ -519,14 +524,17 @@ function cmDrawLeg(p){const M=CM,ta=M.clock-(p.tkAnim||-9);if(ta>=.32)return;con
   ctx.save();ctx.lineCap="round";ctx.strokeStyle=`rgba(255,255,255,${.75*k})`;ctx.lineWidth=4;
   for(const o of [-14,0,14]){const bx=p.x-d.x*(26+Math.abs(o)*.6)+px*o,by=p.y-18-d.y*(26+Math.abs(o)*.6)*.6+py*o*.5;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-d.x*28*k,by-d.y*18*k);ctx.stroke()}
   ctx.fillStyle=`rgba(230,220,200,${.55*k})`;for(let i2=0;i2<3;i2++){ctx.beginPath();ctx.arc(p.x-d.x*(18+i2*10)+(i2-1)*8,p.y+2-i2*2,5+ta*20,0,7);ctx.fill()}ctx.restore()}
-function cmDrawLabel(p){const M=CM,me=p===M.me,ab=p.gk?"GK":CPOS[p.pos].ab,lc=C_LINECOL[p.gk?"gk":p.pos],y=p.y-PH*CFD.S-12;ctx.font=`14px ${FONT_D}`;const aw=ctx.measureText(ab).width+10;ctx.font=`11px ${FONT_B}`;const nm=me?p.name+" (나)":p.name,nw=ctx.measureText(nm).width;
+function cmDrawLabel(p){const kz=1/Math.max(CM.zoom||1,.7),yb=p.y-PH*CFD.S-6;ctx.save();ctx.translate(p.x,yb);ctx.scale(kz,kz);ctx.translate(-p.x,-yb);cmDrawLabel0(p);ctx.restore()}
+function cmDrawLabel0(p){const M=CM,me=p===M.me,ab=p.gk?"GK":CPOS[p.pos].ab,lc=C_LINECOL[p.gk?"gk":p.pos],y=p.y-PH*CFD.S-12;ctx.font=`14px ${FONT_D}`;const aw=ctx.measureText(ab).width+10;ctx.font=`11px ${FONT_B}`;const nm=me?p.name+" (나)":p.name,nw=ctx.measureText(nm).width;
     const w=aw+4+nw,x0=p.x-w/2;ctx.fillStyle="#000";roundRect(ctx,x0-1.5,y-12.5,aw+3,19,6);ctx.fill();ctx.fillStyle=lc;roundRect(ctx,x0,y-11,aw,16,5);ctx.fill();
     ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font=`14px ${FONT_D}`;ctx.fillText(ab,x0+aw/2,y+2);
     ctx.textAlign="left";outlined(ctx,nm,x0+aw+4,y+2,me?"#ffcf3d":"#f4eefc",11,FONT_B,3)}
 function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
-  const focus=me?{x:me.x*.65+B.x*.35,y:me.y*.65+B.y*.35}:B;M.cam=M.cam||{x:focus.x,y:focus.y};M.cam.x+=(focus.x-M.cam.x)*.12;M.cam.y+=(focus.y-M.cam.y)*.12;
-  const cx=clamp(M.cam.x-W/2,-60,CFD.WW-W+60),cy=clamp(M.cam.y-H/2,-60,CFD.WH-H+60);
-  ctx.save();ctx.fillStyle="#22602c";ctx.fillRect(0,0,W,H);ctx.translate(-cx,-cy);cmDrawPitch();
+  const dx=me?Math.abs(me.x-B.x):0,dy=me?Math.abs(me.y-B.y):0,zT=clamp(Math.min(W/(dx+520),H/(dy+380)),.55,1),wB=me?clamp(.35+(1-zT)*.6,.35,.5):1;
+  M.zoom=M.zoom||1;M.zoom+=(zT-M.zoom)*(zT<M.zoom?.08:.04);const z=M.zoom,vw=W/z,vh=H/z;
+  const focus=me?{x:me.x*(1-wB)+B.x*wB,y:me.y*(1-wB)+B.y*wB}:B;M.cam=M.cam||{x:focus.x,y:focus.y};M.cam.x+=(focus.x-M.cam.x)*.12;M.cam.y+=(focus.y-M.cam.y)*.12;
+  const cx=vw>=CFD.WW+120?CFD.WW/2-vw/2:clamp(M.cam.x-vw/2,-60,CFD.WW-vw+60),cy=vh>=CFD.WH+120?CFD.WH/2-vh/2:clamp(M.cam.y-vh/2,-60,CFD.WH-vh+60);
+  ctx.save();ctx.fillStyle="#22602c";ctx.fillRect(0,0,W,H);ctx.scale(z,z);ctx.translate(-cx,-cy);cmDrawPitch();
   // my role guide + offside line when I'm attacking in the final third
   if(me&&M.phase==="play"&&B.own!==me){const a=cmAnchor(me);ctx.save();ctx.translate(a.x,a.y);ctx.scale(1,.45);ctx.strokeStyle="rgba(255,255,255,.35)";ctx.lineWidth=3;ctx.setLineDash([6,8]);ctx.beginPath();ctx.arc(0,0,60,0,7);ctx.stroke();ctx.restore()}
   if(me&&cU(me.t,me.x)>.6){const defs=M.ps.filter(q=>q.t!==me.t).map(q=>cU(me.t,q.x)).sort((a,c)=>c-a),u=Math.max(defs[1]||0,2/3),x=cX(me.t,u);ctx.save();ctx.strokeStyle="rgba(255,90,110,.75)";ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(x,CFD.Y0);ctx.lineTo(x,CFD.Y1);ctx.stroke();ctx.restore()}
@@ -548,6 +556,8 @@ function cmHUD(t){const M=CM,me=M.me;ctx.textAlign="center";
   outlined(ctx,T0.name,W/2-120,y+2,cTxt(T0.color),18,FONT_B,4);outlined(ctx,`${M.score[0]} : ${M.score[1]}`,W/2,y+6,"#fff",32,FONT_D,6);outlined(ctx,T1.name,W/2+120,y+2,cTxt(T1.color),18,FONT_B,4);
   const s=Math.max(0,Math.floor(Math.min(M.clock,CFD.DUR)));outlined(ctx,`${M.half}H  ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`,W/2,y+42,"#f4eefc",18,FONT_D,5);
   if(me){ctx.textAlign="left";ctx.fillStyle="rgba(18,13,34,.85)";roundRect(ctx,16,16,260,62,14);ctx.fill();outlined(ctx,`${me.name}  ${CPOS[me.pos].n}`,30,42,"#ffcf3d",17,FONT_B,4);
+    {const r=M.rNow||6,rc=r>=7.5?"#3fd16a":r>=6.5?"#b5e05a":r>=5.5?"#ffcf3d":"#ff5a6e";ctx.fillStyle="#000";roundRect(ctx,218,22,50,26,8);ctx.fill();ctx.fillStyle=rc;roundRect(ctx,220,24,46,22,6);ctx.fill();ctx.textAlign="center";ctx.fillStyle="#1b1530";ctx.font=`17px ${FONT_D}`;ctx.fillText(r.toFixed(1),243,41);ctx.textAlign="left";
+      let yy=36;for(const f of (M.rfeed||[]).slice(-3)){const age=M.clock-f.t;if(age>3.2)continue;ctx.globalAlpha=clamp(1.6-age/2,0,1);ctx.fillStyle="rgba(18,13,34,.75)";ctx.font=`13px ${FONT_B}`;const tx=`${f.d>0?"+":""}${f.d.toFixed(1)}  ${f.l}`,tw=ctx.measureText(tx).width;roundRect(ctx,284,yy-15,tw+18,21,7);ctx.fill();ctx.fillStyle=f.d>0?"#7be07a":"#ff8a9a";ctx.fillText(tx,293,yy);yy+=24;ctx.globalAlpha=1}}
     ctx.fillStyle="#000";roundRect(ctx,30,54,232,12,6);ctx.fill();ctx.fillStyle=me.sta>.35?"#7be07a":me.sta>.15?"#ffcf3d":"#ff5a6e";roundRect(ctx,32,56,228*me.sta,8,4);ctx.fill()}
   cmMini();
   ctx.textAlign="center";
