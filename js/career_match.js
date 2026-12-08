@@ -502,7 +502,7 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     go(br.spot.x,br.spot.y,22,cDist(p,br.spot)>260);face(B.x,B.y);return}
   // ===== defend: one presses goal-side, the rest mark goal-side / hold the zone =====
   const car=own||B,G0={x:cOX(t),y:CFD.GC};
-  const ord=mates.filter(q=>cmHumanOn(q,car,110)).map(q=>({q,d:cDist(q,car)-(((q.x-car.x)*-sg)>0?50:0)-cRole(q).press*70+(q.pos==="df"&&cU(t,car.x)>(q.var==="sweep"?.4:.5)?400:0)})).sort((a,c)=>a.d-c.d).map(x=>x.q);
+  const ord=mates.filter(q=>cmHumanOn(q,car,110)).map(q=>({q,d:cDist(q,car)-(((q.x-car.x)*-sg)>0?50:0)-cRole(q).press*70+(q.pos==="df"&&cU(t,car.x)>(q.var==="sweep"?.4:.5)?400:0)})).sort((a,c)=>a.d-c.d).map(x=>x.q);{let dfs=0;const main=[],tail=[];for(const q of ord){if(q.pos==="df"){if(dfs++>=1){tail.push(q);continue}}main.push(q)}ord.length=0;ord.push(...main,...tail)}
   const cu0=cU(t,car.x),pressN=T.press===2||cu0<.33?2:1,rank=ord.indexOf(p),cu=cu0,pressOn=cu<[.45,.68,1.01][T.press|0]||(M.possTeam!==t&&M.clock-(M.possT0||0)>6&&cu<.8);
   if(rank===2&&T.press===2&&own&&pressOn&&cu>.4){br.mode="trap";const near=opp.filter(q=>q!==own).sort((a,c)=>cDist(a,car)-cDist(c,car))[1];if(near){go(car.x+(near.x-car.x)*.45,car.y+(near.y-car.y)*.45,10,true,1);face(B.x,B.y);return}}
   if(rank===0&&pressOn||(rank===1&&(pressN===2||(T.press===0&&cu0<.4))&&own&&pressOn)){br.mode="press"+rank;
@@ -516,8 +516,8 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     else if(!behind&&dd>85&&dd<160&&p.st.tac>50&&M.clock>(br.tk||0)&&Math.hypot(p.vx,p.vy)>150&&!(Math.abs(p.x-cOX(t))<CFD.BOXD&&Math.abs(p.y-CFD.GC)<CFD.BOXH)&&M_r()<dt*(.15+p.st.tac/400)){br.tk=M.clock+1.6;cmTackleAuto(p)}
     return}
   br.mode="zone";const a=cmAnchor(p,"def");let tgt=a;
-  if(T.mark===1){const MAP={df:"fw",wg:"wg",cm:"am",am:"cm",fw:"df"};let mk=opp.find(q=>q.pos===MAP[p.pos]&&(p.pos!=="wg"||Math.sign(q.bv)===Math.sign(p.bv)));if(mk&&mk!==own&&cU(t,mk.x)<.75){br.mode="mark";const ml=cDist(mk,G0)||1;tgt={x:mk.x+(G0.x-mk.x)/ml*42,y:mk.y+(G0.y-mk.y)/ml*42};go(tgt.x,tgt.y,8,cDist(p,tgt)>110,1);face(B.x,B.y);return}}
-  const bU=cU(t,B.x),thr=opp.filter(q=>q!==own&&cDist(q,a)<260&&!(bU<.5&&cU(t,q.x)>bU+.04)).sort((x,y)=>cDist(x,G0)-cDist(y,G0))[0];
+  if(T.mark===1){const MAP={df:"fw",wg:"wg",cm:"am",am:"cm",fw:"df"};let mk=opp.filter(q=>q.pos===MAP[p.pos]&&(p.pos!=="wg"||Math.sign(q.bv)===Math.sign(p.bv))).sort((a,c)=>cDist(a,p)-cDist(c,p))[0];if(mk&&p.pos==="df"&&M.ps.some(q=>q!==p&&q.t===t&&q.pos==="df"&&!q.red&&cDist(q,mk)<cDist(p,mk)-10)&&opp.filter(q=>q.pos===MAP[p.pos]).length<2)mk=null;if(mk&&mk!==own&&cU(t,mk.x)<.75){br.mode="mark";const ml=cDist(mk,G0)||1;tgt={x:mk.x+(G0.x-mk.x)/ml*42,y:mk.y+(G0.y-mk.y)/ml*42};go(tgt.x,tgt.y,8,cDist(p,tgt)>110,1);face(B.x,B.y);return}}
+  const bU=cU(t,B.x),zc=M.zc||(M.zc={}),thr=opp.filter(q=>{if(q===own||cDist(q,a)>=260||(bU<.5&&cU(t,q.x)>bU+.04))return false;const c=zc[q.id];return!(c&&c.p!==p&&c.p.t===t&&M.clock-c.t<.25&&c.d<cDist(p,q)-15)}).sort((x,y)=>cDist(x,G0)-cDist(y,G0))[0];if(thr)zc[thr.id]={p,t:M.clock,d:cDist(p,thr)};
   if(thr){const ml=cDist(thr,G0)||1;tgt={x:thr.x+(G0.x-thr.x)/ml*60,y:thr.y+(G0.y-thr.y)/ml*60};tgt.x+=((car.x+(thr.x-car.x)*.6)-tgt.x)*.15;tgt.y+=((car.y+(thr.y-car.y)*.6)-tgt.y)*.15}
   const behindBall=bU<.6&&cU(t,p.x)>bU-.03,danger=own&&Math.hypot(own.vx,own.vy)>150&&((own.x-p.x)*-sg>0||cDist(p,own)<400);
   go(tgt.x,tgt.y,12,cDist(p,tgt)>300||behindBall&&cDist(p,tgt)>60||danger&&cDist(p,tgt)>90,behindBall||danger?1:0);face(B.x,B.y)}
