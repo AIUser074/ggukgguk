@@ -74,7 +74,7 @@ const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Ma
   for(let t=0;t<2;t++){const T=M.teams[t],lv=o.teams[t].lv||52;
     const gk={id:t*10,t,gk:true,pos:"gk",x:cOX(t)+cSg(t)*30,y:CFD.GC,vx:0,vy:0,dir:{x:cSg(t),y:0},st:o.teams[t].flat?cFlat(o.teams[t].flat):cGen("cm","metro",lv,rnd),dist:0,sta:1,s:"ok",until:0,human:false,look:cLook(rnd,cGkCol(o.teams,t)),name:names[(ni++)%names.length],kst:0,kdv:0,kuntil:0,krt:0,ksv:0,kerr:0,br:{}};
     T.gk=gk;M.ps.push(gk);
-    CSHAPE.forEach((sl,i)=>{const mine=t===0&&o.me&&!M.me&&o.me.pos===sl.pos;const vr=mine?o.me.var:CPOS[sl.pos].vars[Math.floor(rnd()*2)].k;
+    (o.teams[t].shape||CSHAPE).forEach((sl,i)=>{const mine=t===0&&o.me&&!M.me&&o.me.pos===sl.pos;const vr=mine?o.me.var:CPOS[sl.pos].vars[Math.floor(rnd()*2)].k;
       const p={id:t*10+i+1,t,gk:false,pos:sl.pos,var:vr,slot:i,bu:sl.u,bv:sl.v,x:0,y:0,vx:0,vy:0,dir:{x:cSg(t),y:0},st:mine?Object.assign({},o.me.stats):o.teams[t].flat?cFlat(o.teams[t].flat):cGen(sl.pos,vr,lv+(rnd()-.5)*6,rnd),dist:0,
         sta:1,s:"ok",until:0,human:!!mine,look:mine?o.me.look:cLook(rnd,o.teams[t].color),name:mine?o.me.name:names[(ni++)%names.length],br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false};
       if(mine)M.me=p;M.ps.push(p)})}
@@ -88,6 +88,10 @@ function cmBallPath(){const M=CM,B=M.ball;const key=M.clock+"|"+B.vx+"|"+B.vy+"|
 function cmBallSpot(){const B=CM.ball;if(B.own||B.held||Math.hypot(B.vx,B.vy)<60)return B;const P=cmBallPath();return B.z>20||B.vz>0?P.land:P[Math.min(P.length-1,12)]}
 // a long ball only works if my man gets to where it drops before theirs do: positive = seconds to spare
 function cmLongEdge(t,q,tg){const l=cDist(CM.ball,tg),T=.55+l/1600,re=Math.max(0,cDist(q,tg)-20)/cmSpeed(q);let de=9;for(const o of CM.ps){if(o.t===t||o.red)continue;if(o.gk&&!(Math.abs(tg.x-cOX(o.t))<CFD.BOXD&&Math.abs(tg.y-CFD.GC)<CFD.BOXH))continue;de=Math.min(de,Math.max(0,cDist(o,tg)-30)/(o.gk?380:cmSpeed(o))+.25)}return Math.min(de,T+.4)-Math.max(re,T*.5)}
+// football brain = average of all attributes (all-99 -> near-perfect reading of the game)
+function cIQ(p){if(p.iq==null){let s=0,n=0;for(const [k] of CSTATS){s+=p.st[k]||50;n++}p.iq=clamp(s/n/100,.3,.99)}return p.iq}
+// is the human actually doing the job the bots would hand him? (bots must not wait on a player who isn't coming)
+function cmHumanOn(h,tg,rad){if(!h.human)return true;if(cDist(h,tg)<rad)return true;const sp=Math.hypot(h.vx,h.vy);if(sp<120)return false;return((tg.x-h.x)*h.vx+(tg.y-h.y)*h.vy)/(sp*(cDist(h,tg)||1))>.6}
 const cmField=t=>CM.ps.filter(p=>p.t===t&&!p.gk&&!p.red);
 // clean through on goal: nobody but the keeper between the carrier and the goal, no chaser at his heels
 function cm1v1(p){const M=CM;if(!p||p.gk)return false;const t=p.t,sg=cSg(t),gx=cGX(t);if(cU(t,p.x)<.6)return false;const vx=gx-p.x,vy=CFD.GC-p.y,L2=vx*vx+vy*vy;if(L2>900*900)return false;
@@ -322,6 +326,8 @@ function cmKeeper(k,dt){const M=CM,B=M.ball,t=k.t,gx=cOX(t),out=cSg(t),home=gx+o
     if(cDist(k,car)<78&&M.clock>(k.smCd||0)){k.smCd=M.clock+1.6;const loose=cDist(B,car)>24,ch=.18+(k.st.com+k.st.pac)/700-(car.st.dri-50)/260+(loose?.25:0);cmLog("tackle",{p:k.id,tm:t,vs:car.id,x:Math.round(car.x),y:Math.round(car.y),d:Math.round(cDist(k,car)),ang:"gk",res:"pending"});
       if(M.clock>=(car.imm||0)&&M_r()<ch){if(M.rec)M.log[M.log.length-1].res="won";B.vx=B.vy=B.vz=0;B.z=0;B.own=null;B.held=k;B.last=k;B.lastT=k.t;k.kst=3;k.kuntil=M.clock+.9;for(const p of M.ps)p.offs=false;popup(k.x,k.y-90,"키퍼 선방!","#7be07a");return}
       if(M.rec)M.log[M.log.length-1].res="lost";if(M_r()<.15-k.st.com/1500){cmFoul(k,car,"키퍼 충돌");return}k.kst=2;k.kuntil=M.clock+.6;return}}else k.rushing=0;
+  // a pass meant for the keeper: go and meet it instead of watching it roll out
+  if(!B.own&&!B.held&&B.to===k&&B.lastT===t){const P=cmBallPath();let tg=P[P.length-1];for(const b of P){if(b.z<40&&cDist(k,b)<=320*b.t+24){tg=b;break}}tx=tg.x;ty=tg.y;rushV=340;if(cDist(k,B)<30&&B.z<40&&spd<800){B.vx=B.vy=0;k.kst=3;k.kuntil=M.clock+.5;if(M.open)cmResolve("ok",k);B.held=k;B.last=k;B.lastT=k.t;for(const p of M.ps)p.offs=false;return}}
   // sweeper: a ball played into the box that the keeper reaches first is his
   if(!shot&&!B.own&&!B.held&&B.z<60&&spd>80&&B.last&&B.last.t!==t){const P={x:B.x+B.vx*.3,y:B.y+B.vy*.3};if(Math.abs(P.x-gx)<CFD.BOXD+20&&Math.abs(P.y-CFD.GC)<CFD.BOXH){const ke=cDist(k,P)/(300+k.st.pac*.8);let ae=9;for(const q of M.ps)if(q.t!==t&&!q.gk&&!q.red)ae=Math.min(ae,cDist(q,P)/cmSpeed(q));if(ke<ae-.08+k.st.com/1000){tx=P.x;ty=P.y;rushV=300+k.st.pac*.8;if(cDist(k,B)<32&&spd<620){B.vx=B.vy=0;k.kst=3;k.kuntil=M.clock+.8;if(M.open)cmResolve(M.open.tm===k.t?"ok":"int",k);B.held=k;B.last=k;B.lastT=k.t;for(const p of M.ps)p.offs=false;return}}}}
   if(!shot&&!B.own&&spd<320&&Math.abs(B.x-gx)<230&&Math.abs(B.y-CFD.GC)<CFD.BOXH&&B.z<40){tx=B.x;ty=B.y;if(cDist(k,B)<30){B.vx=B.vy=0;k.kst=3;k.kuntil=M.clock+.8;if(M.open)cmResolve(M.open.tm===k.t?"ok":"int",k);B.held=k;B.last=k;B.lastT=k.t;for(const p of M.ps)p.offs=false}}
@@ -369,7 +375,7 @@ function cmLane(t,f,g){let lane=1e9;const vx=g.x-f.x,vy=g.y-f.y,L2=vx*vx+vy*vy||
 const cLead=(p,s)=>({x:p.x+p.vx*s,y:p.y+p.vy*s}),cIn=(x,y)=>({x:clamp(x,CFD.X0+30,CFD.X1-30),y:clamp(y,CFD.Y0+30,CFD.Y1-30)});
 // the best pass on: feet, through ball, or a lob/cross
 // through ball into space: a point on the runner's path he reaches before any defender, ball paced to arrive with him
-function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};if(q.gk||q.t!==t||q===p||cmIsOff(q))return null;
+function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};if(q.gk||q.t!==t||q===p||cmIsOff(q))return null;if(q.human&&!p.human&&!(M.run&&M.run.p===q&&M.clock-M.run.t<1.8)&&!(Math.hypot(q.vx,q.vy)>150&&q.vx*sg>60))return null;
   const run=q.br&&q.br.run&&M.clock<q.br.run.until?q.br.run:null,wide=Math.abs(q.y-CFD.GC)>CFD.HH*.42;let d0=run?cmNorm({x:run.x-q.x,y:run.y-q.y}):cmNorm({x:sg*1+q.vx/600,y:q.vy/600+(wide?0:(CFD.GC-q.y)/CFD.HH*.25)});if(d0.x*sg<.25)d0=cmNorm({x:sg*.6,y:d0.y});
   const vq=cmSpeed(q)*1.22,vis=(p.st.vis+p.st.spa)/200,angs=vis>.8?[0,-.3,.3,-.55,.55]:vis>.6?[0,-.3,.3]:[0];let best=null;
   for(const da of angs){const ca=Math.cos(da),sa=Math.sin(da),d={x:d0.x*ca-d0.y*sa,y:d0.x*sa+d0.y*ca};if(d.x*sg<.2)continue;
@@ -381,10 +387,10 @@ function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};i
     if(!best||sc>best.sc)best={x:T.x,y:T.y,k:"t",sc,q,v0}}}
   return best}
 function cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.ball.x,y:M.ball.y};let best=null;
-  for(const q of M.ps){if(q.t!==t||q===p||q.gk)continue;const call=M.call&&M.call.p===q&&M.clock-M.call.t<1.8?.8:0,run=M.run&&M.run.p===q&&M.clock-M.run.t<1.8?.6:0;
+  for(const q of M.ps){if(q.t!==t||q===p||q.gk||q.red)continue;if(!p.human&&cDist(p,q)>300&&M_r()>cIQ(p)+.06)continue;const call=M.call&&M.call.p===q&&M.clock-M.call.t<1.8?.8:0,run=M.run&&M.run.p===q&&M.clock-M.run.t<1.8?.6:0;
     for(const k of ["g","t","l"]){let tg;if(k==="g")tg=cIn(cLead(q,.35).x,cLead(q,.35).y);else if(k==="t"){const ld=cLead(q,1);tg=cIn(ld.x+(Math.hypot(q.vx,q.vy)<120?sg*190:0),ld.y)}else tg=cIn(q.x,q.y);
       const l=cDist(f,tg);if(l<110||l>(k==="l"?1300:k==="t"?900:820))continue;if(cmIsOff(q))continue;if(k==="t")continue;
-      const v0=clamp(l*(k==="t"?1.45:1.7),560,1150),lane=k==="l"?60:cmSafe(t,f,tg,v0),open=cmOpen(t,tg);if(lane<(k==="t"?130:30)-(call?20:0)||open<(k==="l"?160:45))continue;const prog=clamp(((tg.x-f.x)*sg)/450,-.8,1.2);
+      const v0=clamp(l*(k==="t"?1.45:1.7),560,1150),mis=p.human?0:(1-cIQ(p))*(M_r()*150-30),lane=(k==="l"?60:cmSafe(t,f,tg,v0))+mis,open=cmOpen(t,tg)+mis*.8;if(lane<(k==="t"?130:30)-(call?20:0)||open<(k==="l"?160:45))continue;const prog=clamp(((tg.x-f.x)*sg)/450,-.8,1.2);
       if(k==="l"&&cmLongEdge(t,q,tg)<0)continue;if(k==="l"&&!p.gk&&!(T.pas===2&&cU(t,p.x)<.55&&cU(t,q.x)>.55&&open>=150)&&!(T.press===0&&M.possTeam===t&&M.clock-(M.possT0||0)<3&&cU(t,p.x)<.5&&cU(t,q.x)>.5&&open>=140))continue;if((k==="t"||k==="l")&&prog<.25&&!(k==="l"&&Math.abs(q.x-cGX(t))<CFD.BOXD+60))continue;if(safe&&k==="t")continue;
       const box=Math.abs(tg.x-cGX(t))<CFD.BOXD+40&&Math.abs(tg.y-CFD.GC)<CFD.BOXH;
       let sc=.2+Math.min(open,260)/260*.55+Math.min(lane,120)/120*.45+prog*(k==="g"?.6:.65)-(l>650?.25:0)+call+(k==="t"?run:0)-(k==="t"?(run?.3:.7):0)-(k==="l"?(box?.45:.75):0)+(k==="l"&&box?.35*(q.st.hea/70):0);
@@ -436,7 +442,7 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
   if(own===p){const GA={x:cGX(t),y:CFD.GC},opp=M.ps.filter(q=>q.t!==t&&!q.gk),pres=opp.filter(q=>cDist(q,p)<110),front=pres.filter(q=>((q.x-p.x)*sg)>-10);
     if(!br.dir)br.dir={x:sg,y:0};
     const inScr=M.screen&&M.screen.car===p.id&&M.screen.ph==="use"&&M.clock-M.screen.tu<.35;if(M.screen&&M.screen.car===p.id&&M.screen.ph==="set"){br.hold=M.clock+.2;br.fast=false}
-    if(M.clock>(br.dc||0)&&!inScr){br.dc=M.clock+(M.ps.some(q=>q.t!==t&&!q.gk&&cDist(q,p)<130)?[.3,.22,.14]:[.95,.55,.28])[T.tempo|0]+M_r()*.14;const noise=()=>(M_r()-.5)*.35*(1.25-p.st.vis/100),opts=[];const OO=cm1v1(p);
+    if(M.clock>(br.dc||0)&&!inScr){br.dc=M.clock+(M.ps.some(q=>q.t!==t&&!q.gk&&cDist(q,p)<130)?[.3,.22,.14]:[.95,.55,.28])[T.tempo|0]+M_r()*.14;const iq=cIQ(p),noise=()=>(M_r()-.5)*(.05+(1-iq)*1.1+(1-p.st.vis/100)*.12),opts=[];br.dc+=(1-iq)*.4;const OO=cm1v1(p);
       if(OO){br.dc=M.clock+.08;const K=M.teams[1-t].gk,dg=cDist(p,GA),dk=cDist(p,K),chase=opp.some(q=>cDist(q,p)<60&&(q.x-p.x)*sg>-30),sd=K.y>p.y?-1:1,mg=14+(1-p.st.sho/100)*30,ay=CFD.GC+sd*(CFD.GH/2-mg);
         if(dg<290||dk<135||chase)opts.push({oo:1,sc:4+noise(),go:()=>{cmLog("dbg",{kind:"1v1",act:"shot",p:p.id,tm:t});cmShoot(p,cmNorm({x:cGX(t)-p.x,y:ay-p.y}),clamp(.75+M_r()*.25,0,1),M_r()<(p.st.sho+p.st.com)/250,true)}});
         if(dk<170&&dk>60&&M_r()<p.st.dri/180)opts.push({oo:1,sc:4.3+noise(),go:()=>{const kd=cmNorm({x:K.x-p.x,y:K.y-p.y}),sd2=(K.y-p.y)>0?-1:1;br.dir=cmNorm({x:kd.x*.55-kd.y*sd2*.85,y:kd.y*.55+kd.x*sd2*.85});br.fast=true;br.oo=M.clock;cmLog("dbg",{kind:"1v1",act:"round",p:p.id,tm:t})}});
@@ -460,7 +466,7 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
   const V=cmSpeed(p),mates=cmField(t),opp=cmField(1-t);
   // ===== loose ball: first one there =====
   const BP=cmBallPath(),eta=(q,s)=>{for(const b of BP){if(b.z>(q.st.hea>60?70:50))continue;if(Math.hypot(b.x-q.x,b.y-q.y)<=s*b.t+28)return b.t}const L=BP[BP.length-1];return L.t+.1+cDist(q,L)/s},bpAt=k=>{let b=BP[0];for(const c of BP){if(c.t>k)break;b=c}return b};
-  let first=null,fe=1e9,oe=1e9,fr=1e9;if(!own&&!B.held){for(const q of mates){let e=eta(q,cmSpeed(q));const e0=e;if(q.human)e*=.85;if(q===B.to)e*=.6;if(M.kick&&M.kick.by===q&&M.kick.kind!=="x"&&M.clock-M.kick.t<.9)e+=5;if(e<fe-.02||(Math.abs(e-fe)<=.02&&q.id<first.id)){fe=e;first=q;fr=e0}}for(const q of opp)oe=Math.min(oe,eta(q,cmSpeed(q)));
+  let first=null,fe=1e9,oe=1e9,fr=1e9;if(!own&&!B.held){for(const q of mates){let e=eta(q,cmSpeed(q));const e0=e;if(q.human)e=cmHumanOn(q,B,70)?e*.9:e+.6;if(q===B.to)e*=.6;if(M.kick&&M.kick.by===q&&M.kick.kind!=="x"&&M.clock-M.kick.t<.9)e+=5;if(e<fe-.02||(Math.abs(e-fe)<=.02&&q.id<first.id)){fe=e;first=q;fr=e0}}for(const q of opp)oe=Math.min(oe,eta(q,cmSpeed(q)));
     if(first===p){br.mode="chase";if(M.kick&&M.kick.by.t!==t&&M.kick.kind==="l"&&M.clock-M.kick.t<.5-p.st.com/400){face(B.x,B.y);p.ix=p.iy=0;return}const b=bpAt(Math.min(fr,2.4));go(b.x,b.y,2,fr>.4,1);face(B.x,B.y);return}}
   const attack=B.held?B.held.t===t:own?ownT===t:(fe<oe-.3&&cU(t,B.x)>.45)||(M.possTeam===t&&fe<oe&&M.clock-(M.possT0||0)>.5);
   if(attack){br.mode="support";
@@ -482,7 +488,7 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     go(br.spot.x,br.spot.y,22,cDist(p,br.spot)>260);face(B.x,B.y);return}
   // ===== defend: one presses goal-side, the rest mark goal-side / hold the zone =====
   const car=own||B,G0={x:cOX(t),y:CFD.GC};
-  const ord=mates.map(q=>({q,d:cDist(q,car)-(((q.x-car.x)*-sg)>0?50:0)-cRole(q).press*70+(q.pos==="df"&&cU(t,car.x)>(q.var==="sweep"?.4:.5)?400:0)})).sort((a,c)=>a.d-c.d).map(x=>x.q);
+  const ord=mates.filter(q=>cmHumanOn(q,car,110)).map(q=>({q,d:cDist(q,car)-(((q.x-car.x)*-sg)>0?50:0)-cRole(q).press*70+(q.pos==="df"&&cU(t,car.x)>(q.var==="sweep"?.4:.5)?400:0)})).sort((a,c)=>a.d-c.d).map(x=>x.q);
   const cu0=cU(t,car.x),pressN=T.press===2||cu0<.33?2:1,rank=ord.indexOf(p),cu=cu0,pressOn=cu<[.45,.68,1.01][T.press|0]||(M.possTeam!==t&&M.clock-(M.possT0||0)>6&&cu<.8);
   if(rank===2&&T.press===2&&own&&pressOn&&cu>.4){br.mode="trap";const near=opp.filter(q=>q!==own).sort((a,c)=>cDist(a,car)-cDist(c,car))[1];if(near){go(car.x+(near.x-car.x)*.45,car.y+(near.y-car.y)*.45,10,true,1);face(B.x,B.y);return}}
   if(rank===0&&pressOn||(rank===1&&(pressN===2||(T.press===0&&cu0<.4))&&own&&pressOn)){br.mode="press"+rank;
