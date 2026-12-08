@@ -5,7 +5,7 @@
 XKEYS.push("cm","lr");XTOPICS.push("cguess","lhint","lvote","ldone","lguess");
 Object.assign(XOPT,{cr:1,lrt:1,lrd:2});G.opt=Object.assign({},XOPT,G.opt);
 const BX=190,BY=96,BW=900,BH=500;
-const INKC=["#1b1530","#ff3b5c","#2f7bff","#2fb36a","#ffcf3d","#8a5a2b","#c45cff","#ff8a2a","#ffffff"];
+const INKC=["#1b1530","#ff3b5c","#2f7bff","#2fb36a","#ffcf3d","#8a5a2b","#c45cff","#ff8a2a","#ffffff","#8a8a99","#ff9ec4","#ffd1a6","#9b1d2a","#1d3f8f","#7fd0ff","#0f6b3a","#a8e05f","#fff27a","#4e2c12","#d9a066"];
 const shuffled=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const norm=s=>String(s||"").replace(/\s+/g,"").toLowerCase();
 const CHO="ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
@@ -16,26 +16,28 @@ const socialArena={id:"social",w:W,sky:["#241c48","#3a2a6a"],top:"#ffcf3d",gnd:[
   bg(t){drawBoard()}};
 
 // ---- ink: live strokes on the board ----
-const ink={pg:"",s:new Map(),mine:null,n:0,ask:0};
+const ink={pg:"",s:new Map(),mine:null,n:0,ask:0,my:[]};
 function inkPage(){const h=XT[G.m];return h&&h.page&&G.ph!=="free"?h.page():""}
-function inkSync(){const pg=inkPage();if(pg!==ink.pg){ink.pg=pg;ink.s.clear();ink.mine=null;ink.ask=pg&&!isHost?performance.now()+800:0}
+function inkSync(){const pg=inkPage();if(pg!==ink.pg){ink.pg=pg;ink.s.clear();ink.mine=null;ink.my=[];ink.ask=pg&&!isHost?performance.now()+800:0}
   if(ink.ask&&performance.now()>ink.ask){ink.ask=0;if(!ink.s.size)send("inkreq",{pg:ink.pg})}}
 let inkBound=false;
 function inkBind(){if(inkBound||!room)return;inkBound=true;
   room.on("ink",m=>{const d=m.data||{};if(m.sameTab||d.pg!==ink.pg||!d.id)return;const id=String(d.id);let s=ink.s.get(id);
     if(!s||d.f){s={c:clamp(d.c|0,0,INKC.length-1),w:clamp(d.w|0,2,30),p:[]};ink.s.set(id,s)}
     const p=Array.isArray(d.p)?d.p:[];for(let i=0;i+1<p.length&&s.p.length<6000;i+=2)s.p.push(clamp(p[i]|0,0,BW),clamp(p[i+1]|0,0,BH))});
+  room.on("inkundo",m=>{const d=m.data||{};if(!m.sameTab&&d.pg===ink.pg&&d.id)ink.s.delete(String(d.id))});
   room.on("inkclr",m=>{const d=m.data||{};if(!m.sameTab&&d.pg===ink.pg)ink.s.clear()});
   room.on("inkreq",m=>{const d=m.data||{};if(!isHost||m.sameTab||d.pg!==ink.pg)return; // someone joined late: the host replays the page
     for(const [id,s] of ink.s)for(let i=0;;i+=400){send("ink",{pg:ink.pg,id,c:s.c,w:s.w,p:s.p.slice(i,i+400),f:i===0?1:0});if(i+400>=s.p.length)break}});
 }
-function inkStart(x,y,c,w){const id=myPeer+":"+(++ink.n),s={c,w,p:[x,y]};ink.s.set(id,s);ink.mine={id,s,sent:0,first:true};inkFlush()}
+function inkStart(x,y,c,w){const id=myPeer+":"+(++ink.n),s={c,w,p:[x,y]};ink.s.set(id,s);ink.my.push(id);ink.mine={id,s,sent:0,first:true};inkFlush()}
 function inkAdd(x,y){const m=ink.mine;if(!m)return 0;const p=m.s.p,d=Math.hypot(x-p[p.length-2],y-p[p.length-1]);if(d<3)return 0;p.push(x,y);return d}
 function inkFlush(){const m=ink.mine;if(!m)return;const p=m.s.p;if(m.sent>=p.length)return;
   send("ink",{pg:ink.pg,id:m.id,c:m.s.c,w:m.s.w,p:p.slice(m.sent),f:m.first?1:0});m.first=false;m.sent=p.length}
 setInterval(inkFlush,50);
 function inkEnd(){inkFlush();ink.mine=null}
-function inkClear(){ink.s.clear();ink.mine=null;send("inkclr",{pg:ink.pg})}
+function inkUndo(){let id=null;while(ink.my.length){const k=ink.my.pop();if(ink.s.has(k)){id=k;break}}if(!id)return;ink.s.delete(id);if(ink.mine&&ink.mine.id===id)ink.mine=null;send("inkundo",{pg:ink.pg,id})}
+function inkClear(){ink.my=[];ink.s.clear();ink.mine=null;send("inkclr",{pg:ink.pg})}
 const toBoard=(x,y)=>[Math.round(clamp(x-BX,0,BW)),Math.round(clamp(y-BY,0,BH))];
 const inBoard=(x,y)=>x>=BX&&x<=BX+BW&&y>=BY&&y<=BY+BH;
 function drawBoard(){
@@ -83,7 +85,6 @@ const CM_CATS=[
   ["스포츠·취미","번지점프 스카이다이빙 서핑 스노보드 스케이트보드 볼링 당구 탁구 배드민턴 테니스 골프 야구 농구 배구 피구 씨름 태권도 유도 복싱 레슬링 펜싱 양궁 사격 역도 체조 마라톤 클라이밍 패러글라이딩 요가 필라테스 크로스핏 발레 탭댄스 비보잉 뜨개질 퍼즐 레고 보드게임 체스 바둑 장기 루빅스큐브 화투 캠핑 차박 스쿠버다이빙 수상스키 래프팅 승마 컬링 봅슬레이 아이스하키 피겨스케이팅 이스포츠 풋살 축구 승부차기 홈런 덩크슛 오버헤드킥"],
   ["영화·드라마·애니","기생충 오징어게임 겨울왕국 타이타닉 어벤져스 토이스토리 니모를찾아서 슈렉 라이온킹 쥬라기공원 반지의제왕 센과치히로의행방불명 이웃집토토로 명탐정코난 짱구는못말려 포켓몬스터 원피스 슬램덩크 귀멸의칼날 진격의거인 도라에몽 신과함께 부산행 극한직업 범죄도시 해운대 괴물 아바타 인사이드아웃 미니언즈 알라딘 인어공주 백설공주 미녀와야수 헐크 배트맨 터미네이터 매트릭스 킹콩 고질라 나홀로집에 미션임파서블 응답하라1988 무한도전 런닝맨 나는솔로 흑백요리사 더글로리 이상한변호사우영우 눈물의여왕 케이팝데몬헌터스 해리포터 스타워즈 캐리비안의해적 트랜스포머 쿵푸팬더 주토피아 엘리멘탈 업 코코 몬스터주식회사"],
   ["속담·사자성어","고래싸움에새우등터진다 소잃고외양간고친다 개구리올챙이적생각못한다 원숭이도나무에서떨어진다 빈수레가요란하다 등잔밑이어둡다 벼는익을수록고개를숙인다 누워서떡먹기 그림의떡 우물안개구리 하늘의별따기 닭쫓던개지붕쳐다보듯 바늘도둑이소도둑된다 낮말은새가듣고밤말은쥐가듣는다 돌다리도두들겨보고건너라 세살버릇여든까지간다 사공이많으면배가산으로간다 백지장도맞들면낫다 꿩먹고알먹고 일석이조 오리무중 동문서답 자화자찬 금상첨화 설상가상 어부지리 구사일생 수박겉핥기 식은죽먹기 발없는말이천리간다 티끌모아태산 호랑이도제말하면온다 개천에서용난다 작은고추가맵다 하룻강아지범무서운줄모른다 열번찍어안넘어가는나무없다 소귀에경읽기 우이독경 다된밥에재뿌리기 금강산도식후경 물에빠진생쥐 눈엣가시 그림자도안보인다 계란으로바위치기 꿀먹은벙어리 도토리키재기 마른하늘에날벼락 비온뒤에땅이굳는다 산넘어산 엎친데덮친격"],
-  ["신조어·밈","혼밥 혼술 치맥 갑분싸 인싸 아싸 소확행 워라밸 월급루팡 얼죽아 뇌절 킹받네 오운완 갓생 플렉스 존버 꿀잼 노잼 댕댕이 집콕 먹방 럭키비키 중꺾마 알잘딱깔센 스불재 할많하않 머선129 읽씹 안읽씹 칼퇴 월요병 금사빠 모솔 밀당 고백공격 돈쭐 혼코노 내돈내산 가성비 가심비 인생샷 핵인싸 멍때리기 불멍 물멍 번아웃 텅장 영끌 떡상 떡락 무지출챌린지 오픈런 도파민 숏폼 극T 극F 파워J 어쩔티비 킹정 국룰 찐친 어그로 TMI 스포 팩폭 사바사 케바케 별다줄 많관부 잼민이 꼰대 라떼는말이야 맵부심 헬창 바디프로필 꾸안꾸 원영적사고 슬릭백 그잡채 오히려좋아 가보자고 폼미쳤다 쿨거래 당근이세요 꽁꽁얼어붙은한강위로고양이가걸어다닙니다 너T야 아이스아메리카노 제로슈거 두쫀쿠 마라탕후루 MBTI 깻잎논쟁 민초단 반민초 탕후루챌린지 하이볼 편의점털기 오마카세 플러팅 공주님 가오 쫄보 맛도리 존맛탱 개꿀 꿀팁 인증샷 셀카 브이로그 언박싱 구독과좋아요 알림설정 좋댓구알"],
   ["나라·랜드마크","자유의여신상 만리장성 피사의사탑 스핑크스 피라미드 타지마할 남산타워 경복궁 첨성대 석굴암 콜로세움 빅벤 오페라하우스 모아이석상 마추픽추 금문교 롯데타워 광안대교 제주도 독도 하와이 남극 북극 아마존 그랜드캐니언 나이아가라폭포 에베레스트 사하라사막 베네치아 크렘린궁 앙코르와트 후지산 개선문 루브르박물관 스톤헨지 에펠탑 디즈니랜드 라스베이거스 할리우드 브로드웨이 오로라 빙하 화산섬 성산일출봉 한라산 백두산 해운대 숭례문 청와대 63빌딩"],
   ["감정·추상","짝사랑 첫사랑 질투 배신 후회 자존심 우정 이별 고백 행운 불면증 소름 사춘기 향수병 데자뷔 콩깍지 눈치 거짓말 비밀 중력 메아리 그림자 무중력 인생 운명 텔레파시 희망 외로움 권태기 짜증 설렘 긴장 부끄러움 자신감 질풍노도 동상이몽 기억상실 타임머신 평행우주 블랙홀 빅뱅 진화 광합성 무지개다리 꿈속의꿈 시간여행 첫눈 첫키스"],
   ["쉬운 단어","사과 바나나 포도 수박 딸기 당근 고양이 강아지 토끼 기린 코끼리 펭귄 물고기 상어 고래 문어 거북이 나비 거미 달팽이 해바라기 장미 나무 선인장 버섯 구름 무지개 번개 눈사람 태양 달 별 화산 섬 집 학교 병원 성 다리 등대 자동차 버스 기차 비행기 배 자전거 로켓 헬리콥터 우산 안경 모자 신발 양말 장갑 시계 가위 연필 책 컴퓨터 휴대폰 텔레비전 카메라 기타 피아노 드럼 축구공 텐트 침대 의자 소파 냉장고 세탁기 전구 열쇠 왕관 반지 선물 케이크 피자 햄버거 라면 아이스크림 도넛 김밥 치킨 계란 빵 우유 커피 사탕 바다 산 폭포 사막 피라미드 에펠탑 로봇 외계인 유령 해골 마녀 공주 해적 경찰 소방관 의사 요리사 눈물 하트 수영 스키 낚시 생일 크리스마스 산타 루돌프 똥 방귀 코 귀 이빨 손 발 용 공룡 상어 부엉이 돼지 소 말 닭 오리 개구리 뱀 거울 칫솔 시소 미끄럼틀 그네 연 풍선 촛불 화분 편지 돈 지도 망원경 현미경 주사기 마스크 청소기 다리미 젓가락 숟가락 포크 컵 주전자 냄비 프라이팬"]];
@@ -97,7 +98,9 @@ function cmMask(w,hint){const ch=[...w],n=ch.length;if(!hint||n<2)return ch.map(
   return ch.map((x,i)=>idx.includes(i)?x:"○").join(" ")}
 function cmWord(used){const ct=(G.opt.ct|0)>=0&&(G.opt.ct|0)<=CM_CATS.length?G.opt.ct|0:0,pool=[];for(let i=0;i<CM_WORDS.length;i++)if(ct?CM_CAT[i]===ct:CM_CAT[i]!==CM_EASY)pool.push(i);
   const free=pool.filter(i=>!used.includes(i));const src=free.length?free:pool;return src[Math.floor(Math.random()*src.length)]}
-const CM_SW=[[1110,120],[1160,120],[1210,120],[1110,170],[1160,170],[1210,170],[1110,220],[1160,220],[1210,220]]; // palette swatches (centre)
+const CM_PAL=[0,9,1,12, 7,4,17,11, 3,16,15,19, 2,14,13,6, 10,5,18,8]; // palette slots → INKC index (last = eraser)
+const CM_SW=CM_PAL.map((_,k)=>[1108+(k%4)*42,122+Math.floor(k/4)*42]); // swatch centres
+const CM_PW=[[1090,54,"가늘게",4],[1146,54,"보통",8],[1202,58,"굵게",18]];
 addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 나머지가 채팅으로 맞히기",min:2,
   opts:[{k:"cr",label:"라운드",vals:[1,2,3],fmt:v=>v+"바퀴"},{k:"ct",label:"주제",vals:[0,...CM_CATS.map((_,i)=>i+1)],fmt:v=>v?CM_CATS[v-1][0]:"🎲 전부 섞기"}],keys:["🎨 그리는 사람은 판에 그리기 · 나머지는 ",{k:"chat"}," 채팅으로 정답!"]},{key:"cm",social:true,
   arena(){return socialArena},
@@ -118,16 +121,17 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
       c.sc[from]=(c.sc[from]|0)+Math.max(3,12-c.got.length*2)+Math.round(left/CM_T*8);c.sc[dr]=(c.sc[dr]|0)+4;c.feed.push([from,"",1])}
     else c.feed.push([from,t,0]);
     if(c.feed.length>8)c.feed.shift()},
-  round(){placeMe(socialArena.spawn());xtL.pc=0;xtL.pw=6;inkBind()},
+  round(){placeMe(socialArena.spawn());xtL.pc=0;xtL.pw=8;inkBind()},
   tick(){const c=G.cm;if(!c)return;inkSync();const key=c.i+c.ph;
     if(xtL.k!==key){xtL.k=key;if(c.ph==="draw"){if(c.ord[c.i]===myPeer){toast("🎨 네 차례! 판에 그려줘");if(typeof sfx==="function")sfx("power")}xtL.gn=0}
       else if(typeof sfx==="function")sfx(c.got.length?"correct":"wrong")}
     if(c.got.length>(xtL.gn|0)){xtL.gn=c.got.length;const p=c.got[c.got.length-1];toast(p===myPeer?"🎉 정답!":`✅ ${peerName(p)} 정답!`);if(typeof sfx==="function")sfx("coin")}},
   press(x,y){const c=G.cm;if(!c||c.ph!=="draw"||c.ord[c.i]!==myPeer)return null;
-    for(let k=0;k<CM_SW.length;k++){const [sx,sy]=CM_SW[k];if(Math.abs(x-sx)<22&&Math.abs(y-sy)<22){xtL.pc=k;return"ui"}}
-    if(y>252&&y<292){if(x>1088&&x<1158){xtL.pw=5;return"ui"}if(x>1162&&x<1232){xtL.pw=16;return"ui"}}
-    if(y>306&&y<346&&x>1088&&x<1262){inkClear();return"ui"}
-    if(!inBoard(x,y))return null;const [bx,by]=toBoard(x,y);inkStart(bx,by,xtL.pc|0,xtL.pc===8?28:(xtL.pw||6));return"draw"},
+    for(let k=0;k<CM_SW.length;k++){const [sx,sy]=CM_SW[k];if(Math.abs(x-sx)<20&&Math.abs(y-sy)<20){xtL.pc=CM_PAL[k];return"ui"}}
+    if(y>314&&y<350)for(const [x0,w,,pw] of CM_PW)if(x>=x0&&x<=x0+w){xtL.pw=pw;return"ui"}
+    if(y>358&&y<394&&x>1088&&x<1262){inkUndo();return"ui"}
+    if(y>402&&y<438&&x>1088&&x<1262){inkClear();return"ui"}
+    if(!inBoard(x,y))return null;const [bx,by]=toBoard(x,y);inkStart(bx,by,xtL.pc|0,xtL.pc===8?28:(xtL.pw||8));return"draw"},
   drag(x,y){const [bx,by]=toBoard(x,y);inkAdd(bx,by)},
   lift(){inkEnd()},
   say(t){const c=G.cm;if(!c||c.ph!=="draw")return false;const word=CM_WORDS[c.w];
@@ -148,12 +152,13 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
     for(const [p,t,ok] of c.feed){ctx.textAlign="left";const s=ok?`${peerName(p)} 정답!`:`${peerName(p)}: ${t}`;ctx.font=`14px ${FONT_B}`;
       let line=s;while(line.length&&ctx.measureText(line).width>150)line=line.slice(0,-1);outlined(ctx,line,18,y,ok?"#5ef0c0":"#f4eefc",14,FONT_B,3);y+=22;if(y>BY+BH-8)break}
     // right: palette for the drawer
-    if(me1&&c.ph==="draw"){panel(1088,BY,174,264);
-      CM_SW.forEach(([sx,sy],k)=>{ctx.fillStyle="#000";roundRect(ctx,sx-20,sy-20,40,40,9);ctx.fill();ctx.fillStyle=INKC[k];roundRect(ctx,sx-17,sy-17,34,34,7);ctx.fill();
-        if(k===8){ctx.textAlign="center";flat("지우개",sx,sy+5,"#1b1530",11)}
-        if((xtL.pc|0)===k){ctx.strokeStyle="#ffcf3d";ctx.lineWidth=4;roundRect(ctx,sx-23,sy-23,46,46,10);ctx.stroke()}});
-      for(const [x0,w,lab] of [[1090,5,"가늘게"],[1164,16,"굵게"]]){ctx.fillStyle=(xtL.pw||6)===w?"#ffcf3d":"#30265a";roundRect(ctx,x0,254,68,36,8);ctx.fill();ctx.textAlign="center";flat(lab,x0+34,278,(xtL.pw||6)===w?"#1b1530":"#fff",15)}
-      ctx.fillStyle="#7a2333";roundRect(ctx,1090,308,170,36,8);ctx.fill();ctx.textAlign="center";outlined(ctx,"🗑 다 지우기",1175,332,"#fff",16,FONT_B,3)}
+    if(me1&&c.ph==="draw"){panel(1088,BY,174,350);
+      CM_SW.forEach(([sx,sy],k)=>{const ci=CM_PAL[k];ctx.fillStyle="#000";roundRect(ctx,sx-18,sy-18,36,36,8);ctx.fill();ctx.fillStyle=INKC[ci];roundRect(ctx,sx-15,sy-15,30,30,6);ctx.fill();
+        if(ci===8){ctx.textAlign="center";flat("지우개",sx,sy+4,"#1b1530",10)}
+        if((xtL.pc|0)===ci){ctx.strokeStyle="#ffcf3d";ctx.lineWidth=4;roundRect(ctx,sx-21,sy-21,42,42,9);ctx.stroke()}});
+      for(const [x0,w,lab,pw] of CM_PW){const on=(xtL.pw||8)===pw;ctx.fillStyle=on?"#ffcf3d":"#30265a";roundRect(ctx,x0,316,w,32,8);ctx.fill();ctx.fillStyle=on?"#1b1530":"#fff";ctx.beginPath();ctx.arc(x0+12,332,Math.max(2,pw/3),0,7);ctx.fill();ctx.textAlign="center";flat(lab,x0+w/2+7,338,on?"#1b1530":"#fff",13)}
+      ctx.fillStyle="#30265a";roundRect(ctx,1090,360,170,32,8);ctx.fill();ctx.textAlign="center";outlined(ctx,"↶ 되돌리기 (Z)",1175,382,"#fff",15,FONT_B,3);
+      ctx.fillStyle="#7a2333";roundRect(ctx,1090,404,170,32,8);ctx.fill();ctx.textAlign="center";outlined(ctx,"🗑 다 지우기",1175,426,"#fff",15,FONT_B,3)}
     else{panel(1088,BY,174,120);ctx.textAlign="center";outlined(ctx,know?"정답 맞힘! 🎉":"채팅으로",1175,BY+46,"#fff",17,FONT_D,4);if(!know)outlined(ctx,"정답 입력!",1175,BY+74,"#ffcf3d",17,FONT_D,4)}
     hint(me1&&c.ph==="draw"?"🎨 판에 그려! 오른쪽에서 색 고르기":know?"💬 다른 사람들 기다리는 중":["💬 ",{k:"chat"}," 눌러서 정답 입력"])}
 });
@@ -252,3 +257,5 @@ function liarMode(id,v){
 liarMode("liar",false);liarMode("liar2",true);
 // long option lists (캐치마인드 주제) wrap instead of squeezing
 (function(){const st=document.createElement("style");st.textContent=".optrow .seg{flex-wrap:wrap}.optrow .seg button{flex:1 0 auto}";document.head.appendChild(st)})();
+// Z / Ctrl+Z: undo my last stroke while it's my turn to draw
+addEventListener("keydown",e=>{if(e.code!=="KeyZ"||G.m!=="catch"||!G.cm||G.ph!=="play"||isTyping(e.target)||uiModalOpen())return;const c=G.cm;if(c.ph!=="draw"||c.ord[c.i]!==myPeer)return;e.preventDefault();e.stopImmediatePropagation();inkUndo()},true);
