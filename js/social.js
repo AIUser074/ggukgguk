@@ -2,7 +2,7 @@
 // ---------- word & drawing games: 캐치마인드, 라이어 게임 (한마디 / 이어 그리기) ----------
 // Shared pieces: a whiteboard in the middle of the screen, ink strokes sent live as small "ink" messages,
 // chat answers routed to the host (say() is wrapped), and clickable vote cards.
-XKEYS.push("cm","lr");XTOPICS.push("cguess","lhint","lvote","ldone","lguess");
+XKEYS.push("cm","lr");XTOPICS.push("cguess","cpick","lhint","lvote","ldone","lguess");
 Object.assign(XOPT,{cr:1,lrt:1,lrd:2});G.opt=Object.assign({},XOPT,G.opt);
 const BX=190,BY=96,BW=900,BH=500;
 const INKC=["#1b1530","#ff3b5c","#2f7bff","#2fb36a","#ffcf3d","#8a5a2b","#c45cff","#ff8a2a","#ffffff","#8a8a99","#ff9ec4","#ffd1a6","#9b1d2a","#1d3f8f","#7fd0ff","#0f6b3a","#a8e05f","#fff27a","#4e2c12","#d9a066"];
@@ -90,9 +90,19 @@ const CM_CATS=[
   ["브랜드·제품","스타벅스 맥도날드 버거킹 롯데리아 맘스터치 KFC 서브웨이 배스킨라빈스 던킨도너츠 파리바게뜨 뚜레쥬르 이디야 메가커피 빽다방 교촌치킨 BBQ 굽네치킨 도미노피자 피자헛 김밥천국 이마트 홈플러스 코스트코 올리브영 다이소 무신사 쿠팡 배달의민족 요기요 당근마켓 네이버 카카오톡 카카오택시 토스 유튜브 인스타그램 페이스북 틱톡 넷플릭스 디즈니플러스 멜론 지니 구글 애플 아이폰 갤럭시 아이패드 맥북 에어팟맥스 애플워치 갤럭시워치 닌텐도 플스 테슬라 현대자동차 기아 벤츠 BMW 람보르기니 페라리 포르쉐 롤스로이스 나이키 아디다스 뉴발란스 구찌 샤넬 루이비통 에르메스 롤렉스 레고 바비인형 코카콜라 펩시 칠성사이다 포카리스웨트 게토레이 박카스 비타500 레드불 신라면 진라면 너구리 짜파게티 불닭볶음면 초코파이 빼빼로 새우깡 포카칩 허니버터칩 꼬북칩 홈런볼 오레오 칸쵸 메로나 월드콘 붕어싸만코 비비빅 바나나맛우유 야쿠르트 요플레 스팸 참치캔 햇반 비비고만두 오뚜기카레 케첩병 하리보 츄파춥스 마이쮸 새콤달콤 자일리톨 박하사탕 홍삼정 대일밴드 후시딘 판피린 타이레놀 3M 포스트잇 모나미볼펜 지우개똥 다이슨 쿠쿠밥솥 위니아딤채 삼성 LG SK 롯데 신세계 대한항공 아시아나 KTX 티머니 교통카드 하이패스카드"],
   ["캐릭터","피카츄 꼬부기 파이리 이상해씨 잠만보 푸린 고라파덕 이브이 뮤츠 마리오 루이지 쿠파 요시 피치공주 소닉 커비 링크 팩맨 스티브 크리퍼 앵그리버드 쿠키런 뽀로로 크롱 루피 포비 에디 패티 펭수 라이언 어피치 춘식이 무지 프로도 네오 튜브 브라운 코니 샐리 헬로키티 마이멜로디 쿠로미 시나모롤 폼폼푸린 케로피 스누피 찰리브라운 미키마우스 미니마우스 도널드덕 구피 곰돌이푸 티거 이요르 피글렛 스티치 심바 품바 티몬 니모 도리 버즈 우디 렉스 미스터포테이토 슈렉 동키 장화신은고양이 미니언 그루 올라프 엘사 안나 라푼젤 모아나 마우이 알라딘 지니 자스민 뮬란 벨 야수 애리얼 신데렐라 백설공주 일곱난쟁이 피터팬 팅커벨 후크선장 앨리스 체셔고양이 모자장수 오즈의마법사 양철나무꾼 허수아비 겁쟁이사자 도로시 빨간망토 늑대 아기돼지삼형제 헨젤과그레텔 잭과콩나무 엄지공주 인어공주 미운오리새끼 성냥팔이소녀 벌거벗은임금님 걸리버 로빈후드 셜록 루팡 홍길동 손오공 저팔계 사오정 삼장법사 짱구 흰둥이 철수 훈이 맹구 유리 둘리 고길동 도우너 또치 희동이 마이콜 하니 영심이 까치 통키 코난 괴도키드 도라에몽 노진구 진격의거인 탄지로 네즈코 루피 조로 나루토 사스케 손오공 베지터 아톰 태권브이 마징가 건담 에반게리온 울트라맨 가면라이더 파워레인저 슈퍼맨 배트맨 원더우먼 아쿠아맨 플래시 조커 할리퀸 아이언맨 캡틴아메리카 토르 헐크 블랙위도우 스파이더맨 닥터스트레인지 블랙팬서 앤트맨 데드풀 울버린 타노스 그루트 로켓 베놈 스폰지밥 뚱이 징징이 집게사장 플랑크톤 톰 제리 벅스버니 트위티 핑크팬더 바트심슨 호머심슨 가필드 오디 텔레토비 보라돌이 뚜비 나나 뽀 바니 아기상어 핑크퐁 호기 티니핑 하츄핑 로보카폴리 타요 라바 몰랑이 마시마로 뿌까 가나디 망그러진곰 최고심 빵빵이 잔망루피 춘배 이상한나라의앨리스"],
   ["과학·우주","태양계 수성 금성 지구 화성 목성 토성 천왕성 해왕성 명왕성 은하수 안드로메다 성운 초신성 혜성 유성우 별똥별 운석 소행성 인공위성 국제우주정거장 우주복 우주선 착륙선 탐사로버 망원경 허블망원경 일식 월식 보름달 초승달 반달 개기일식 북극성 북두칠성 오리온자리 별자리 십이지 황도십이궁 DNA 세포 미생물 바이러스 박테리아 백신 항생제 현미경관찰 시험관 비커 플라스크 알코올램프 실험복 고글 화학반응 폭발 원자 분자 전자 양성자 핵분열 방사능 자석 N극S극 전기회로 건전지 전구발명 발전기 풍력발전 태양광패널 수력발전 지진 쓰나미 태풍 토네이도 번개 천둥 우박 황사 미세먼지 오존층 온실효과 지구온난화 빙하기 공룡멸종 화석 삼엽충 암모나이트 매머드 티라노사우루스 트리케라톱스 브라키오사우루스 스테고사우루스 벨로키랍토르 프테라노돈 진화론 자연선택 먹이사슬 광합성 증발 응결 물의순환 무지개원리 프리즘 반사 굴절 렌즈 볼록렌즈 오목렌즈 돋보기실험 중력가속도 사과떨어지는뉴턴 상대성이론 양자역학 슈뢰딩거의고양이 인공지능 로봇팔 자율주행 메타버스 가상현실 VR AR 홀로그램 3D프린터 드론배송 블록체인 비트코인 클라우드 와이파이 블루투스 QR코드 바코드 USB 인터넷 이메일 해킹 컴퓨터바이러스 백업 로딩중 에러 블루스크린 버퍼링 무한로딩"],
+  ["어려운 단어","인플레이션 디플레이션 민주주의 자본주의 사회주의 삼권분립 탄핵 국민청원 여론조사 출구조사 정상회담 비무장지대 유엔 헌법 공소시효 알리바이 미란다원칙 배심원 증인보호 탄소중립 지구온난화 재활용 분리수거 업사이클링 제로웨이스트 비건 공정무역 확증편향 가스라이팅 플라시보효과 노시보효과 나비효과 도미노효과 기회비용 매몰비용 죄수의딜레마 파레토법칙 머피의법칙 샐리의법칙 피터팬증후군 리플리증후군 스톡홀름증후군 파랑새증후군 가면증후군 고슴도치딜레마 번아웃증후군 메타인지 인지부조화 밴드왜건효과 낙수효과 풍선효과 칵테일파티효과 피그말리온효과 골디락스 미적분 피타고라스정리 원주율 소수 무한대 평행선 삼각함수 벡터 행렬 확률 통계 엔트로피 관성 마찰력 원심력 구심력 부력 표면장력 삼투압 광속 음속 초음파 도플러효과 반감기 연쇄반응 임계점 특이점 웜홀 다중우주 암흑물질 사건의지평선 빅데이터 딥러닝 챗봇 알고리즘 사물인터넷 디지털디톡스 구독경제 공유경제 긱이코노미 인플루언서 크라우드펀딩 스타트업 유니콘기업 주식시장 환율 금리인상 부동산 청약 연말정산 국민연금 최저임금 재택근무 유연근무 워케이션 저출산 고령화 인구절벽 젠트리피케이션 님비 르네상스 산업혁명 프랑스혁명 냉전 대공황 실크로드 대항해시대 십자군전쟁 마녀사냥 흑사병 인상주의 큐비즘 초현실주의 팝아트 바로크 고딕양식 미니멀리즘 그래피티 오마주 패러디 아이러니 패러독스 딜레마 노스탤지어 카타르시스 데우스엑스마키나 맥거핀 제4의벽 플래시백 몽타주 슬로모션 롱테이크 카메오 엔딩크레딧 쿠키영상 블록버스터 저예산영화 독립영화 칸영화제 아카데미시상식 레드카펫 그래미 빌보드차트 음원차트 역주행 표절 저작권 오픈소스 버전관리 백엔드 프론트엔드 무한루프 컴파일에러 디버깅 핫픽스 야근 데드라인 갑질 을의반란 낙하산 인사고과 연봉협상 이직 퇴사 사직서 권고사직 정년퇴직 은퇴 귀농 귀촌 노후준비 버킷리스트 미라클모닝 자기계발 동기부여 슬럼프 매너리즘 내로남불 역지사지 조삼모사 사필귀정 인과응보 새옹지마 일장춘몽 호접지몽 와신상담 각골난망 결초보은 계륵 백골난망 고육지책 누란지위 전전긍긍 면종복배 표리부동 구밀복검 경국지색 천의무봉 청천벽력 혼비백산 아비규환"],
   ["쉬운 단어","사과 바나나 포도 수박 딸기 당근 고양이 강아지 토끼 기린 코끼리 펭귄 물고기 상어 고래 문어 거북이 나비 거미 달팽이 해바라기 장미 나무 선인장 버섯 구름 무지개 번개 눈사람 태양 달 별 화산 섬 집 학교 병원 성 다리 등대 자동차 버스 기차 비행기 배 자전거 로켓 헬리콥터 우산 안경 모자 신발 양말 장갑 시계 가위 연필 책 컴퓨터 휴대폰 텔레비전 카메라 기타 피아노 드럼 축구공 텐트 침대 의자 소파 냉장고 세탁기 전구 열쇠 왕관 반지 선물 케이크 피자 햄버거 라면 아이스크림 도넛 김밥 치킨 계란 빵 우유 커피 사탕 바다 산 폭포 사막 피라미드 에펠탑 로봇 외계인 유령 해골 마녀 공주 해적 경찰 소방관 의사 요리사 눈물 하트 수영 스키 낚시 생일 크리스마스 산타 루돌프 똥 방귀 코 귀 이빨 손 발 용 공룡 상어 부엉이 돼지 소 말 닭 오리 개구리 뱀 거울 칫솔 시소 미끄럼틀 그네 연 풍선 촛불 화분 편지 돈 지도 망원경 현미경 주사기 마스크 청소기 다리미 젓가락 숟가락 포크 컵 주전자 냄비 프라이팬"]];
 const CM_WORDS=[],CM_CAT=[];CM_CATS.forEach(([n,w],ci)=>{for(const x of w.split(" "))if(x&&!CM_WORDS.includes(x)){CM_WORDS.push(x);CM_CAT.push(ci+1)}});
 const CM_EASY=CM_CATS.length; // "쉬운 단어" is only used when picked on purpose
+// difficulty for the 3-word choice: 0 쉬움 / 1 보통 / 2 어려움 (harder words pay more)
+const CM_HARDCATS=["속담·사자성어","감정·추상","과학·우주","어려운 단어"].map(n=>CM_CATS.findIndex(c=>c[0]===n)+1);
+const CM_DIFF=CM_WORDS.map((w,i)=>{const n=[...w].length,c=CM_CAT[i];return c===CM_EASY?0:CM_HARDCATS.includes(c)||n>=7?2:n<=2?0:1});
+const CM_DN=["쉬움","보통","어려움"],CM_DC=["#5ef0c0","#ffcf3d","#ff5a6e"],CM_PICK=12000;
+function cmOpts(used){const ct=(G.opt.ct|0)>=0&&(G.opt.ct|0)<=CM_CATS.length?G.opt.ct|0:0;const pool=[];for(let i=0;i<CM_WORDS.length;i++)if((ct?CM_CAT[i]===ct:CM_CAT[i]!==CM_EASY)&&!used.includes(i))pool.push(i);
+  const out=[];for(const d of [0,1,2]){const p=pool.filter(i=>CM_DIFF[i]===d&&!out.includes(i));if(p.length)out.push(p[Math.floor(Math.random()*p.length)])}
+  while(out.length<3&&pool.length>out.length){const i=pool[Math.floor(Math.random()*pool.length)];if(!out.includes(i))out.push(i)}
+  return out.sort((a,b)=>CM_DIFF[a]-CM_DIFF[b])}
+const CM_CARD=k=>({x:BX+45+k*285,y:BY+150,w:255,h:190});
 Object.assign(XOPT,{ct:0});G.opt=Object.assign({},XOPT,G.opt);
 const CM_T=80000,CM_SHOW=4500;
 // last 20 s: show about a third of the letters (never all, never the first and last together); same positions on every screen
@@ -109,27 +119,30 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
   arena(){return socialArena},
   page(){const c=G.cm;return c?G.r+":"+c.i:""},
   start(){const ps=allPeers(),ord=[];for(let k=0;k<([1,2,3].includes(G.opt.cr)?G.opt.cr:1);k++)ord.push(...shuffled(ps));
-    const w=cmWord([]);G.cm={ord,i:0,w,ph:"draw",end:G.st+CM_T,sc:{},got:[],feed:[],used:[w]}},
+    G.cm={ord,i:0,w:-1,opts:cmOpts([]),ph:"pick",end:G.st+CM_PICK,sc:{},got:[],feed:[],used:[]}},
   host(){const c=G.cm;if(!c)return;const now=Date.now();if(now<G.st)return;const ps=allPeers();
+    if(c.ph==="pick"){const dr=c.ord[c.i];if(!ps.includes(dr)){c.end=now}if(c.pk==null&&now<c.end)return;
+      const k=c.pk!=null?c.pk:Math.floor(Math.random()*c.opts.length);c.w=c.opts[k];c.used.push(c.w);c.pk=null;c.ph="draw";c.end=now+CM_T;pushPresence(true);return}
     if(c.ph==="draw"){const dr=c.ord[c.i],need=ps.filter(p=>p!==dr);
       if(!ps.includes(dr)||now>=c.end||(need.length&&need.every(p=>c.got.includes(p)))){c.ph="show";c.end=now+CM_SHOW;pushPresence(true)}return}
     if(now<c.end)return;
     let i=c.i+1;while(i<c.ord.length&&!ps.includes(c.ord[i]))i++;
     if(i>=c.ord.length){const ids=ps.slice().sort((a,b)=>(c.sc[b]|0)-(c.sc[a]|0));
       hostEnd(ids.map(p=>({n:peerName(p),v:(c.sc[p]|0)+"점"})),`🎨 ${peerName(ids[0])} 우승!`);return}
-    c.i=i;c.w=cmWord(c.used);c.used.push(c.w);c.ph="draw";c.end=now+CM_T;c.got=[];c.feed=[];pushPresence(true)},
-  on(topic,from,d){const c=G.cm;if(topic!=="cguess"||!c||c.ph!=="draw")return;const dr=c.ord[c.i];if(from===dr||c.got.includes(from))return;
+    c.i=i;c.w=-1;c.opts=cmOpts(c.used);c.pk=null;c.ph="pick";c.end=now+CM_PICK;c.got=[];c.feed=[];pushPresence(true)},
+  on(topic,from,d){const c=G.cm;if(topic==="cpick"&&c&&c.ph==="pick"&&from===c.ord[c.i]){const k=d.i|0;if(k>=0&&k<c.opts.length)c.pk=k;return}if(topic!=="cguess"||!c||c.ph!=="draw")return;const dr=c.ord[c.i];if(from===dr||c.got.includes(from))return;
     const t=clean(String(d.t||""),40).trim();if(!t)return;
     if(norm(t)===norm(CM_WORDS[c.w])){c.got.push(from);const left=Math.max(0,c.end-Date.now());
-      c.sc[from]=(c.sc[from]|0)+Math.max(3,12-c.got.length*2)+Math.round(left/CM_T*8);c.sc[dr]=(c.sc[dr]|0)+4;c.feed.push([from,"",1])}
+      const df=CM_DIFF[c.w]|0;c.sc[from]=(c.sc[from]|0)+Math.max(3,12-c.got.length*2)+Math.round(left/CM_T*8)+df*3;c.sc[dr]=(c.sc[dr]|0)+4+df*2;c.feed.push([from,"",1])}
     else c.feed.push([from,t,0]);
     if(c.feed.length>8)c.feed.shift()},
   round(){placeMe(socialArena.spawn());xtL.pc=0;xtL.pw=8;inkBind()},
   tick(){const c=G.cm;if(!c)return;inkSync();const key=c.i+c.ph;
-    if(xtL.k!==key){xtL.k=key;if(c.ph==="draw"){if(c.ord[c.i]===myPeer){toast("🎨 네 차례! 판에 그려줘");if(typeof sfx==="function")sfx("power")}xtL.gn=0}
+    if(xtL.k!==key){xtL.k=key;if(c.ph==="pick"){xtL.myPk=null;if(c.ord[c.i]===myPeer){toast("🎨 네 차례! 그릴 단어를 골라");if(typeof sfx==="function")sfx("power")}xtL.gn=0}else if(c.ph==="draw"){xtL.gn=0}
       else if(typeof sfx==="function")sfx(c.got.length?"correct":"wrong")}
     if(c.got.length>(xtL.gn|0)){xtL.gn=c.got.length;const p=c.got[c.got.length-1];toast(p===myPeer?"🎉 정답!":`✅ ${peerName(p)} 정답!`);if(typeof sfx==="function")sfx("coin")}},
-  press(x,y){const c=G.cm;if(!c||c.ph!=="draw"||c.ord[c.i]!==myPeer)return null;
+  press(x,y){const c=G.cm;if(c&&c.ph==="pick"&&c.ord[c.i]===myPeer){for(let k=0;k<c.opts.length;k++){const r=CM_CARD(k);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){xtL.myPk=k;toHost("cpick",{i:k});if(typeof sfx==="function")sfx("coin",.4);return"ui"}}return null}
+    if(!c||c.ph!=="draw"||c.ord[c.i]!==myPeer)return null;
     for(let k=0;k<CM_SW.length;k++){const [sx,sy]=CM_SW[k];if(Math.abs(x-sx)<20&&Math.abs(y-sy)<20){xtL.pc=CM_PAL[k];return"ui"}}
     if(y>314&&y<350)for(const [x0,w,,pw] of CM_PW)if(x>=x0&&x<=x0+w){xtL.pw=pw;return"ui"}
     if(y>358&&y<394&&x>1088&&x<1262){inkUndo();return"ui"}
@@ -137,10 +150,19 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
     if(!inBoard(x,y))return null;const [bx,by]=toBoard(x,y);inkStart(bx,by,xtL.pc|0,xtL.pc===8?28:(xtL.pw||8));return"draw"},
   drag(x,y){const [bx,by]=toBoard(x,y);inkAdd(bx,by)},
   lift(){inkEnd()},
-  say(t){const c=G.cm;if(!c||c.ph!=="draw")return false;const word=CM_WORDS[c.w];
+  say(t){const c=G.cm;if(!c||c.ph!=="draw"||c.w<0)return false;const word=CM_WORDS[c.w];
     if(c.ord[c.i]===myPeer||c.got.includes(myPeer)){if(norm(t).includes(norm(word))){toast("🤐 정답은 말하면 안 돼!");return true}return false}
     toHost("cguess",{t});return true},
-  overlay(){const c=G.cm;if(!c)return;const dr=c.ord[c.i],word=CM_WORDS[c.w]||"",me1=dr===myPeer,know=me1||c.got.includes(myPeer),cat=(CM_CATS[(CM_CAT[c.w]||1)-1]||["?"])[0],showCat=false;
+  overlay(){const c=G.cm;if(!c)return;
+    if(c.ph==="pick"){const dr=c.ord[c.i],me1=dr===myPeer;timeBar(c.end,CM_PICK);
+      if(me1){banner("🎨 그릴 단어를 골라!","#ffcf3d","어려울수록 점수가 더 커 · 시간 지나면 자동 선택");
+        c.opts.forEach((wi,k)=>{const r=CM_CARD(k),w=CM_WORDS[wi]||"",d=CM_DIFF[wi]|0,on=xtL.myPk===k;ctx.fillStyle="#000";roundRect(ctx,r.x-4,r.y-4,r.w+8,r.h+12,20);ctx.fill();
+          ctx.fillStyle=on?"#ffcf3d":"#2a2150";roundRect(ctx,r.x,r.y,r.w,r.h,16);ctx.fill();ctx.strokeStyle=CM_DC[d];ctx.lineWidth=5;roundRect(ctx,r.x,r.y,r.w,r.h,16);ctx.stroke();
+          ctx.textAlign="center";outlined(ctx,CM_DN[d]+` +${d*3}`,r.x+r.w/2,r.y+38,CM_DC[d],20,FONT_D,5);
+          let fs=[...w].length>9?22:[...w].length>6?28:36;ctx.font=`${fs}px ${FONT_D}`;while(fs>14&&ctx.measureText(w).width>r.w-24){fs-=2;ctx.font=`${fs}px ${FONT_D}`}
+          outlined(ctx,w,r.x+r.w/2,r.y+r.h/2+18,"#fff",fs,FONT_D,6);ctx.textAlign="center";outlined(ctx,(CM_CATS[(CM_CAT[wi]||1)-1]||[""])[0],r.x+r.w/2,r.y+r.h-18,"#a99cc8",15,FONT_B,3)})}
+      else{banner(`✏️ ${peerName(dr)} 단어 고르는 중…`,"#fff","잠깐만 기다려");}
+      hint(me1?"🖱 카드를 눌러서 고르기":"⏳ 곧 그리기 시작");return}const dr=c.ord[c.i],word=CM_WORDS[c.w]||"",me1=dr===myPeer,know=me1||c.got.includes(myPeer),cat=(CM_CATS[(CM_CAT[c.w]||1)-1]||["?"])[0],showCat=false;
     if(c.ph==="show")banner(`정답: ${word}`,"#5ef0c0",c.got.length?`${c.got.length}명 맞힘`:"아무도 못 맞힘");
     else if(me1)banner(`🎨 그려줘: ${word}`,"#ffcf3d",`주제: ${cat} (나만 보여) · 글자 쓰면 안 돼!`);
     else{const left=c.end-Date.now(),hint=left<=20000,mask=cmMask(word,hint);

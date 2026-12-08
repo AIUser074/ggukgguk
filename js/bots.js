@@ -395,6 +395,7 @@ const LIAR_HINTS={"음식":["맛있지","자주 먹어","배달로도 시켜","�
   "물건":["매일 써","집에 있어","없으면 불편해","선물로도 줘","가방에 넣기도 해","작은 편"],"스포츠":["땀 많이 나","올림픽에 있어","TV로 봐","장비가 필요해","팀으로도 해","배우기 어려워"]};
 function socialBrain(b,dt,now){const br=b.br;b.br.want=0;
   if(G.m==="catch"){const c=G.cm;if(!c)return;const word=CM_WORDS[c.w];
+    if(c.ph==="pick"){br.cg=null;if(c.ord[c.i]===myPeer&&c.pk==null){br.pt=(br.pt||0)+dt;if(br.pt>1.5+Math.random()*2){br.pt=0;toHost("cpick",{i:Math.floor(Math.random()*c.opts.length)})}}return}
     if(c.ph!=="draw"){br.cg=null;return}
     const key=G.r+":"+c.i;if(br.ck!==key){br.ck=key;br.cg=[];br.next=4+Math.random()*6;br.dr=0}
     if(c.ord[c.i]===myPeer){br.next-=dt;if(br.next<=0&&br.dr<6){br.next=2.5+Math.random()*3;br.dr++;botDoodle()}return}
