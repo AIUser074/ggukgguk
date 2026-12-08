@@ -1,7 +1,8 @@
 "use strict";
 /* ================= ⚽ 커리어: 선수 생성 · 허브 · 결과 · 경기 연결 ================= */
 const CAR={on:false,match:false,paused:false,save:null,draft:null,scr:null,avRaf:0};
-const CAR_TEAMS=[{name:"번개 유나이티드",color:"#4fb3ff",phil:"counter"},{name:"모래성 FC",color:"#ff9a4d",phil:"carousel"},{name:"달팽이 시티",color:"#8b6bff",phil:"pivo"},{name:"벽돌 로버스",color:"#ff5a6e",phil:"pulse"},{name:"솜사탕 SC",color:"#ff6fa8",phil:"pivo"}];
+const CAR_TEAMS=[{name:"번개 유나이티드",color:"#3d8bff",phil:"counter"},{name:"모래성 FC",color:"#f4f4f8",phil:"carousel"},{name:"달팽이 시티",color:"#8b5cf6",phil:"pivo"},{name:"벽돌 로버스",color:"#e8384f",phil:"pulse"},{name:"솜사탕 SC",color:"#ff6fc8",phil:"pivo"},{name:"먹물 원더러스",color:"#2b2b3a",phil:"counter"}];
+const CAR_HOME="#ffd23f";
 const CAR_BASE=50,CAR_PTS=10,CAR_MAXB=5;
 function carLoad(){try{return JSON.parse(localStorage.getItem("kk-career")||"null")}catch(e){return null}}
 function carStore(){try{localStorage.setItem("kk-career",JSON.stringify(CAR.save))}catch(e){}}
@@ -195,9 +196,9 @@ function carHub(){const S=CAR.save;CAR.scr="hub";carShow();const st=S.stats,g=S.
   </div></div></div></div>`;carAvatar(S.look)}
 
 /* ---------- match ---------- */
-function carStart(){const S=CAR.save,op=CAR_TEAMS[Math.floor(Math.random()*CAR_TEAMS.length)];CAR.op=op;
+function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR_HOME)>250),op=ok[Math.floor(Math.random()*ok.length)];CAR.op=op;
   const lv=46+Math.min(10,S.games.length*.6);
-  cmNew({seed:(Math.random()*1e9)|0,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,stats:S.stats},teams:[{name:"꾹꾹 FC",color:"#ffd23f",phil:"pulse",lv},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4}]});
+  cmNew({seed:(Math.random()*1e9)|0,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,stats:S.stats},teams:[{name:"꾹꾹 FC",color:CAR_HOME,phil:"pulse",lv},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4}]});
   fx.length=0;for(const k in CK.hold)CK.hold[k]=0;CK.up=CK.down=CK.left=CK.right=CK.spr=false;CK.jx=CK.jy=CK.jm=0;
   if(typeof keys!=="undefined")for(const k in keys)keys[k]=false;
   CAR.match=true;CAR.paused=false;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");

@@ -236,7 +236,7 @@ function drawChar(g,c,t){
   if(fl>0){blobPath(g,w,h);g.fillStyle=`rgba(255,255,255,${.85*fl})`;g.fill()}
   if(typeof drawOutfit==='function')drawOutfit(g,LK.fit,f,c.color,w,h);if(typeof drawBack==='function'&&LK.back)drawBack(g,LK.back,f,c.color,t,1);
   g.strokeStyle="rgba(255,255,255,.55)";g.lineWidth=3;g.lineCap="round";g.beginPath();g.arc(-w*.12,-h*.08,h*.36,Math.PI*1.12,Math.PI*1.42);g.stroke();g.lineCap="butt";
-  if(c.team!==undefined&&c.team!==null){g.save();blobPath(g,w,h);g.clip();g.fillStyle=TEAM[c.team];g.fillRect(-w/2,-h/2+16,w,7);g.fillStyle=INK;g.fillRect(-w/2,-h/2+23,w,2);g.restore()}
+  if(c.band||(c.team!==undefined&&c.team!==null)){g.save();blobPath(g,w,h);g.clip();g.fillStyle=c.band||TEAM[c.team];g.fillRect(-w/2,-h/2+16,w,7);g.fillStyle=INK;g.fillRect(-w/2,-h/2+23,w,2);g.restore()}
   if(c.zom){g.save();blobPath(g,w,h);g.clip();g.fillStyle="rgba(60,90,40,.35)";for(const [x,y,r] of [[-f*12,10,6],[f*2,16,4],[-f*4,-14,3.5]]){g.beginPath();g.ellipse(x,y,r,r*.8,0,0,7);g.fill()}g.restore();
     g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.moveTo(-f*14,-19);g.lineTo(-f*2,-22);for(let i=0;i<3;i++){const x=-f*(12-i*4.5),y=-19.6-i*1;g.moveTo(x-1.5,y-3);g.lineTo(x+1.5,y+3)}g.stroke()}
   // cheeks
