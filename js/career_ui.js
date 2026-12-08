@@ -134,7 +134,7 @@ carPause.innerHTML=`<div class="box"><h3>⏸ 일시정지</h3><button class="go"
 (document.querySelector(".stage")||document.body).append(carHud,carPause);
 
 /* position mini-pitch icon: where the slot plays */
-function carPosIcon(pos){const sl=CSHAPE.find(s=>s.pos===pos);const x=4+sl.u*36,y=15+sl.v*11;
+function carPosIcon(pos){const sl=(pos==="am"?CSHAPE_AM:CSHAPE).find(s=>s.pos===pos);const x=4+sl.u*36,y=15+sl.v*11;
   return `<svg viewBox="0 0 44 30"><rect x="1" y="1" width="42" height="28" rx="4" fill="#4fb15a" stroke="#000" stroke-width="2"/><line x1="22" y1="1" x2="22" y2="29" stroke="#fff" stroke-width="1.2"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#ffd23f" stroke="#000" stroke-width="1.6"/>${pos==="wg"?`<circle cx="${x.toFixed(1)}" cy="${(30-y).toFixed(1)}" r="3" fill="rgba(255,255,255,.6)"/>`:""}</svg>`}
 function carRadar(st,base){const G=CGROUPS,cx=125,cy=124,R=80,pt=(i,v)=>{const a=-Math.PI/2+i*Math.PI*2/G.length,r=R*clamp(v,0,99)/99;return[cx+Math.cos(a)*r,cy+Math.sin(a)*r]};
   let s=`<svg class="radar" viewBox="0 0 250 250">`;for(const lv of [33,66,99]){s+=`<polygon points="${G.map((g,i)=>pt(i,lv).join(",")).join(" ")}" fill="none" stroke="#d8cfee" stroke-width="1.5"/>`}
