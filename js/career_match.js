@@ -47,6 +47,7 @@ const cRole=p=>CROLE[p.var]||CROLE.metro;
 
 // ---------- match state ----------
 let CM=null;
+const C_LINECOL={gk:"#e6a400",df:"#2f6fe0",cm:"#1fa65a",am:"#1fa65a",wg:"#e53950",fw:"#e53950"};
 // ---------- recorder (analysis tool): events + 5 Hz samples, only when M.rec ----------
 function cmLog(type,o){const M=CM;if(!M||!M.rec)return null;const e=Object.assign({type,t:Math.round(M.clock*100)/100},o);M.log.push(e);return e}
 function cmResolve(res,by){const M=CM;if(!M||!M.open)return;const e=M.open,B=M.ball;e.res=res;e.rx=Math.round(B.x);e.ry=Math.round(B.y);if(by)e.rp=by.id;e.dur=Math.round((M.clock-e.t)*100)/100;M.open=null}
@@ -68,7 +69,7 @@ function cmNew(o){const rnd=cRng(o.seed||Date.now());
     ball:{x:CFD.MX,y:CFD.GC,z:0,vx:0,vy:0,vz:0,own:null,last:null,lastT:-1,rk:false,spin:0},
     teams:o.teams.map((tm,i)=>({i,name:tm.name,color:tm.color,band:cBand(tm.color),phil:tm.phil,tac:Object.assign({},CPHIL[tm.phil]||CPHIL.pulse,tm.tac||{}),gk:null})),
     me:null,stats:{pass:0,passOk:0,shot:0,onT:0,goal:0,ast:0,key:0,tkl:0,int:0,drb:0,lost:0,foul:0,inZone:0,zoneN:0,touch:0},pend:null,stealT:-9,koT:1};
-  const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Math.floor(r()*11):0,back=r()<.08?1+Math.floor(r()*6):0;return{color,hat:typeof lookEnc==="function"?lookEnc({hat,face,fit:0,back}):hat%8,eye:Math.floor(r()*(typeof EYES!=="undefined"?EYES.length:4))}};
+const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Math.floor(r()*11):0,back=r()<.08?1+Math.floor(r()*6):0;return{color,hat:typeof lookEnc==="function"?lookEnc({hat,face,fit:0,back}):hat%8,eye:Math.floor(r()*(typeof EYES!=="undefined"?EYES.length:4))}};
   const names=["두부","만두","호떡","콩떡","식빵","젤리","쫀득","찹쌀","단무지","말랑","보리","감자","고구마","떡볶","순대","라면","김밥","우동","꿀떡","치즈","모찌","호빵","깨비","도토리","마루","몽실","뭉치","별이","쿠키","팥빙"];let ni=Math.floor(rnd()*names.length);
   for(let t=0;t<2;t++){const T=M.teams[t],lv=o.teams[t].lv||52;
     const gk={id:t*10,t,gk:true,pos:"gk",x:cOX(t)+cSg(t)*30,y:CFD.GC,vx:0,vy:0,dir:{x:cSg(t),y:0},st:o.teams[t].flat?cFlat(o.teams[t].flat):cGen("cm","metro",lv,rnd),dist:0,sta:1,s:"ok",until:0,human:false,look:cLook(rnd,cGkCol(o.teams,t)),name:names[(ni++)%names.length],kst:0,kdv:0,kuntil:0,krt:0,ksv:0,kerr:0,br:{}};
@@ -451,15 +452,16 @@ function cmDrawBall(B){const x=B.x,y=B.y,h=B.z||0,R=CFD.BR;ctx.fillStyle="rgba(0
 function cmDrawPlayer(p,t){const M=CM,col=p.gk?p.look.color:M.teams[p.t].color,me=p===M.me,own=M.ball.own===p;
   if(own){ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.45);ctx.strokeStyle="#000";ctx.lineWidth=9;ctx.beginPath();ctx.arc(0,0,40,0,7);ctx.stroke();ctx.strokeStyle=col;ctx.lineWidth=5;ctx.stroke();ctx.restore()}
   if(me){ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.45);ctx.strokeStyle="#ffcf3d";ctx.lineWidth=4;ctx.setLineDash([8,6]);ctx.beginPath();ctx.arc(0,0,48,t*2,t*2+6.28);ctx.stroke();ctx.restore()}
-  const lay=p.gk&&(p.kst===1||p.kst===2);const c={x:p.x-PW/2,y:p.y-PH+8,f:p.dir.x>=0?1:-1,s:p.s==="tumble"||p.s==="down"?"tumble":"ok",color:col,hat:p.look.hat||0,eye:p.look.eye||0,name:me?CPOS[p.pos].ab+" "+p.name:"",isMe:me,
-    moving:Math.hypot(p.vx,p.vy)>30||(p.gk&&p.mv>0),og:1,sp:performance.now()-(p.shoveT||-1e9),band:p.gk?undefined:M.teams[p.t].band,noLabel:!me,noSh:false,peer:"c"+p.id};
+  const lay=p.gk&&(p.kst===1||p.kst===2);const c={x:p.x-PW/2,y:p.y-PH+8,f:p.dir.x>=0?1:-1,s:p.s==="tumble"||p.s==="down"?"tumble":"ok",color:col,hat:p.look.hat||0,eye:p.look.eye||0,name:"",isMe:me,
+    moving:Math.hypot(p.vx,p.vy)>30||(p.gk&&p.mv>0),og:1,sp:performance.now()-(p.shoveT||-1e9),band:p.gk?undefined:M.teams[p.t].band,noLabel:true,noSh:false,peer:"c"+p.id};
   ctx.save();if(lay){ctx.translate(p.x,p.y-PH/2);ctx.rotate((p.kdv||1)*cSg(p.t)*1.2);ctx.translate(-p.x,-(p.y-PH/2))}if(p.s==="slide"){ctx.translate(p.x,p.y-10);ctx.rotate(p.dir.x>=0?1.1:-1.1);ctx.translate(-p.x,-(p.y-10))}
   drawChar(ctx,c,t);ctx.restore();
   if(p.gk){for(const s of [-1,1]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(p.x+s*PW*.62,p.y-PH*.45,10,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(p.x+s*PW*.62,p.y-PH*.45,7.5,0,7);ctx.fill()}}
-  if(!me){const ab=p.gk?"GK":CPOS[p.pos].ab,y=p.y-PH-16;ctx.font=`13px ${FONT_B}`;const nw=ctx.measureText(p.name).width,w=nw+34,x0=p.x-w/2;ctx.globalAlpha=.92;
-    ctx.fillStyle="rgba(18,13,34,.72)";roundRect(ctx,x0,y-12,w,18,7);ctx.fill();ctx.fillStyle=p.gk?p.look.color:M.teams[p.t].color;roundRect(ctx,x0+2,y-10,26,14,5);ctx.fill();
-    ctx.textAlign="center";ctx.fillStyle=cBand(p.gk?p.look.color:M.teams[p.t].color);ctx.font=`bold 10px ${FONT_B}`;ctx.fillText(ab,x0+15,y+1);ctx.fillStyle="#f4eefc";ctx.font=`13px ${FONT_B}`;ctx.textAlign="left";ctx.fillText(p.name,x0+31,y+2);ctx.globalAlpha=1}
   if(p.offs&&p.t===M.me?.t){ctx.textAlign="center";outlined(ctx,"오프사이드",p.x,p.y-PH-24,"#ffb3b3",14,FONT_B,4)}}
+function cmDrawLabel(p){const M=CM,me=p===M.me,ab=p.gk?"GK":CPOS[p.pos].ab,lc=C_LINECOL[p.gk?"gk":p.pos],y=p.y-PH-20;ctx.font=`19px ${FONT_D}`;const aw=ctx.measureText(ab).width+16;ctx.font=`12px ${FONT_B}`;const nm=me?p.name+" (나)":p.name,nw=ctx.measureText(nm).width;
+    const w=aw+6+nw+8,x0=p.x-w/2;ctx.fillStyle="#000";roundRect(ctx,x0-2,y-17,aw+4,28,9);ctx.fill();ctx.fillStyle=lc;roundRect(ctx,x0,y-15,aw,24,7);ctx.fill();
+    ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font=`19px ${FONT_D}`;ctx.fillText(ab,x0+aw/2,y+4);
+    ctx.textAlign="left";outlined(ctx,nm,x0+aw+6,y+3,me?"#ffcf3d":"#f4eefc",12,FONT_B,3)}
 function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
   const focus=me?{x:me.x*.65+B.x*.35,y:me.y*.65+B.y*.35}:B;M.cam=M.cam||{x:focus.x,y:focus.y};M.cam.x+=(focus.x-M.cam.x)*.12;M.cam.y+=(focus.y-M.cam.y)*.12;
   const cx=clamp(M.cam.x-W/2,-60,CFD.WW-W+60),cy=clamp(M.cam.y-H/2,-60,CFD.WH-H+60);
@@ -469,6 +471,7 @@ function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
   if(me&&cU(me.t,me.x)>.6){const defs=M.ps.filter(q=>q.t!==me.t).map(q=>cU(me.t,q.x)).sort((a,c)=>c-a),u=Math.max(defs[1]||0,2/3),x=cX(me.t,u);ctx.save();ctx.strokeStyle="rgba(255,90,110,.75)";ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(x,CFD.Y0);ctx.lineTo(x,CFD.Y1);ctx.stroke();ctx.restore()}
   const list=M.ps.map(p=>({k:p.y,p}));list.push({k:B.y+(B.own&&B.own.dir.y>-.35?12:0),b:1});list.sort((a,c)=>a.k-c.k);
   for(const it of list){if(it.b)cmDrawBall(B);else cmDrawPlayer(it.p,t)}
+  for(const p of M.ps)cmDrawLabel(p);
   cmDrawGoalsTop();
   // charge ring + where the shot goes
   if(me&&CK.hold.d&&B.own===me){const pw=clamp((performance.now()-CK.hold.d)/900,0,1),g=cmGreen(me);ctx.lineWidth=8;ctx.strokeStyle="#000";ctx.beginPath();ctx.arc(me.x,me.y-30,40,-Math.PI/2,Math.PI*1.5);ctx.stroke();
