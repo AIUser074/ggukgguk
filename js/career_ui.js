@@ -87,7 +87,7 @@ const carCol=v=>v>=75?"#2fbf62":v>=65?"#9ccc3a":v>=55?"#ffc02e":v>=45?"#ff9440":
 .touch #carHud .cx{display:block;top:14%;bottom:auto;left:max(12px,3%);transform:none}
 #carHud .pad{display:none}
 .touch #carHud .pad{display:block}
-#carHud .joy{pointer-events:auto;position:absolute;left:0;bottom:0;width:45%;height:70%}
+#carHud .joy{pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;position:absolute;left:0;bottom:0;width:45%;height:70%}
 #carHud .joy .ring{position:absolute;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(0,0,0,.18);display:none}
 #carHud .joy .knob{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:rgba(255,255,255,.8);border:3px solid #000;display:none}
 #carHud .bt{pointer-events:auto;position:absolute;border-radius:50%;border:3px solid #000;color:#fff;font:15px 'Black Han Sans',Jua,sans-serif;display:grid;place-items:center;text-shadow:0 2px 0 #000;box-shadow:0 4px 0 rgba(0,0,0,.6);touch-action:none;user-select:none;-webkit-user-select:none;opacity:.88}
