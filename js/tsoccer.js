@@ -215,7 +215,7 @@ addMode("tsoc",{name:"탑다운 축구",icon:"🥅",desc:"패스 주고받고 �
       walls.push({x:sg<0?gx-GD:gx,y:GY0-14,w:GD,h:10,z:8,top:"#e8e8f0",side:"#b8b8c8"},{x:sg<0?gx-GD:gx,y:GY1+4,w:GD,h:10,z:8,top:"#e8e8f0",side:"#b8b8c8"},{x:sg<0?gx-GD-10:gx+GD,y:GY0-14,w:10,h:GY1-GY0+28,z:8,top:"#e8e8f0",side:"#b8b8c8"});
       walls.push({x:sg<0?gx-10:gx,y:GY0,w:10,h:GY1-GY0,z:0,inv:1}); // players stay out of the goals
       rocks.push({x:gx,y:GY0-2,r:6,fpost:1},{x:gx,y:GY1+2,r:6,fpost:1})}
-    rocks.push(xtL.ballRock={x:(X0+X1)/2,y:FB.GC,r:FB.BR,fb:1});xtL.gkRock=[0,1].map(k=>{const r={x:k?X1-30:X0+30,y:FB.GC,r:22,gk:k};rocks.push(r);return r});
+    rocks.push(xtL.ballRock={x:(X0+X1)/2,y:FB.GC,r:-99,fb:1}); /* drawn & sorted like a rock, but nobody bumps into it (it used to shove the carrier back on every turn) */xtL.gkRock=[0,1].map(k=>{const r={x:k?X1-30:X0+30,y:FB.GC,r:22,gk:k};rocks.push(r);return r});
     return{id:"pitch",w:1900,h:1160,walls,rocks,void:"#22602c",floor:fbFloor,top:fbTop,spawn:()=>({x:950-PW/2,y:FB.GC-PH})}},
   arena(){return tdMap()},
   start(){G.ts={b:[0,0,0,0],sc:[0,0],gl:-1,glT:0,ko:0,q:{},gs:{},ks:[],hold:null,lt:null,own:null,ev:null,end:G.st+fbT()*1000,t:0};xtL.ball=null;xtL.ks=null;fbKickoff(G.ts)},
