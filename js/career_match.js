@@ -425,7 +425,7 @@ function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};i
     const l=cDist(f,L);if(l<500||l>1500)continue;const Tf=.8+l/1300;if(Tf>tau+.1)continue;const nb=byp(L);if(nb<2)continue;
     {const vxy=l*.223/(1-Math.exp(-.223*Tf)),roll=vxy*Math.exp(-.223*Tf)*.5/1.02,ux=(L.x-f.x)/l,uy=(L.y-f.y)/l,E={x:L.x+ux*roll,y:L.y+uy*roll};if(E.y<CFD.Y0+20||E.y>CFD.Y1-20||(E.x-cGX(t))*sg>-30)continue}
     let dm=9;for(const o of M.ps){if(o.t===t||o.red)continue;const inBox=Math.abs(L.x-cGX(t))<CFD.BOXD&&Math.abs(L.y-CFD.GC)<CFD.BOXH;if(o.gk&&!inBox)continue;const s=o.gk?380:cmSpeed(o)*1.2;dm=Math.min(dm,Math.max(0,cDist(o,L)-40)/s+(o.gk?0:cLag(o,L,s))+.1-tau)}
-    if(dm<.3)continue;const prog=(L.x-f.x)*sg/450,sc=.05+clamp(prog,0,1.8)*.65+Math.min(dm,.8)*.5+(run?.35:0)+Math.min(nb,4)*.15*vis+(Math.abs(L.x-cGX(t))<CFD.BOXD+120?.25:0)-Math.abs(da)*.4-(1-lp/100)*.8;
+    if(dm<.22)continue;const prog=(L.x-f.x)*sg/450,sc=.15+clamp(prog,0,1.8)*.65+Math.min(dm,.8)*.5+(run?.35:0)+Math.min(nb,4)*.15*vis+(Math.abs(L.x-cGX(t))<CFD.BOXD+120?.25:0)-Math.abs(da)*.4-(1-lp/100)*.8;
     if(!best||sc>best.sc)best={x:L.x,y:L.y,k:"l",lob:1,sc,q}}}
   return best}
 function cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.ball.x,y:M.ball.y};let best=null;
