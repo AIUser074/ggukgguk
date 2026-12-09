@@ -182,10 +182,13 @@ function cmShotTarget(p,d,pw,perfect){const t=p.t,gx=cGX(t),sg=cSg(t),B=CM.ball,
   if(Math.abs(off)>1.05||d.x*sg<.05||dist>1400)return null;
   const raw=clamp(B.y+d.y*(tx/(Math.abs(d.x)<.05?.05*sg:d.x)),CFD.GY0-90,CFD.GY1+90),side=Math.abs(raw-CFD.GC)<6?(off>=0?1:-1):Math.sign(raw-CFD.GC),corner=CFD.GC+side*(CFD.GH/2-34);
   const w=clamp(.25+.55*pw*(.6+p.st.sho/250),0,.9)*(1-clamp((dist-700)/700,0,1)*.6);return{x:gx+sg*30,y:raw+(corner-raw)*w}}
-function cmShoot(p,d,pw,perfect,exact){const M=CM,B=M.ball,tg=exact?null:cmShotTarget(p,d,pw,perfect);let dx=d.x,dy=d.y;if(tg){dx=tg.x-B.x;dy=tg.y-B.y}
-  const press=1+cPressure(p)*(.45+(1-p.st.com/100)),err=(.065+(1-p.st.sho/100)*.33)*press*(.4+Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y)/600)*(M_r()+M_r()-1)*(.6+pw*.6)*(perfect?.55:1+(p.human?Math.min(.8,Math.abs(pw-(cmGreen(p)[0]+cmGreen(p)[1])/2)*2.2):0))*(1.15-.15*clamp(p.sta,0,1));
+function cmShoot(p,d,pw,perfect,exact){const M=CM,B=M.ball;
+  // bots use the same gauge as the player: they 'hold' toward the sweet spot with a timing error that depends on composure
+  if(!p.human){const g=cmGreen(p),c=(g[0]+g[1])/2;pw=clamp(c+(M_r()+M_r()-1)*(.08+(1-p.st.com/100)*.3),.3,1);perfect=pw>=g[0]&&pw<=g[1]}
+  const tg=exact?null:cmShotTarget(p,d,pw,perfect);let dx=d.x,dy=d.y;if(tg){dx=tg.x-B.x;dy=tg.y-B.y}
+  const press=1+cPressure(p)*(.45+(1-p.st.com/100)),err=(.065+(1-p.st.sho/100)*.33)*press*(.4+Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y)/600)*(M_r()+M_r()-1)*(.6+pw*.6)*(perfect?.7:1+Math.min(.8,Math.abs(pw-(cmGreen(p)[0]+cmGreen(p)[1])/2)*2.2))*(1.15-.15*clamp(p.sta,0,1));
   let a=Math.atan2(dy,dx)+err;const v=(540+pw*780)*(.85+p.st.sho/400)*(perfect?1.04:1);let curl=0;
-  {const sd0=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y),fin=(p.st.sho+p.st.ctl)/2;if(sd0>300&&sd0<690&&fin>68&&(!p.human&&M_r()<(fin-60)/170)){const ty=B.y+Math.sin(a)*(Math.abs(cGX(p.t)-B.x)/Math.max(.2,Math.abs(Math.cos(a))));const side=Math.sign(ty-CFD.GC)||1,dirS=Math.sign(Math.cos(a))||1;
+  {const sd0=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y),fin=(p.st.sho+p.st.ctl)/2;if(sd0>300&&sd0<690&&fin>68&&(perfect?M_r()<.75:M_r()<(fin-60)/170)){const ty=B.y+Math.sin(a)*(Math.abs(cGX(p.t)-B.x)/Math.max(.2,Math.abs(Math.cos(a))));const side=Math.sign(ty-CFD.GC)||1,dirS=Math.sign(Math.cos(a))||1;
     // bend it from outside the post back in: spin sign so the ball turns toward the goal centre
     curl=-side*dirS*(.9+fin/250);a=cAimCurl(B,a,v,curl,cGX(p.t),ty)}}
   // driven shots from range are struck through the air (less roll drag); aim height: perfect = under the bar, else it can fly over
@@ -201,7 +204,7 @@ function cmSkill(p,kind){const M=CM,B=M.ball;if(B.own!==p||M.clock<p.skCd||p.s!=
   if(kind==="side"){const s=opp&&((opp.x-p.x)*-d.y+(opp.y-p.y)*d.x)>0?-1:1,sd={x:-d.y*s*.8+d.x*.6,y:d.x*s*.8+d.y*.6},l=Math.hypot(sd.x,sd.y);p.vx=sd.x/l*cmSpeed(p)*1.9;p.vy=sd.y/l*cmSpeed(p)*1.9;p.dir={x:sd.x/l,y:sd.y/l};p.dash=M.clock+.2}
   else if(kind==="back"){p.dir={x:-d.x,y:-d.y};p.vx=p.vy=0}
   else if(kind==="fwd"){p.vx=d.x*cmSpeed(p)*1.8;p.vy=d.y*cmSpeed(p)*1.8;p.dash=M.clock+.22}
-  else if(kind==="feint"){for(const q of M.ps)if(q.t!==p.t&&!q.gk&&cDist(q,p)<160)q.fooled=M.clock+(q.human?0:.45)}
+  else if(kind==="feint"){for(const q of M.ps)if(q.t!==p.t&&!q.gk&&cDist(q,p)<160)q.fooled=M.clock+.4}
   cmLog("skill",{p:p.id,tm:p.t,kind,ok,x:Math.round(p.x),y:Math.round(p.y),vs:opp?opp.id:null});
   if(ok){p.imm=M.clock+.5;if(p===M.me)M.stats.drb++;popup(p.x,p.y-88,{side:"제치기!",back:"드래그백!",fwd:"치고 나가기!",feint:"페인트!"}[kind],"#fff")}
   else{cmRelease(p,(M_r()-.5)*200+d.x*120,(M_r()-.5)*200+d.y*120,0,"x");p.clCd=M.clock+.5;if(p===M.me)M.stats.lost++}
@@ -259,7 +262,7 @@ function cmStep(dt){const M=CM;if(!M||M.phase==="end")return;M.t+=dt;
 function cmDblTick(){const M=CM,D=M.dbl;if(!D)return;const B=M.ball,o=B.own;let res=null;if(o&&o.t===D.tm)res="won";else if(o&&o!==D.car)res="passed";else if(!o&&B.last===D.car&&M.clock-D.t0>.1)res="passed";else if(o===D.car&&M.ps.filter(q=>q.t===D.tm&&cDist(q,o)<110).length===0)res="beaten";else if(M.clock-D.t0>3)res="held";
   if(res){cmLog("combo",{kind:"double",res,tm:D.tm,vs:D.car.id,x:Math.round(B.x),y:Math.round(B.y)});M.dbl=null}}
 function cmContact(dt){const M=CM,B=M.ball,o=B.own;cmDblTick();if(!o||o.gk||o.red)return;const sp=Math.hypot(o.vx,o.vy);
-  for(const q of M.ps){if(q.t===o.t||q.gk||q.red||q.s!=="ok"||q.human&&!q.spr)continue;const d=cDist(q,o);if(d>CFD.R*2+10)continue;
+  for(const q of M.ps){if(q.t===o.t||q.gk||q.red||q.s!=="ok")continue;const d=cDist(q,o);if(d>CFD.R*2+10)continue;
     const fr=((q.x-o.x)*o.dir.x+(q.y-o.y)*o.dir.y)/(d||1);if(fr>.65||fr<-.75)continue;// beside him, not in front/behind
     const ds=(q.st.str-o.st.str)/100;o.cs=clamp(.12+ds*.45,.02,.4);o.csT=M.clock+.12;q.cs=clamp(.06-ds*.4,0,.3);q.csT=M.clock+.12;
     if(M.clock<(q.tkCd||0)||M.clock<(o.imm||0)||sp<60)continue;
@@ -277,7 +280,7 @@ function cmMove(dt){const M=CM;
     else if(p.s==="down"||p.s==="tumble"){p.vx*=Math.pow(.05,dt);p.vy*=Math.pow(.05,dt)}
     else if(M.clock<(p.dash||0)){}
     else{const l=Math.hypot(p.ix,p.iy);let ix=p.ix,iy=p.iy;if(l>1){ix/=l;iy/=l}
-      if(M.clock<(p.fooled||0)){ix=-ix*.6;iy=-iy*.6}
+      if(M.clock<(p.fooled||0)){if(p.human){ix*=.25;iy*=.25}else{ix=-ix*.6;iy=-iy*.6}}
       // limited force: getting up to speed takes a moment, braking and turning are quicker but never instant
       const dvx=ix*sp-p.vx,dvy=iy*sp-p.vy,dl=Math.hypot(dvx,dvy);if(dl>.01){const cur=Math.hypot(p.vx,p.vy),along=cur>1?(dvx*p.vx+dvy*p.vy)/(cur*dl):1;
         // momentum: speed builds up quickly at first and tapers toward top speed (~1s to 90% at acc 99); braking/cutting back is quicker
@@ -315,7 +318,7 @@ function cmBallStep(dt){const M=CM,B=M.ball,o=B.own;
   if(B.held){const k=B.held;B.x=k.x+cSg(k.t)*16;B.y=k.y+4;B.vx=B.vy=0;if(k.kst!==3)B.held=null}}
 // whoever reaches a ground ball takes it; against a carrier it's a poke the shield can stop
 function cmClaims(){const M=CM,B=M.ball;if(B.held||B.z>24)return;const o=B.own;
-  for(const p of M.ps){if(p.gk||p.red||p===o||p.s==="down"||p.s==="tumble"||M.clock<p.clCd)continue;const d=cDist(p,B);if(d>CFD.R+CFD.BR+6+(!o&&p.human&&(B.to===p||M.kick&&M.kick.by.t===p.t)?16:0))continue;
+  for(const p of M.ps){if(p.gk||p.red||p===o||p.s==="down"||p.s==="tumble"||M.clock<p.clCd)continue;const d=cDist(p,B);if(d>CFD.R+CFD.BR+6+(!o&&(B.to===p||p.human&&M.kick&&M.kick.by.t===p.t)?16:0))continue;
     if(!o){if(B.rk&&Math.hypot(B.vx,B.vy)>950)continue;if(M.kick&&M.kick.by.t!==p.t&&M.kick.kind!=="x"&&M.clock-M.kick.t<.07)continue;
       if(p.offs){p.offs=false;cmLog("offside",{p:p.id,tm:p.t,x:Math.round(p.x),y:Math.round(p.y)});M.msg={text:"오프사이드!",t:M.clock};if(typeof sfx==="function")sfx("whistle",.6);cmRestart("fk",p.t===0?1:0,clamp(p.x,CFD.X0+40,CFD.X1-40),clamp(p.y,CFD.Y0+20,CFD.Y1-20),null);return}
       const spd=Math.hypot(B.vx,B.vy);
@@ -639,7 +642,7 @@ function cmHumanAct(p,a,hold,oneTouch){const M=CM,B=M.ball,sg=cSg(p.t);if(p.red)
   if(a==="s"){M.call={p,t:M.clock};popup(p.x,p.y-90,"패스 줘!","#fff")}else if(a==="w"){M.run={p,t:M.clock};popup(p.x,p.y-90,"침투!","#fff")}}
 // the sweet spot of the shot gauge: where it sits depends on distance (closer = place it, further = hit it), how wide it is on
 // composure/shooting, and it shrinks under pressure and when tired. Hitting it only *helps* (tighter error, a bit more pace).
-const cmGreen=p=>{const B=CM.ball,d=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y),c=clamp(.7+d/1700*.3,.7,.92),w=Math.max(.018,.02+p.st.com/2600+p.st.sho/4200-cPressure(p)*.022-(1-clamp(p.sta,0,1))*.04);return[c-w,c+w]};
+const cmGreen=p=>{const B=CM.ball,d=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y),c=clamp(.6+d/1700*.32,.6,.9),w=Math.max(.015,.015+p.st.com/4000+p.st.sho/6000-cPressure(p)*.022-(1-clamp(p.sta,0,1))*.04);return[c-w,c+w]};
 function cmSkillKey(){const M=CM,p=M&&M.me;if(!p||M.ball.own!==p||M.phase!=="play")return;
   const ax=(CK.right?1:0)-(CK.left?1:0)+(CK.jx||0),ay=(CK.down?1:0)-(CK.up?1:0)+(CK.jy||0);if(!ax&&!ay){cmSkill(p,"feint");return}
   const d=cmNorm({x:ax,y:ay}),dot=d.x*p.dir.x+d.y*p.dir.y;cmSkill(p,dot>.6?"fwd":dot<-.5?"back":"side")}
