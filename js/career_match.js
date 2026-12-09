@@ -718,8 +718,7 @@ function cmDrawPlayer(p,t){const M=CM,col=p.gk?p.look.color:M.teams[p.t].color,m
   {const o=M.ball.own;if(o&&o.t!==p.t&&!p.gk&&M.clock>=(p.bt||0)&&cDist(p,o)<170&&cmCommitted(p,o)>.6){// he's diving in — the moment to go past him
     const a=Math.atan2(o.y-p.y,o.x-p.x),k=.8+.2*Math.sin(t*18);ctx.save();ctx.translate(p.x,p.y);ctx.scale(1,.45);ctx.lineCap="round";
     ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=12;ctx.beginPath();ctx.arc(0,0,40,a-1,a+1);ctx.stroke();ctx.strokeStyle="rgba(255,106,43,"+k+")";ctx.lineWidth=7;ctx.stroke();
-    ctx.fillStyle="rgba(255,106,43,"+k+")";ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(Math.cos(a)*68,Math.sin(a)*68);ctx.lineTo(Math.cos(a-.3)*46,Math.sin(a-.3)*46);ctx.lineTo(Math.cos(a+.3)*46,Math.sin(a+.3)*46);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();
-    ctx.textAlign="center";outlined(ctx,"!",p.x,p.y-PH*CFD.S-30,"#ff6a2b",26,FONT_B,5)}}
+    ctx.fillStyle="rgba(255,106,43,"+k+")";ctx.strokeStyle="rgba(0,0,0,.45)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(Math.cos(a)*68,Math.sin(a)*68);ctx.lineTo(Math.cos(a-.3)*46,Math.sin(a-.3)*46);ctx.lineTo(Math.cos(a+.3)*46,Math.sin(a+.3)*46);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore();}}
   const lay=p.gk&&(p.kst===1||p.kst===2);const c={x:p.x-PW/2,y:p.y-PH+8,f:p.dir.x>=0?1:-1,s:p.s==="tumble"||p.s==="down"?"tumble":"ok",color:col,hat:p.look.hat||0,eye:p.look.eye||0,name:"",isMe:me,
     moving:Math.hypot(p.vx,p.vy)>30||(p.gk&&p.mv>0),og:1,sp:-1,band:p.gk?undefined:M.teams[p.t].band,noLabel:true,noSh:false,peer:"c"+p.id};
   ctx.save();ctx.translate(p.x,p.y);ctx.scale(CFD.S,CFD.S);ctx.translate(-p.x,-p.y);if(lay){ctx.translate(p.x,p.y-PH/2);ctx.rotate((p.kdv||1)*cSg(p.t)*1.2);ctx.translate(-p.x,-(p.y-PH/2))}if(p.s==="slide"){ctx.translate(p.x,p.y-10);ctx.rotate(p.dir.x>=0?1.1:-1.1);ctx.translate(-p.x,-(p.y-10))}
