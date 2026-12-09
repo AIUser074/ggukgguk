@@ -128,7 +128,7 @@ const carRoot=document.createElement("div");carRoot.id="career";carRoot.hidden=t
 const carHud=document.createElement("div");carHud.id="carHud";carHud.hidden=true;
 carHud.innerHTML=`<button class="cx" data-x>⏸ 일시정지</button><div class="pad"><div class="joy"><div class="ring"></div><div class="knob"></div></div>
 <div class="bt bD" data-k="KeyD">슛<small>D</small></div><div class="bt bS" data-k="KeyS">패스<small>S</small></div><div class="bt bW" data-k="KeyW">스루<small>W</small></div>
-<div class="bt bA" data-k="KeyA">띄우기<small>A</small></div><div class="bt bQ" data-k="KeyQ">기술<small>Q</small></div><div class="bt bE" data-k="KeyE">질주<small>E</small></div></div>`;
+<div class="bt bA" data-k="KeyA">띄우기<small>A</small></div><div class="bt bQ" data-k="KeyQ">제치기<small>Q</small></div><div class="bt bE" data-k="KeyE">질주<small>E</small></div></div>`;
 const carPause=document.createElement("div");carPause.id="carPause";carPause.hidden=true;
 carPause.innerHTML=`<div class="box"><h3>⏸ 일시정지</h3><button class="go" data-r>계속하기</button><button data-q>경기 포기</button></div>`;
 (document.querySelector(".stage")||document.body).append(carHud,carPause);
@@ -194,7 +194,7 @@ function carHub(){const S=CAR.save;CAR.scr="hub";carShow();const st=S.stats,g=S.
   <div class="kv"><div><b>${n}</b><small>경기</small></div><div><b>${avg}</b><small>평균 평점</small></div><div><b>${goals}</b><small>골</small></div><div><b>${ast}</b><small>도움</small></div></div>
   <div class="step"><h3>최근 경기</h3><div class="hist">${n?g.slice(-8).reverse().map(x=>`<span>${x.res} ${x.s} vs ${carEsc(x.op)} · <b style="color:${x.r>=7?"#0f8a3a":x.r<6?"#d33":"#2b1f4f"}">${x.r.toFixed(1)}</b></span>`).join(""):`<span>아직 경기가 없어 — 친선 경기로 데뷔해봐!</span>`}</div></div>
   <div class="step"><h3>능력치</h3><div class="srows">${CSTATS.map(([k,nm])=>`<div class="srow" style="grid-template-columns:78px 1fr 34px"><span>${nm}</span><div class="sbar"><i style="width:${st[k]}%;background:${carCol(st[k])}"></i></div><span class="v" style="color:${carCol(st[k])}">${st[k]}</span></div>`).join("")}</div></div>
-  <div class="step"><h3>조작</h3><div class="sub" style="margin:0;line-height:1.7">방향키 이동 · <b>E</b> 질주 · <b>S</b> 패스 · <b>W</b> 꾹 눌러 스루패스 (방향+세기, 누르는 중 <b>A</b> = 로빙) · <b>A</b> 띄우기/크로스 · <b>D</b> 꾹 눌러 슛 (초록 구간에서 떼면 정확도↑ · 거리·압박·체력 따라 구간이 바뀜)<br>수비: <b>S</b> 태클 (가까우면 발 태클, 달리며 멀면 슬라이딩) · <b>A</b> 꾹 따라붙기 · 공 없을 때 <b>S</b> 패스 요청 · <b>W</b> 침투 요청 · <b>Q</b> 기술: 방향 없이 페인트(자리 잡은 수비를 끌어냄) · 앞 치고 나가기(공을 앞으로 차고 경주) · 옆 제치기 · 뒤 드래그백 — 수비가 달려들 때 써야 먹힘</div></div>
+  <div class="step"><h3>조작</h3><div class="sub" style="margin:0;line-height:1.7">방향키 이동 · <b>E</b> 질주 · <b>S</b> 패스 · <b>W</b> 꾹 눌러 스루패스 (방향+세기, 누르는 중 <b>A</b> = 로빙) · <b>A</b> 띄우기/크로스 · <b>D</b> 꾹 눌러 슛 (초록 구간에서 떼면 정확도↑ · 거리·압박·체력 따라 구간이 바뀜)<br>수비: <b>S</b> 태클 (가까우면 발 태클, 달리며 멀면 슬라이딩) · <b>A</b> 꾹 따라붙기 · 공 없을 때 <b>S</b> 패스 요청 · <b>W</b> 침투 요청 · <b>Q</b>+방향 제치기: 수비가 달려들 때(주황 표시) 빈 쪽으로 치면 뚫림, 버티는 수비 정면은 막힘 · 앞이 비었으면 길게 치고 달리기 · 뒤로 하면 끌고 돌기 · 수비 앞에서 속도를 확 줄이거나 꺾으면 수비가 낚여 달려듦</div></div>
   <label class="ttest"><input type="checkbox" data-test ${CAR_TEST?"checked":""}> 🧪 엔진 테스트 모드 <small>모든 선수 능력치 99 · 기록·성장 반영 안 함</small></label>
   <div class="cta"><button class="cbtn go" data-play>⚽ 친선 경기 시작</button><button class="cbtn" data-redo>✏ 다시 만들기</button><button class="cbtn" data-lobby>↩ 대기실로</button></div>
   </div></div></div></div>`;carAvatar(S.look)}
