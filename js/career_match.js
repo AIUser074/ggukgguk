@@ -263,6 +263,12 @@ function cmSkill(p,dirIn){const M=CM,B=M.ball;if(B.own!==p||M.clock<p.skCd||p.s!
   else if(res==="blocked"){p.vx*=.2;p.vy*=.2}
   if(typeof sfx==="function")sfx("throw",.4)}
 // change of pace / direction in front of a defender baits him: a poor reader steps in (commits) — that's the moment to go past
+// 탈압박 턴: shield it and spin away from the men closing in (control + strength + dribbling vs their tackling)
+function cmTurnOut(p){const M=CM,B=M.ball;if(B.own!==p||M.clock<(p.turnCd||0))return false;const pr=M.ps.filter(o=>o.t!==p.t&&!o.gk&&!o.red&&cDist(o,p)<110);if(pr.length<1)return false;
+  p.turnCd=M.clock+1.6;let cx=0,cy=0;for(const o of pr){cx+=o.x;cy+=o.y}cx/=pr.length;cy/=pr.length;let d=cmNorm({x:p.x-cx,y:p.y-cy});const G=cmNorm({x:cGX(p.t)-p.x,y:CFD.GC-p.y});if(d.x*G.x+d.y*G.y<-.7)d=cmNorm({x:d.x+G.y*.6*Math.sign(d.y||1),y:d.y});
+  const def=pr.reduce((s,o)=>s+cS(o.st.tac),0)/pr.length,ch=clamp(.12+cS(p.st.ctl)*.34+cS(p.st.str)*.16+cS(p.st.dri)*.22+cS(p.st.com)*.1-def*.3-(pr.length-1)*.1,.03,.9),ok=M_r()<ch;
+  p.dir=d;p.vx=d.x*cmSpeed(p)*(ok?1.45:1.1);p.vy=d.y*cmSpeed(p)*(ok?1.45:1.1);p.dash=M.clock+.22;if(ok)for(const o of pr.sort((a,c)=>cDist(a,p)-cDist(c,p)).slice(0,2))cmBeaten(o,p,.32);
+  cmLog("turn",{p:p.id,tm:p.t,ok,n:pr.length,x:Math.round(p.x),y:Math.round(p.y)});if(ok&&p===M.me)popup(p.x,p.y-88,"탈압박!","#fff");return true}
 function cmBaitTick(dt){const M=CM,o=M.ball.own;if(!o||o.gk||o.red){return}const sp=Math.hypot(o.vx,o.vy),pv=o.bpv??sp,pd=o.bpd||o.dir;o.bpv=sp*.2+pv*.8;
   const turn=sp>120?(o.vx*pd.x+o.vy*pd.y)/sp:1;o.bpd=sp>60?{x:o.vx/sp,y:o.vy/sp}:pd;
   const jolt=(pv-sp>110&&pv>170)||(turn<.35&&sp>150);if(!jolt||M.clock<(o.baitCd||0))return;o.baitCd=M.clock+.6;
@@ -282,7 +288,7 @@ function cmTackleHit(p,pre){const M=CM,B=M.ball,o=B.own;
   const ox=p.x-o.x,oy=p.y-o.y,l=Math.hypot(ox,oy)||1,dot=(ox*o.dir.x+oy*o.dir.y)/l,far=cDist(B,o)>44;
   if(dot<-.35&&!p.human&&M_r()<.55+cIQx(p,"d")*.43){if(M.rec)M.log[M.log.length-1].res="whiff";return}// ended up behind him: a defender with any sense pulls out
   if(dot<-.35&&M_r()<.55){if(M.rec)M.log[M.log.length-1].res="foul";cmFoul(p,o,"뒤에서 태클");return}
-  const sur=M.ps.filter(q=>q.t===p.t&&q!==p&&!q.gk&&!q.red&&cDist(q,o)<75).length*1.4,rd=p.rd&&p.rd.id===o.id&&M.clock<p.rd.until,ch=sur*.08+.3+(cS(p.st.tac)-cS(o.st.ctl))*.5+(far?.35:0)+(dot<-.35?-.2:0)+(dot>.4?.24*(1-pre)-.08*pre:0)+(rd?.45:0);
+  const sur=M.ps.filter(q=>q.t===p.t&&q!==p&&!q.gk&&!q.red&&cDist(q,o)<75).length*Math.max(.2,1.45-cS(o.st.ctl)*.6-cS(o.st.str)*.45),rd=p.rd&&p.rd.id===o.id&&M.clock<p.rd.until,ch=sur*.08+.3+(cS(p.st.tac)-cS(o.st.ctl))*.5+(far?.35:0)+(dot<-.35?-.2:0)+(dot>.4?.24*(1-pre)-.08*pre:0)+(rd?.45:0);
   if(M.rec)M.log[M.log.length-1].res="pending";if(M_r()<ch){if(M.rec)M.log[M.log.length-1].res="won";p.br.won=M.clock;cmRelease(o,(p.x-o.x)*1.5+(M_r()-.5)*80,(p.y-o.y)*1.5+(M_r()-.5)*80,0,"x");B.last=p;B.lastT=p.t;o.clCd=M.clock+.6;if(p===M.me)M.stats.tkl++;if(o===M.me)M.stats.lost++;popup(p.x,p.y-80,rd?"읽었다!":"태클!",rd?"#ff8a80":"#fff");p.rd=null}
   else{if(M.rec)M.log[M.log.length-1].res="lost";p.until=M.clock+[.28,.34,.5][CM.teams[p.t].tac.press|0];p.s="slow"}}
 // one tackle button: close → a quick foot tackle, running at it from a bit further → slide in toward the ball
@@ -404,7 +410,7 @@ function cmClaims(){const M=CM,B=M.ball;if(B.held||B.z>24)return;const o=B.own;
       B.own=p;cmTouch(p);return}
     if(o.t===p.t||M.clock-M.stealT<.9||cmImm(o,p))continue;if(!p.human&&!(p.br.jk&&M.clock>=p.br.jk)&&!(cU(p.t,o.x)<.33)&&!(((p.x-o.x)*o.dir.x+(p.y-o.y)*o.dir.y)>0&&Math.hypot(o.vx,o.vy)>200))continue;
     p.clCd=M.clock+.6;const ox=p.x-o.x,oy=p.y-o.y,l=Math.hypot(ox,oy)||1,dot=(ox*o.dir.x+oy*o.dir.y)/l,far=cDist(B,o)>44;
-    let ch=M.ps.filter(q=>q.t===p.t&&q!==p&&!q.gk&&!q.red&&cDist(q,o)<75).length*.11+(dot<-.3?.04:dot<.3?.14:.3)+(dot>.3&&Math.hypot(o.vx,o.vy)>200?.25:0)+(cS(p.st.tac)-cS(o.st.str))*.25-(cS(o.st.ctl)-.3)*.2+(far?.3:0);cmLog("poke",{p:p.id,tm:p.t,vs:o.id,x:Math.round(o.x),y:Math.round(o.y),ok:false});if(M_r()<ch){if(M.rec)M.log[M.log.length-1].ok=true;M.stealT=M.clock;p.br.won=M.clock;if(o===M.me)M.stats.lost++;if(p===M.me)M.stats.tkl++;B.own=p;cmTouch(p);popup(p.x,p.y-90,"뺏었다!","#fff");return}}}
+    let ch=M.ps.filter(q=>q.t===p.t&&q!==p&&!q.gk&&!q.red&&cDist(q,o)<75).length*.11*Math.max(.15,1.3-cS(o.st.ctl)*.6-cS(o.st.str)*.4)+(dot<-.3?.04:dot<.3?.14:.3)+(dot>.3&&Math.hypot(o.vx,o.vy)>200?.25:0)+(cS(p.st.tac)-cS(o.st.str))*.25-(cS(o.st.ctl)-.3)*.2+(far?.3:0);cmLog("poke",{p:p.id,tm:p.t,vs:o.id,x:Math.round(o.x),y:Math.round(o.y),ok:false});if(M_r()<ch){if(M.rec)M.log[M.log.length-1].ok=true;M.stealT=M.clock;p.br.won=M.clock;if(o===M.me)M.stats.lost++;if(p===M.me)M.stats.tkl++;B.own=p;cmTouch(p);popup(p.x,p.y-90,"뺏었다!","#fff");return}}}
 function cmTouch(p){const M=CM,B=M.ball;B.to=null;if(M.open){const e=M.open,shot=e.k==="s";cmResolve(e.tm===p.t?(e.p===p.id?"self":shot?"deflect":"ok"):(shot?"block":"int"),p)}B.last=p;B.lastT=p.t;B.rk=false;for(const q of M.ps)q.offs=false;if(p===M.me)M.stats.touch++;p.br.got=M.clock;if(M.possTeam!==p.t){M.possTeam=p.t;M.possT0=M.clock}
   const pd=M.pend;if(pd){if(pd.by.t===p.t&&pd.by!==p&&M.clock-pd.t<4)M.stats.passOk++;else if(pd.by===M.me&&p.t!==pd.by.t)M.stats.lost++;M.pend=null}
   if(p===M.me&&M.kick&&M.kick.by.t!==p.t&&M.clock-M.kick.t<2)M.stats.int++;const TT=M.teams[p.t].tac;p.br.dc=M.clock+[.4,.16,.05][TT.tempo|0];
@@ -638,6 +644,7 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
       const uu=cU(t,p.x);
       if(pres.length&&uu>.33){const nr=pres.slice().sort((a,c)=>cDist(a,p)-cDist(c,p))[0];let aw=cmNorm({x:p.x-nr.x,y:p.y-nr.y});if(aw.x*sg<-.15)aw=cmNorm({x:sg*-.15,y:Math.sign(aw.y||(CFD.GC-p.y))||1});opts.push({sc:.35+(front.length?.3:0)-carry*.06-(uu<.45?.2:0)+noise(),go:()=>{br.dir=aw;br.hold=M.clock+.45;br.fast=false}})}
       if(uu<.4&&front.length){let fw=null,fs=-9,ft=null;for(const q of cmField(t)){if(q===p||cmIsOff(q)||cU(t,q.x)<.45)continue;for(const [ox,oy] of [[0,0],[sg*70,0],[sg*40,(q.y<CFD.GC?-1:1)*70]]){const tg=cIn(q.x+ox,q.y+oy),op=cmOpen(t,tg);if(cDist(p,tg)<520||(tg.x-p.x)*sg<300)continue;const edge=cmLongEdge(t,q,tg)+(M_r()-.5)*(1-cIQx(p,"a"))*1.1;if(op<130||edge<.12)continue;const sc=op/260+cU(t,q.x)*.6+edge*.5;if(sc>fs){fs=sc;fw=q;ft=tg}}}if(fw)opts.push({cl:1,sc:.05+(front.length?.2:0)+(bp?0:.5)+(uu<.2&&front.length?.15:0)+Math.min(fs,1.4)*.2+noise(),go:()=>cmPassTo(p,ft.x,ft.y,"l",fw)})}
+      {const np=M.ps.filter(o=>o.t!==t&&!o.gk&&!o.red&&cDist(o,p)<100).length;if(np>=2&&M.clock>(p.turnCd||0)){const q=(cS(p.st.ctl)+cS(p.st.str)*.5+cS(p.st.dri)*.6)/2.1;opts.push({sc:.35+q*.9+noise(),go:()=>cmTurnOut(p)})}}
       if(front.length&&M.clock>p.skCd){// one move, used when it can work: go past a man who has committed; bait a set one with a change of pace; knock past a square last man
         const q0=front.slice().sort((a,c)=>cDist(a,p)-cDist(c,p))[0],od=cDist(q0,p),cm=cmCommitted(q0,p),dr=(1+cRole(p).drib)*cIQx(p,"c"),u0=cU(t,p.x),gd=cmNorm({x:cGX(t)-p.x,y:CFD.GC-p.y}),away=Math.sign((p.x-q0.x)*-gd.y+(p.y-q0.y)*gd.x)||1;
         if(od>40&&od<112&&cm>.45&&M_r()<.35+dr*.5)opts.push({sc:.8+cm*.5+(p.st.dri-q0.st.tac)/120+noise(),go:()=>cmSkill(p,{x:gd.x*.6-gd.y*away*.8,y:gd.y*.6+gd.x*away*.8})});
@@ -712,7 +719,7 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     return}
   br.mode="zone";const a=cmAnchor(p,"def");let tgt=a;
   if(T.mark===1){const MAP={df:"fw",wg:"wg",cm:"am",am:"cm",fw:"df"};let mk=opp.filter(q=>q.pos===MAP[p.pos]&&(p.pos!=="wg"||Math.sign(q.bv)===Math.sign(p.bv))).sort((a,c)=>cDist(a,p)-cDist(c,p))[0];if(mk&&p.pos==="df"&&M.ps.some(q=>q!==p&&q.t===t&&q.pos==="df"&&!q.red&&cDist(q,mk)<cDist(p,mk)-10)&&opp.filter(q=>q.pos===MAP[p.pos]).length<2)mk=null;if(mk&&mk!==own&&cU(t,mk.x)<(T.line===0?.45:.75)&&cDist(mk,a)<380){br.mode="mark";const ml=cDist(mk,G0)||1;tgt={x:mk.x+(G0.x-mk.x)/ml*42,y:mk.y+(G0.y-mk.y)/ml*42};go(tgt.x,tgt.y,8,cDist(p,tgt)>110,1);face(B.x,B.y);return}}
-  if(M_r()<dt*(1-cIQx(p,"d"))*.4)br.watch=M.clock+.45+.6*(1-cIQx(p,"d"));const watch=M.clock<(br.watch||0);// ball-watching: a lapse where he forgets his man
+  {const dq0=cIQx(p,"d");if(M_r()<dt*Math.pow(1-dq0,1.5)*1.6)br.watch=M.clock+.5+.8*(1-dq0)}const watch=M.clock<(br.watch||0);// ball-watching: a lapse where he forgets his man
   const bU=cU(t,B.x),zc=M.zc||(M.zc={}),thr=watch?null:opp.filter(q=>{if(q===own||cDist(q,a)>=260||(bU<.5&&cU(t,q.x)>bU+.04))return false;const c=zc[q.id];return!(c&&c.p!==p&&c.p.t===t&&M.clock-c.t<.25&&c.d<cDist(p,q)-15)}).sort((x,y)=>cDist(x,G0)-cDist(y,G0))[0];if(thr)zc[thr.id]={p,t:M.clock,d:cDist(p,thr)};
   if(thr){const ml=cDist(thr,G0)||1;tgt={x:thr.x+(G0.x-thr.x)/ml*60,y:thr.y+(G0.y-thr.y)/ml*60};tgt.x+=((car.x+(thr.x-car.x)*.6)-tgt.x)*.15;tgt.y+=((car.y+(thr.y-car.y)*.6)-tgt.y)*.15}
   // track a runner: an opponent sprinting at our goal near me gets matched stride for stride (momentum matters), not watched from the line
@@ -776,7 +783,10 @@ function cmHumanAct(p,a,hold,oneTouch){const M=CM,B=M.ball,sg=cSg(p.t);if(p.red)
 // composure/shooting, and it shrinks under pressure and when tired. Hitting it only *helps* (tighter error, a bit more pace).
 const cmGreen=p=>{const B=CM.ball,d=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y),c=clamp(.6+d/1700*.32,.6,.9),w=Math.max(.015,.015+p.st.com/4000+p.st.sho/6000-cPressure(p)*.022-(1-clamp(p.sta,0,1))*.04);return[c-w,c+w]};
 function cmSkillKey(){const M=CM,p=M&&M.me;if(!p||M.ball.own!==p||M.phase!=="play")return;
-  const ax=(CK.right?1:0)-(CK.left?1:0)+(CK.jx||0),ay=(CK.down?1:0)-(CK.up?1:0)+(CK.jy||0);cmSkill(p,ax||ay?{x:ax,y:ay}:p.dir)}
+  const ax=(CK.right?1:0)-(CK.left?1:0)+(CK.jx||0),ay=(CK.down?1:0)-(CK.up?1:0)+(CK.jy||0);
+  // two men on you and you push away from them → the same turn-out the bots use
+  const pr=M.ps.filter(o=>o.t!==p.t&&!o.gk&&!o.red&&cDist(o,p)<110);if(pr.length>=2&&(ax||ay)){let cx=0,cy=0;for(const o of pr){cx+=o.x-p.x;cy+=o.y-p.y}if(ax*cx+ay*cy<0&&cmTurnOut(p))return}
+  cmSkill(p,ax||ay?{x:ax,y:ay}:p.dir)}
 
 // ---------- drawing ----------
 function cmDrawPitch(){const {X0,X1,Y0,Y1,GY0,GY1,GD,GC,MX}=CFD;ctx.fillStyle="#2f7a3a";ctx.fillRect(-200,-200,CFD.WW+400,CFD.WH+400);
