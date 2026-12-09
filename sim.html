@@ -59,11 +59,11 @@ details.tac{margin-top:8px}details.tac summary{cursor:pointer;font-size:14px;col
       <div class="team"><b><span class="dot" style="background:var(--a)"></span> A팀</b>
         <div class="row"><label>능력치</label><input type="range" id="lvA" min="30" max="99" value="99"><b id="lvAv">99</b></div>
         <div class="row"><label>방식</label><select id="mdA"><option value="flat">전부 같은 값</option><option value="gen">포지션별 생성</option></select></div>
-        <div class="row"><label>철학</label><select id="phA"></select></div><details class="tac"><summary>세부 전술</summary><div class="tg" id="tgA"></div></details></div>
+        <div class="row"><label>철학</label><select id="phA"></select></div><details class="tac"><summary>세부 전술</summary><div class="tg" id="tgA"></div><div class="tg" id="piA"></div></details></div>
       <div class="team"><b><span class="dot" style="background:var(--b)"></span> B팀</b>
         <div class="row"><label>능력치</label><input type="range" id="lvB" min="30" max="99" value="99"><b id="lvBv">99</b></div>
         <div class="row"><label>방식</label><select id="mdB"><option value="flat">전부 같은 값</option><option value="gen">포지션별 생성</option></select></div>
-        <div class="row"><label>철학</label><select id="phB"></select></div><details class="tac"><summary>세부 전술</summary><div class="tg" id="tgB"></div></details></div>
+        <div class="row"><label>철학</label><select id="phB"></select></div><details class="tac"><summary>세부 전술</summary><div class="tg" id="tgB"></div><div class="tg" id="piB"></div></details></div>
       <div class="team"><b>경기</b>
         <div class="row"><label>시드</label><input type="number" id="seed" value="1"><button id="rs" title="랜덤 시드">🎲</button></div>
         <div class="row spd" id="spd"><label>배속</label></div>
@@ -110,6 +110,9 @@ const $=id=>document.getElementById(id);
 const PH=Object.entries(CPHIL);for(const s of [$("phA"),$("phB")])s.innerHTML=PH.map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");$("phB").value="counter";tacUI("A");tacUI("B");
 const COLA="#ffd23f",COLB="#3d8bff";
 function tacUI(k){const ph=CPHIL[$("ph"+k).value];$("tg"+k).innerHTML=Object.entries(CTAC_KEYS).map(([key,[n,opts]])=>`<label>${n}</label><select data-k="${key}">${opts.map((o,i)=>`<option value="${i}" ${ph[key]===i?"selected":""}>${o}</option>`).join("")}</select>`).join("")}
+function piUI(k){$("pi"+k).innerHTML=`<label style="grid-column:1/-1;opacity:.8">선수별 지시 · ${CPI_KEYS.cr}</label>`+CSHAPE.map((sl,i)=>`<label>${i+1}. ${sl.ab||sl.pos.toUpperCase()}</label><select data-i="${i}"><option value="0">안 함</option><option value="1">뜀</option></select>`).join("")}
+function piOf(k){return [...$("pi"+k).querySelectorAll("select")].map(s=>({cr:+s.value}))}
+piUI("A");piUI("B");
 function tacOf(k){const o={};for(const sel of $("tg"+k).querySelectorAll("select"))o[sel.dataset.k]=+sel.value;return o}
 for(const k of ["A","B"])$("ph"+k).addEventListener("change",()=>tacUI(k));
 for(const k of ["A","B"])$("lv"+k).oninput=()=>$("lv"+k+"v").textContent=$("lv"+k).value;
@@ -122,7 +125,7 @@ $("tabs").innerHTML=TABS.map(([k,n])=>`<button data-t="${k}">${n}</button>`).joi
 let tab="sum";function setTab(t){tab=t;for(const b of $("tabs").children)b.classList.toggle("on",b.dataset.t===t);for(const v of document.querySelectorAll(".view"))v.classList.toggle("on",v.dataset.v===t);drawReport()}
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.t)};
 
-function cfg(seed){const tm=(k,name,color)=>{const lv=+$("lv"+k).value,flat=$("md"+k).value==="flat";return{name,color,phil:$("ph"+k).value,lv,flat:flat?lv:0,tac:tacOf(k)}};
+function cfg(seed){const tm=(k,name,color)=>{const lv=+$("lv"+k).value,flat=$("md"+k).value==="flat";return{name,color,phil:$("ph"+k).value,lv,flat:flat?lv:0,tac:tacOf(k),pi:piOf(k)}};
   return{seed:seed??+$("seed").value,rec:true,me:null,teams:[tm("A","A팀",COLA),tm("B","B팀",COLB)]}}
 let M=null,paused=false,A=null;
 function newMatch(){M=cmNew(cfg());A=null;paused=false;$("pause").textContent="⏸";fillSel()}
