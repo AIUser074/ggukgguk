@@ -338,7 +338,7 @@ function cmMove(dt){const M=CM;
       else if(!o){B.vx=p.vx*.7;B.vy=p.vy*.7;B.last=p;B.lastT=p.t}}
     else if(o&&o.t!==p.t&&cDist(p,o)<CFD.R*2+2){p.slHit=true;if(p.slEv)p.slEv.res="foul";const bh=((p.x-o.x)*o.dir.x+(p.y-o.y)*o.dir.y)/(cDist(p,o)||1)<-.35;cmFoul(p,o,bh?"뒤에서 슬라이딩":"늦은 슬라이딩");return}}}
 function cmBallStep(dt){const M=CM,B=M.ball,o=B.own;
-  if(o){B.sk=false;B.curl=0;const knock=o.spr&&o.sta>.05,r=CFD.R+CFD.BR+4+(knock?26*(1.2-o.st.dri/100):0),tx=o.x+o.dir.x*r,ty=o.y+o.dir.y*r,k=Math.min(1,dt*(knock?9:18));
+  if(o){B.sk=false;B.curl=0;const knock=o.spr&&o.sta>.05,r=CFD.R+CFD.BR+4+(knock?44*(1.25-o.st.dri/100):0),tx=o.x+o.dir.x*r,ty=o.y+o.dir.y*r,k=Math.min(1,dt*(knock?9:18));
     B.x+=(tx-B.x)*k;B.y+=(ty-B.y)*k;B.vx=o.vx;B.vy=o.vy;B.z=0;B.vz=0;B.spin+=Math.hypot(o.vx,o.vy)*dt/CFD.BR;return}
   const air=B.z>0;const sp0=Math.hypot(B.vx,B.vy),fr=Math.pow(air?.8:B.sk&&sp0>350?.62:.36,dt);B.vx*=fr;B.vy*=fr;const sp=Math.hypot(B.vx,B.vy);
   // curl: spin bends the path (finesse shots, passes bent around a defender); fades as the ball slows
