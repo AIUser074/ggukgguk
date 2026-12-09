@@ -269,6 +269,19 @@ function cmTurnOut(p){const M=CM,B=M.ball;if(B.own!==p||M.clock<(p.turnCd||0))re
   const def=pr.reduce((s,o)=>s+cS(o.st.tac),0)/pr.length,ch=clamp(.12+cS(p.st.ctl)*.34+cS(p.st.str)*.16+cS(p.st.dri)*.22+cS(p.st.com)*.1-def*.3-(pr.length-1)*.1,.03,.9),ok=M_r()<ch;
   p.dir=d;p.vx=d.x*cmSpeed(p)*(ok?1.45:1.1);p.vy=d.y*cmSpeed(p)*(ok?1.45:1.1);p.dash=M.clock+.22;if(ok)for(const o of pr.sort((a,c)=>cDist(a,p)-cDist(c,p)).slice(0,2))cmBeaten(o,p,.32);
   cmLog("turn",{p:p.id,tm:p.t,ok,n:pr.length,x:Math.round(p.x),y:Math.round(p.y)});if(ok&&p===M.me)popup(p.x,p.y-88,"탈압박!","#fff");return true}
+// when to go flat out: only the moments that decide something. Everything else is a jog into position.
+function cmSprintRule(p){const M=CM,B=M.ball,t=p.t,o=B.own,br=p.br,u=cU(t,p.x),bu=cU(t,B.x),fresh=M.clock-(M.possT0||0)<4;let urg=false;
+  if(o===p){// carrying: open grass ahead → push it and run
+    const ahead=M.ps.some(q=>q.t!==t&&!q.gk&&!q.red&&cU(t,q.x)>u-.01&&cDist(q,p)<320);const fwd=p.vx*cSg(t)>40;urg=!ahead&&fwd&&p.sta>.2}
+  else if(!o){if(B.to===p)urg=true;// running onto a pass
+    else{const md=cDist(p,B);if(md<600){const mine=M.ps.filter(q=>q.t===t&&!q.gk&&!q.red),me=mine.reduce((a,q)=>cDist(q,B)<cDist(a,B)?q:a,mine[0]);const od=Math.min(...M.ps.filter(q=>q.t!==t&&!q.gk&&!q.red).map(q=>cDist(q,B)));if(me===p&&od<md+220)urg=true}}}// a race for it
+  else if(o.t===t){if(br.run)urg=true;else if(fresh&&u>bu-.02){// counter: the two furthest forward break
+      const front=cmField(t).filter(q=>!q.red&&q!==o&&!cmRest(t).has(q)).sort((a,c)=>cU(t,c.x)-cU(t,a.x)).slice(0,2);urg=front.includes(p)}}
+  else{if(br.mode==="track")urg=true;
+    else if((br.mode==="press"||br.mode==="contain"||br.mode==="trap")&&cDist(p,o)>110)urg=true;// closing down
+    else if(M.possTeam!==t&&M.clock-(M.possT0||0)<5&&u>bu-.02&&(p.goL||0)>120)urg=true}// caught upfield after losing it: get back
+  // non-urgent: only sprint when badly out of position
+  p.spr=urg||(p.spr&&(p.goL||0)>420)}
 function cmBaitTick(dt){const M=CM,o=M.ball.own;if(!o||o.gk||o.red){return}const sp=Math.hypot(o.vx,o.vy),pv=o.bpv??sp,pd=o.bpd||o.dir;o.bpv=sp*.2+pv*.8;
   const turn=sp>120?(o.vx*pd.x+o.vy*pd.y)/sp:1;o.bpd=sp>60?{x:o.vx/sp,y:o.vy/sp}:pd;
   const jolt=(pv-sp>110&&pv>170)||(turn<.35&&sp>150);if(!jolt||M.clock<(o.baitCd||0))return;o.baitCd=M.clock+.6;
@@ -332,7 +345,7 @@ function cmStep(dt){const M=CM;if(!M||M.phase==="end")return;M.t+=dt;if(M.phase=
   if(M.half===1&&M.clock>=CFD.DUR/2&&M.phase==="play"&&!grace(CFD.DUR/2)){M.phase="half";M.halfT=M.t;M.msg={text:"하프타임",t:M.clock};if(typeof sfx==="function")sfx("whistle");return}
   if(M.clock>=CFD.DUR&&M.phase==="play"&&!grace(CFD.DUR)){cmEnd();return}
  if(M.phase==="play")cmCombos(dt);else M.screen=null;
-  for(const p of M.ps)if(!p.red&&(!p.human||(M.phase==="restart"&&M.rs.taker!==p&&p.human))){if(p.human&&M.phase!=="restart")continue;p.gk?cmKeeper(p,dt):cmBrain(p,dt)}
+  for(const p of M.ps)if(!p.red&&(!p.human||(M.phase==="restart"&&M.rs.taker!==p&&p.human))){if(p.human&&M.phase!=="restart")continue;if(p.gk)cmKeeper(p,dt);else{p.goL=0;cmBrain(p,dt);if(M.phase==="play")cmSprintRule(p)}}
   if(M.me&&M.me.human&&!M.me.red)cmHuman(M.me,dt);
   if(M.phase==="restart")cmRestartTick(dt);
   cmMove(dt);cmBallStep(dt);if(M.phase==="play")cmContact(dt);if(M.phase==="play"){cmAerial();if(M.phase==="play")cmClaims();if(M.phase==="play")cmReferee()}if(M.rec)cmSample();if(M.me)cmRateTick();
@@ -623,7 +636,7 @@ function cmScreener(p){const M=CM,S=M.screen,B=M.ball,t=p.t,sg=cSg(t),go=(x,y,ru
     else{if(!S.pt){const d=M.ps.find(q=>q.id===S.d),aw=cmNorm({x:p.x-d.x,y:p.y-d.y});S.pt=cIn(p.x+aw.x*200-sg*40,p.y+aw.y*200)}go(S.pt.x,S.pt.y,false)}}
   p.dir=cmNorm({x:B.x-p.x,y:B.y-p.y})}
 function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p.br,f=p;p.spr=false;
-  const go=(x,y,near,run,pace)=>{const q=cIn(x,y),dx=q.x-f.x,dy=q.y-f.y,l=Math.hypot(dx,dy);if(l<(near||14)){p.ix=p.iy=0}else{const k=pace?1:clamp(l/260,.4,1);p.ix=dx/l*k;p.iy=dy/l*k}p.spr=!!run&&l>140};
+  const go=(x,y,near,run,pace)=>{const q=cIn(x,y),dx=q.x-f.x,dy=q.y-f.y,l=Math.hypot(dx,dy);p.goL=l;p.goX=q.x;p.goY=q.y;if(l<(near||14)){p.ix=p.iy=0}else{const k=pace?1:clamp(l/260,.4,1);p.ix=dx/l*k;p.iy=dy/l*k}p.spr=!!run&&l>140};
   const face=(x,y)=>{const d=cmNorm({x:x-f.x,y:y-f.y});if(Math.hypot(p.ix,p.iy)<.1)p.dir=d};
   if(M.phase==="restart"){if(M.rs.taker===p)return;const a=cmAnchor(p,M.rs.t===t?"atk":"def");go(a.x,a.y,20);face(B.x,B.y);return}
   if(M.phase!=="play")return;
