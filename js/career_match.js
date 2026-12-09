@@ -180,20 +180,20 @@ function cPressure(p){let s=0;for(const q of CM.ps){if(q.t===p.t||q.gk)continue;
 function cmShotTarget(p,d,pw,perfect){const t=p.t,gx=cGX(t),sg=cSg(t),B=CM.ball,tx=gx-B.x,ty=CFD.GC-B.y,dist=Math.hypot(tx,ty);
   const off=Math.atan2(Math.sin(Math.atan2(d.y,d.x)-Math.atan2(ty,tx)),Math.cos(Math.atan2(d.y,d.x)-Math.atan2(ty,tx)));
   if(Math.abs(off)>1.05||d.x*sg<.05||dist>1400)return null;
-  const raw=clamp(B.y+d.y*(tx/(Math.abs(d.x)<.05?.05*sg:d.x)),CFD.GY0-90,CFD.GY1+90),side=Math.abs(raw-CFD.GC)<6?(off>=0?1:-1):Math.sign(raw-CFD.GC),corner=CFD.GC+side*(CFD.GH/2-(perfect?22:34));
-  const w=perfect?.92:clamp(.25+.55*pw*(.6+p.st.sho/250),0,.9)*(1-clamp((dist-700)/700,0,1)*.6);return{x:gx+sg*30,y:raw+(corner-raw)*w}}
+  const raw=clamp(B.y+d.y*(tx/(Math.abs(d.x)<.05?.05*sg:d.x)),CFD.GY0-90,CFD.GY1+90),side=Math.abs(raw-CFD.GC)<6?(off>=0?1:-1):Math.sign(raw-CFD.GC),corner=CFD.GC+side*(CFD.GH/2-34);
+  const w=clamp(.25+.55*pw*(.6+p.st.sho/250),0,.9)*(1-clamp((dist-700)/700,0,1)*.6);return{x:gx+sg*30,y:raw+(corner-raw)*w}}
 function cmShoot(p,d,pw,perfect,exact){const M=CM,B=M.ball,tg=exact?null:cmShotTarget(p,d,pw,perfect);let dx=d.x,dy=d.y;if(tg){dx=tg.x-B.x;dy=tg.y-B.y}
-  const press=1+cPressure(p)*(.45+(1-p.st.com/100)),err=perfect?0:(.065+(1-p.st.sho/100)*.33)*press*(.3+Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y)/350)*(M_r()+M_r()-1)*(.6+pw*.6);
-  let a=Math.atan2(dy,dx)+err;const v=(540+pw*780)*(.85+p.st.sho/400)*(perfect?1.12:1);let curl=0;
-  {const sd0=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y),fin=(p.st.sho+p.st.ctl)/2;if(sd0>300&&sd0<690&&fin>68&&(perfect||M_r()<(fin-60)/170)){const ty=B.y+Math.sin(a)*(Math.abs(cGX(p.t)-B.x)/Math.max(.2,Math.abs(Math.cos(a))));const side=Math.sign(ty-CFD.GC)||1,dirS=Math.sign(Math.cos(a))||1;
+  const press=1+cPressure(p)*(.45+(1-p.st.com/100)),err=(.065+(1-p.st.sho/100)*.33)*press*(.4+Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y)/600)*(M_r()+M_r()-1)*(.6+pw*.6)*(perfect?.55:1+(p.human?Math.min(.8,Math.abs(pw-(cmGreen(p)[0]+cmGreen(p)[1])/2)*2.2):0))*(1.15-.15*clamp(p.sta,0,1));
+  let a=Math.atan2(dy,dx)+err;const v=(540+pw*780)*(.85+p.st.sho/400)*(perfect?1.04:1);let curl=0;
+  {const sd0=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y),fin=(p.st.sho+p.st.ctl)/2;if(sd0>300&&sd0<690&&fin>68&&(!p.human&&M_r()<(fin-60)/170)){const ty=B.y+Math.sin(a)*(Math.abs(cGX(p.t)-B.x)/Math.max(.2,Math.abs(Math.cos(a))));const side=Math.sign(ty-CFD.GC)||1,dirS=Math.sign(Math.cos(a))||1;
     // bend it from outside the post back in: spin sign so the ball turns toward the goal centre
     curl=-side*dirS*(.9+fin/250);a=cAimCurl(B,a,v,curl,cGX(p.t),ty)}}
   // driven shots from range are struck through the air (less roll drag); aim height: perfect = under the bar, else it can fly over
-  const sd=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y);let vz=pw*260+(perfect?0:M_r()*80);if(sd>360){const q=1-sd*.223/v,T=q>.05?-Math.log(q)/.223:sd/v,h=perfect?58:18+pw*20+(M_r()-.5)*44*(1.25-p.st.sho/100);vz=(h+750*T*T)/T}
+  const sd=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y);let vz=pw*260+(perfect?0:M_r()*80);if(sd>360){const q=1-sd*.223/v,T=q>.05?-Math.log(q)/.223:sd/v,h=18+pw*20+(M_r()-.5)*44*(1.25-p.st.sho/100)*(perfect?.5:1);vz=(h+750*T*T)/T}
   cmRelease(p,Math.cos(a)*v,Math.sin(a)*v,vz,"s");if(curl){B.curl=curl;if(M.rec){const e=M.log[M.log.length-1];if(e&&e.type==="kick")e.curl=1}}
   if(p===M.me){M.stats.shot++;M.lastShotBy=p}M.lastShot={by:p,t:M.clock,team:p.t};
   if(M.lastPass&&M.lastPass.by===M.me&&M.lastPass.by!==p&&M.lastPass.by.t===p.t&&M.clock-M.lastPass.t<4)M.stats.key++;
-  popup(p.x,p.y-70,perfect?"완벽한 슛!":pw>.85?"슛!!":"슛!",perfect?"#7be07a":"#ffcf3d")}
+  popup(p.x,p.y-70,perfect?"좋은 슛!":pw>.85?"슛!!":"슛!",perfect?"#7be07a":"#ffcf3d")}
 // skills: Q + direction relative to where I face
 function cmSkill(p,kind){const M=CM,B=M.ball;if(B.own!==p||M.clock<p.skCd||p.s!=="ok")return;
   p.skCd=M.clock+1.5*(1.3-p.st.dri/100);const d=p.dir,opp=M.ps.filter(q=>q.t!==p.t&&!q.gk&&cDist(q,p)<110).sort((a,c)=>cDist(a,p)-cDist(c,p))[0];
@@ -637,7 +637,9 @@ function cmHumanAct(p,a,hold,oneTouch){const M=CM,B=M.ball,sg=cSg(p.t);if(p.red)
   if(!B.own||B.held){if(!B.held){p.queue={a,t:M.clock,hold}}return}
   if(B.own.t!==p.t){if(a==="s"||a==="d")cmTackleAuto(p);return}
   if(a==="s"){M.call={p,t:M.clock};popup(p.x,p.y-90,"패스 줘!","#fff")}else if(a==="w"){M.run={p,t:M.clock};popup(p.x,p.y-90,"침투!","#fff")}}
-const cmGreen=p=>{const c=.79,w=.05+p.st.com/1000;return[c-w,c+w]};
+// the sweet spot of the shot gauge: where it sits depends on distance (closer = place it, further = hit it), how wide it is on
+// composure/shooting, and it shrinks under pressure and when tired. Hitting it only *helps* (tighter error, a bit more pace).
+const cmGreen=p=>{const B=CM.ball,d=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y),c=clamp(.7+d/1700*.3,.7,.92),w=Math.max(.018,.02+p.st.com/2600+p.st.sho/4200-cPressure(p)*.022-(1-clamp(p.sta,0,1))*.04);return[c-w,c+w]};
 function cmSkillKey(){const M=CM,p=M&&M.me;if(!p||M.ball.own!==p||M.phase!=="play")return;
   const ax=(CK.right?1:0)-(CK.left?1:0)+(CK.jx||0),ay=(CK.down?1:0)-(CK.up?1:0)+(CK.jy||0);if(!ax&&!ay){cmSkill(p,"feint");return}
   const d=cmNorm({x:ax,y:ay}),dot=d.x*p.dir.x+d.y*p.dir.y;cmSkill(p,dot>.6?"fwd":dot<-.5?"back":"side")}
