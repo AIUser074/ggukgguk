@@ -30,6 +30,16 @@ function cRng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Mat
 const CSHAPE=[{pos:"df",u:.2,v:-.42},{pos:"df",u:.2,v:.42},{pos:"cm",u:.37,v:0,ab:"DM"},{pos:"wg",u:.56,v:-.74},{pos:"wg",u:.56,v:.74},{pos:"fw",u:.8,v:0}];
 // diamond 2-1-1-2 for a side built around a no.10
 const CSHAPE_AM=[{pos:"df",u:.2,v:-.42},{pos:"df",u:.2,v:.42},{pos:"cm",u:.37,v:0,ab:"DM"},{pos:"am",u:.6,v:0},{pos:"fw",u:.8,v:-.3},{pos:"fw",u:.8,v:.3}];
+// the formation book (6 outfielders): name → slots
+const CSHAPES={
+  "2-1-2-1":CSHAPE,
+  "다이아 2-1-1-2":CSHAPE_AM,
+  "3-2-1":[{pos:"df",u:.19,v:-.62},{pos:"df",u:.17,v:0},{pos:"df",u:.19,v:.62},{pos:"cm",u:.45,v:-.36},{pos:"cm",u:.45,v:.36},{pos:"fw",u:.8,v:0}],
+  "3-1-2":[{pos:"df",u:.19,v:-.62},{pos:"df",u:.17,v:0},{pos:"df",u:.19,v:.62},{pos:"cm",u:.4,v:0,ab:"DM"},{pos:"fw",u:.78,v:-.32},{pos:"fw",u:.78,v:.32}],
+  "2-2-2":[{pos:"df",u:.2,v:-.42},{pos:"df",u:.2,v:.42},{pos:"cm",u:.42,v:-.38},{pos:"cm",u:.42,v:.38},{pos:"fw",u:.78,v:-.32},{pos:"fw",u:.78,v:.32}],
+  "박스 2-2-1-1":[{pos:"df",u:.2,v:-.42},{pos:"df",u:.2,v:.42},{pos:"cm",u:.38,v:-.3,ab:"DM"},{pos:"cm",u:.4,v:.3},{pos:"am",u:.6,v:0},{pos:"fw",u:.8,v:0}],
+  "제로톱 2-1-3":[{pos:"df",u:.2,v:-.42},{pos:"df",u:.2,v:.42},{pos:"cm",u:.37,v:0,ab:"DM"},{pos:"wg",u:.62,v:-.7},{pos:"am",u:.68,v:0},{pos:"wg",u:.62,v:.7}],
+  "1-2-2-1":[{pos:"df",u:.18,v:0},{pos:"cm",u:.36,v:-.4,ab:"DM"},{pos:"cm",u:.36,v:.4},{pos:"wg",u:.58,v:-.74},{pos:"wg",u:.58,v:.74},{pos:"fw",u:.8,v:0}]};
 // team instructions: philosophy presets fill these, a manager (or the analysis tool) can override any of them
 const CTAC_KEYS={tempo:["템포",["느리게","보통","빠르게"]],pas:["빌드업",["짧게","섞어서","직선적"]],chan:["공격 방향",["중앙","균형","측면"]],runs:["침투",["적게","보통","자주"]],cross:["크로스",["적게","보통","자주"]],shoot:["슈팅",["신중","보통","적극"]],
   press:["압박",["내려서","중간","전방"]],line:["수비 라인",["낮게","중간","높게"]],width:["폭",["좁게","보통","넓게"]],mark:["수비 방식",["지역","대인"]],trans:["공 뺏은 직후",["재정비","보통","즉시 전진"]],combo:["2대1 패스 (주고 들어가기)",["적게","보통","자주"]],screen:["스크린 플레이",["안 함","픽앤롤","픽앤팝"]],dbl:["협력 수비",["1대1 맡기기","상황별","적극 협력"]]};
@@ -77,11 +87,11 @@ function cmNew(o){const rnd=cRng(o.seed||Date.now());
 const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Math.floor(r()*11):0,back=r()<.08?1+Math.floor(r()*6):0;return{color,hat:typeof lookEnc==="function"?lookEnc({hat,face,fit:0,back}):hat%8,eye:Math.floor(r()*(typeof EYES!=="undefined"?EYES.length:4))}};
   const names=["두부","만두","호떡","콩떡","식빵","젤리","쫀득","찹쌀","단무지","말랑","보리","감자","고구마","떡볶","순대","라면","김밥","우동","꿀떡","치즈","모찌","호빵","깨비","도토리","마루","몽실","뭉치","별이","쿠키","팥빙"];let ni=Math.floor(rnd()*names.length);
   for(let t=0;t<2;t++){const T=M.teams[t],lv=o.teams[t].lv||52;
-    const gk={id:t*10,t,gk:true,pos:"gk",x:cOX(t)+cSg(t)*30,y:CFD.GC,vx:0,vy:0,dir:{x:cSg(t),y:0},st:o.teams[t].flat?cFlat(o.teams[t].flat):cGen("cm","metro",lv,rnd),dist:0,sta:1,s:"ok",until:0,human:false,look:cLook(rnd,cGkCol(o.teams,t)),name:names[(ni++)%names.length],kst:0,kdv:0,kuntil:0,krt:0,ksv:0,kerr:0,br:{}};
+    const gk={id:t*10,t,gk:true,pos:"gk",x:cOX(t)+cSg(t)*30,y:CFD.GC,vx:0,vy:0,dir:{x:cSg(t),y:0},st:o.teams[t].roster?Object.assign({},o.teams[t].roster.gk.st):o.teams[t].flat?cFlat(o.teams[t].flat):cGen("cm","metro",lv,rnd),dist:0,sta:1,s:"ok",until:0,human:false,look:cLook(rnd,cGkCol(o.teams,t)),name:o.teams[t].roster?o.teams[t].roster.gk.name:names[(ni++)%names.length],kst:0,kdv:0,kuntil:0,krt:0,ksv:0,kerr:0,br:{}};
     T.gk=gk;M.ps.push(gk);
-    (o.teams[t].shape||(t===0&&o.me&&o.me.pos==="am"?CSHAPE_AM:CSHAPE)).forEach((sl,i)=>{const mine=t===0&&o.me&&!M.me&&o.me.pos===sl.pos;const vr=mine?o.me.var:CPOS[sl.pos].vars[Math.floor(rnd()*2)].k;
-      const p={id:t*10+i+1,t,gk:false,pos:sl.pos,ab:sl.ab,var:vr,slot:i,bu:sl.u,bv:sl.v,x:0,y:0,vx:0,vy:0,dir:{x:cSg(t),y:0},st:mine?Object.assign({},o.me.stats):o.teams[t].flat?cFlat(o.teams[t].flat):cGen(sl.pos,vr,lv+(rnd()-.5)*6,rnd),dist:0,
-        sta:1,s:"ok",until:0,human:!!mine,look:mine?o.me.look:cLook(rnd,o.teams[t].color),name:mine?o.me.name:names[(ni++)%names.length],br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false};
+    (o.teams[t].shape||(t===0&&o.me&&o.me.pos==="am"?CSHAPE_AM:CSHAPE)).forEach((sl,i)=>{const mine=t===0&&o.me&&!M.me&&o.me.pos===sl.pos;const RS=o.teams[t].roster&&o.teams[t].roster.slots[i],vr=mine?o.me.var:RS?RS.var:CPOS[sl.pos].vars[Math.floor(rnd()*2)].k;
+      const p={id:t*10+i+1,t,gk:false,pos:sl.pos,ab:sl.ab,var:vr,slot:i,bu:sl.u,bv:sl.v,x:0,y:0,vx:0,vy:0,dir:{x:cSg(t),y:0},st:mine?Object.assign({},o.me.stats):RS?Object.assign({},RS.st):o.teams[t].flat?cFlat(o.teams[t].flat):cGen(sl.pos,vr,lv+(rnd()-.5)*6,rnd),dist:0,
+        sta:1,s:"ok",until:0,human:!!mine,look:mine?o.me.look:cLook(rnd,o.teams[t].color),name:mine?o.me.name:RS?RS.name:names[(ni++)%names.length],br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false};
       if(mine)M.me=p;M.ps.push(p)})}
   CM=M;cmKickoff(0);return M}
 // where the loose ball really goes: same physics as cmBallStep (air drag, bounce, ground drag), cached per frame
@@ -190,7 +200,7 @@ function cmShotTarget(p,d,pw,perfect){const t=p.t,gx=cGX(t),sg=cSg(t),B=CM.ball,
   if(Math.abs(off)>1.05||d.x*sg<.05||dist>1400)return null;
   const raw=clamp(B.y+d.y*(tx/(Math.abs(d.x)<.05?.05*sg:d.x)),CFD.GY0-90,CFD.GY1+90),side=Math.abs(raw-CFD.GC)<6?(off>=0?1:-1):Math.sign(raw-CFD.GC),corner=CFD.GC+side*(CFD.GH/2-34);
   const w=clamp(.25+.55*pw*(.6+p.st.sho/250),0,.9)*(1-clamp((dist-700)/700,0,1)*.6);return{x:gx+sg*30,y:raw+(corner-raw)*w}}
-function cmShoot(p,d,pw,perfect,exact){const M=CM,B=M.ball;
+function cmShoot(p,d,pw,perfect,exact){const M=CM,B=M.ball;if(M.phase==="restart"&&M.rs&&M.rs.type==="pk"){const k=M.teams[1-p.t].gk,r=M_r();M.pkg={k,by:p,t:M.clock,side:r<.12?0:r<.56?-1:1,done:false}}
   // bots use the same gauge as the player: they 'hold' toward the sweet spot with a timing error that depends on composure
   if(!p.human){const g=cmGreen(p),c=(g[0]+g[1])/2;pw=clamp(c+(M_r()+M_r()-1)*(.08+(1-p.st.com/100)*.3),.3,1);perfect=pw>=g[0]&&pw<=g[1]}
   const tg=exact?null:cmShotTarget(p,d,pw,perfect);let dx=d.x,dy=d.y;if(tg){dx=tg.x-B.x;dy=tg.y-B.y}
@@ -409,6 +419,11 @@ function cmKeeper(k,dt){const M=CM,B=M.ball,t=k.t,gx=cOX(t),out=cSg(t),home=gx+o
   if(k.kst===1){k.x+=k.vx*dt;if(k.dty!=null){const dy=k.dty-k.y,m=Math.min(Math.abs(dy),Math.abs(k.vy)*dt);k.y+=Math.sign(dy)*m}else k.y+=k.vy*dt;k.y=clamp(k.y,CFD.GY0-30,CFD.GY1+30);if(M.clock>k.kuntil){k.kst=2;k.kuntil=M.clock+.55;k.vx=k.vy=0}return}
   if(k.kst===2){const sp2=Math.hypot(B.vx,B.vy);if(M.clock>k.kuntil||(!B.own&&B.vx*cSg(t)<-40&&sp2<800&&M.clock>k.kuntil-.4))k.kst=0;else return}
   if(B.own===k){cmKeeperOut(k,true);return}
+  // penalty: he picks a side as it's struck; guessing right gives him a chance (his reflexes vs the placement), guessing wrong none
+  if(M.pkg&&M.pkg.k===k&&!M.pkg.done&&!B.own&&Math.abs(B.vx)>50){M.pkg.done=true;const out=cSg(t),yl=B.y+B.vy*((gx-B.x)/B.vx),sd=M.pkg.side,bs=Math.sign(yl-CFD.GC),sh=M.pkg.by||{st:{sho:60,com:60}};
+    const right=sd===0?Math.abs(yl-CFD.GC)<50:sd===bs,saveP=clamp(.6+(k.st.com+k.st.pac)/200*.25-(sh.st.sho+sh.st.com)/200*.38,.25,.75),reach=right&&M_r()<saveP;
+    k.ksv=1;k.krt=M.clock+9;if(sd){const ty=reach?yl:right?yl-sd*85:CFD.GC+sd*Math.max(40,Math.abs(yl-CFD.GC)*.7);k.kst=1;k.kdv=sd;k.dty=ty;k.vy=sd*Math.max(260,Math.abs(ty-k.y)/.32);k.vx=out*40;k.kuntil=M.clock+.5}return}
+  if(M.pkg&&M.clock-M.pkg.t>2)M.pkg=null;
   const toward=B.vx*out<-150&&!B.own,tl=toward?(B.x-gx)/(-B.vx):9;let yl=B.y+B.vy*tl;for(let i=0;i<3;i++){if(yl<CFD.Y0)yl=2*CFD.Y0-yl;if(yl>CFD.Y1)yl=2*CFD.Y1-yl}if(B.curl&&!B.own){const P=cmBallPath();for(let i=1;i<P.length;i++){if((P[i-1].x-gx)*(P[i].x-gx)<=0){yl=P[i].y;break}}}
   const spd=Math.hypot(B.vx,B.vy),shot=toward&&tl<1.6&&yl>CFD.GY0-12&&yl<CFD.GY1+12&&spd>200;
   if(shot&&!k.ksv){k.ksv=1;k.krt=M.clock+(react+clamp((spd-1150)/7000,0,.07))*(.85+M_r()*.35);k.kerr=(M_r()-.5)*2*err}if(!toward||spd<200)k.ksv=0;
