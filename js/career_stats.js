@@ -8,7 +8,7 @@ const CST_GROUP=p=>p.gk?"GK":p.pos==="df"?"DF":p.pos==="fw"||p.pos==="wg"?"FW":"
 function cmMatchStats(M){
   const L=M.log||[],sg=t=>t===0?1:-1,S={},P={};
   for(const p of M.ps){P[p.id]=p;S[p.id]={min:Math.round(((p.redT??M.clock)/Math.max(1,M.clock))*100),
-    touch:0,pass:0,passOk:0,prog:0,key:0,ast:0,xa:0,cross:0,crossOk:0,thru:0,thruOk:0,long:0,longOk:0,
+    touch:0,pass:0,passOk:0,prog:0,key:0,bcc:0,ast:0,xa:0,cross:0,crossOk:0,thru:0,thruOk:0,long:0,longOk:0,
     shot:0,onT:0,blkd:0,goal:0,xg:0,big:0,bigMiss:0,og:0,
     drb:0,drbOk:0,lost:0,past:0,gdW:0,gdL:0,tk:0,tkOk:0,int:0,blk:0,clr:0,aer:0,aerOk:0,fouls:0,fouled:0,off:0,yc:0,rc:0,
     errShot:0,errGoal:0,save:0,xgFaced:0,ga:0,claim:0,sweep:0,
@@ -22,7 +22,7 @@ function cmMatchStats(M){
         const on=e.res==="goal"||e.res==="save"||e.res==="catch";if(on)s.onT++;if(e.res==="block")s.blkd++;if(bc&&e.res!=="goal")s.bigMiss++;
         if((e.res==="save"||e.res==="catch")&&S[e.rp]){S[e.rp].save++;S[e.rp].xgFaced+=xg}
         if(e.res==="goal"){const K=M.teams[1-e.tm].gk;if(K&&S[K.id])S[K.id].xgFaced+=xg}
-        const lp=lastPass[e.tm];if(lp&&lp.res==="ok"&&lp.rp===e.p&&e.t-lp.t<5&&S[lp.p]&&lp.p!==e.p){S[lp.p].key++;S[lp.p].xa+=xg;if(e.res==="goal")S[lp.p].ast++}
+        const lp=lastPass[e.tm];if(lp&&lp.res==="ok"&&lp.rp===e.p&&e.t-lp.t<5&&S[lp.p]&&lp.p!==e.p){S[lp.p].key++;S[lp.p].xa+=xg;if(bc)S[lp.p].bcc++;if(e.res==="goal")S[lp.p].ast++}
         lastPass[e.tm]=null;
         // a shot the other side got from our mistake
         for(let i=losses.length-1;i>=0;i--){const l=losses[i];if(e.t-l.t>6)break;if(l.tm!==e.tm&&l.own&&!l.used){l.used=1;S[l.id].errShot++;if(e.res==="goal")S[l.id].errGoal++;break}}
@@ -55,7 +55,7 @@ function cmMatchStats(M){
   const out=[];const avgD=[0,1].map(t=>{const a=M.ps.filter(p=>p.t===t&&!p.gk);return a.reduce((x,p)=>x+S[p.id].dist,0)/Math.max(1,a.length)});
   for(const p of M.ps){const s=S[p.id],g=CST_GROUP(p),gf=M.score[p.t],ga=M.score[1-p.t],res=gf>ga?1:gf<ga?-1:0;let r=5.75+(g==="FW"?-.2:0);
     for(let i=0;i<s.goal;i++)r+=1.0+(1-Math.min(.9,s.xg/Math.max(1,s.goal)))*.25;
-    r+=s.ast*.7+(s.key-s.ast)*.12+s.xa*.4;
+    r+=s.ast*.7+(s.key-s.ast)*.12+s.xa*.4+s.bcc*.12;
     r+=s.onT*.06-(s.shot-s.onT-s.blkd)*.04-s.bigMiss*.22;
     const pf=s.pass-s.passOk;r+=s.passOk*.012-pf*.035+s.prog*.04+s.crossOk*.08+s.thruOk*.08+s.longOk*.02;
     r+=s.drbOk*.1-(s.drb-s.drbOk)*.05-Math.max(0,s.lost-pf-(s.drb-s.drbOk))*.05;
@@ -81,7 +81,7 @@ function cstTable(list,teams){return`<div class="prt">${[0,1].map(t=>`<div class
 function cstDetail(x){const s=x.s,pc=(a,b)=>b?Math.round(a/b*100)+"%":"-",row=(k,v)=>`<div><span>${k}</span><b>${v}</b></div>`;
   const sec=(h,rows)=>`<div class="dsec"><h4>${h}</h4>${rows.join("")}</div>`;
   return`<div class="pdet"><div class="pdh"><b class="rt big" style="background:${CST_COL(x.r)}">${x.r.toFixed(1)}</b><div><div class="pdn">${CST_ESC(x.name)} <small>${CST_ESC(x.ab)}</small>${x.potm?' <i class="potm">MOTM</i>':""}</div><small>출전 ${s.min}% · 터치 ${s.touch}</small></div></div>
-  <div class="dgrid">${sec("공격",[row("골",s.goal),row("도움",s.ast),row("슈팅 (유효)",`${s.shot} (${s.onT})`),row("기대 득점 xG",s.xg.toFixed(2)),row("빅찬스 / 놓침",`${s.big} / ${s.bigMiss}`),row("키패스",s.key),row("기대 도움 xA",s.xa.toFixed(2)),row("오프사이드",s.off)])}
+  <div class="dgrid">${sec("공격",[row("골",s.goal),row("도움",s.ast),row("슈팅 (유효)",`${s.shot} (${s.onT})`),row("기대 득점 xG",s.xg.toFixed(2)),row("빅찬스 / 놓침",`${s.big} / ${s.bigMiss}`),row("키패스",s.key),row("빅찬스 생성",s.bcc),row("기대 도움 xA",s.xa.toFixed(2)),row("오프사이드",s.off)])}
   ${sec("패스",[row("패스 성공",`${s.passOk}/${s.pass} (${pc(s.passOk,s.pass)})`),row("전진 패스",s.prog),row("스루 패스",`${s.thruOk}/${s.thru}`),row("롱패스",`${s.longOk}/${s.long}`),row("크로스",`${s.crossOk}/${s.cross}`)])}
   ${sec("볼 운반",[row("드리블 성공",`${s.drbOk}/${s.drb}`),row("소유권 잃음",s.lost),row("파울 얻음",s.fouled)])}
   ${sec("수비",[row("태클 성공",`${s.tkOk}/${s.tk}`),row("드리블 돌파 허용",s.past),row("지상 경합 승/패",`${s.gdW} / ${s.gdL}`),row("가로채기",s.int),row("블록",s.blk),row("걷어내기",s.clr),row("공중볼 승리",`${s.aerOk}/${s.aer}`),row("파울",s.fouls),row("실점으로 이어진 실수",s.errGoal),row("슈팅으로 이어진 실수",s.errShot)])}
