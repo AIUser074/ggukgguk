@@ -441,7 +441,7 @@ function cmMove(dt){const M=CM;
   // a slide that reaches the ball knocks it; one that reaches the man first is a foul
   for(const p of fs){if(p.s!=="slide"||p.slHit)continue;const B=M.ball,o=B.own;
     if(cDist(p,B)<CFD.R+CFD.BR+10&&B.z<20){p.slHit=true;if(p.slEv){p.slEv.res=o&&o.t!==p.t?(!cmImm(o,p)?"won":"dodged"):"ball";p.slEv.hx=Math.round(p.x);p.slEv.hy=Math.round(p.y)}if(o&&o.t!==p.t&&!cmImm(o,p)){p.br.won=M.clock;cmRelease(o,p.vx*.3+(M_r()-.5)*80,p.vy*.3+(M_r()-.5)*80,0,"x");B.last=p;B.lastT=p.t;o.clCd=M.clock+.6;if(p===M.me)M.stats.tkl++;if(o===M.me)M.stats.lost++;popup(p.x,p.y-80,"슬라이딩!","#fff")}
-      else if(!o){B.vx=p.vx*.7;B.vy=p.vy*.7;B.last=p;B.lastT=p.t}}
+      else if(!o){const mate=B.last&&B.last.t===p.t&&M.clock-(B.last.br&&B.last.br.won||-9)<1;const k=mate?.15:.4;B.vx=B.vx*.3+p.vx*k;B.vy=B.vy*.3+p.vy*k;B.last=p;B.lastT=p.t}}
     else if(o&&o.t!==p.t&&cDist(p,o)<CFD.R*2+2){p.slHit=true;if(p.slEv)p.slEv.res="foul";const bh=((p.x-o.x)*o.dir.x+(p.y-o.y)*o.dir.y)/(cDist(p,o)||1)<-.35;cmFoul(p,o,bh?"뒤에서 슬라이딩":"늦은 슬라이딩");return}}}
 function cmBallStep(dt){const M=CM,B=M.ball,o=B.own;
   if(o){B.sk=false;B.curl=0;const knock=o.spr&&o.sta>.05,r=CFD.R+CFD.BR+4+(knock?44*(1.25-o.st.dri/100):0);
@@ -481,13 +481,13 @@ function cmBodyBlock(){const M=CM,B=M.ball;if(!B.rk||B.own||B.held||B.z>50)retur
 function cmClaims(){const M=CM,B=M.ball;if(cmBodyBlock())return;if(B.held||B.z>24)return;const o=B.own;
   for(const p of M.ps){if(p.gk||p.red||p===o||p.s==="down"||p.s==="tumble"||M.clock<p.clCd||M.clock<p.kLockT&&p.kLock===B.kickId)continue;const d=cDist(p,B);
     // a ball going past just out of reach: he stretches a leg / goes to ground for it, and either takes it or knocks it away
-    if(!o&&!p.human&&B.last&&B.last.t!==p.t&&B.z<12&&p.lgK!==B.kickId&&d>CFD.R+CFD.BR+6&&!(M.kick&&M.clock-M.kick.t<.1)){const sp=Math.hypot(B.vx,B.vy),rch=16+cS(p.st.int)*22+(p.s==="ok"?0:-10);
+    if(!o&&!p.human&&B.last&&B.last.t!==p.t&&B.z<12&&p.lgK!==B.kickId&&d>CFD.R+CFD.BR+6&&M.kick&&M.kick.kind!=="x"&&M.kick.by!==p&&M.clock-M.kick.t>=.1){const sp=Math.hypot(B.vx,B.vy),rch=16+cS(p.st.int)*22+(p.s==="ok"?0:-10);
       // at the moment it is closest (it has stopped coming toward him)
       if(d<CFD.R+CFD.BR+6+rch&&sp>60&&sp<1000&&((p.x-B.x)*B.vx+(p.y-B.y)*B.vy)<=0){p.lgK=B.kickId;
         const x=(d-CFD.R-CFD.BR-6)/rch,ch=(1-x)*(1-sp/1150)*(.45+cS(p.st.int)*.45)*(B.rk?.4:1);
         if(M_r()<ch){p.tkAnim=M.clock;p.vx*=.3;p.vy*=.3;p.s="slow";p.until=M.clock+.35;
           if(sp<480&&x<.45&&!B.rk){B.own=p;cmTouch(p);popup(p.x,p.y-84,"끊었다!","#fff");return}
-          const dir=cSg(p.t),v=220+M_r()*200,ang=Math.atan2(B.vy,B.vx)+(M_r()-.5)*1.6;B.vx=Math.cos(ang)*v*.5+dir*v*.6;B.vy=Math.sin(ang)*v*.6;B.rk=false;B.plan=null;B.curl=0;B.to=null;B.last=p;B.lastT=p.t;if(M.open)cmResolve(M.open.k==="s"?"block":"int",p);cmLog("stretch",{p:p.id,tm:p.t,x:Math.round(B.x),y:Math.round(B.y)});popup(p.x,p.y-84,"걷어냈다!","#ccc");return}}
+          const dir=cSg(p.t),v=Math.min(220+M_r()*200,sp*.7+60),ang=Math.atan2(B.vy,B.vx)+(M_r()-.5)*1.6;B.vx=Math.cos(ang)*v*.5+dir*v*.6;B.vy=Math.sin(ang)*v*.6;B.rk=false;B.plan=null;B.curl=0;B.to=null;B.last=p;B.lastT=p.t;if(M.open)cmResolve(M.open.k==="s"?"block":"int",p);cmLog("stretch",{p:p.id,tm:p.t,x:Math.round(B.x),y:Math.round(B.y)});popup(p.x,p.y-84,"걷어냈다!","#ccc");return}}
       continue}
     if(d>CFD.R+CFD.BR+6+(!o&&(B.to===p||p.human&&M.kick&&M.kick.by.t===p.t)?16:0))continue;
     if(!o){if(B.rk&&Math.hypot(B.vx,B.vy)>950)continue;if(M.kick&&M.kick.by.t!==p.t&&M.kick.kind!=="x"&&M.clock-M.kick.t<.07)continue;
