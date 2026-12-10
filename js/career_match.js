@@ -432,7 +432,7 @@ function cmTacState(){const M=CM;for(const T of M.teams){if(!T.tac0)T.tac0=T.tac
 // futsal rotation: pass and go. The passer bursts into the next slot up on his side, the man there drops into the one he left,
 // so somebody is always arriving up top and their markers keep having to pass men on. Nothing on a timer any more
 function cmRotTick(){}
-function cmRotPass(a,q){const M=CM,t=a.t,T=M.teams[t];if(!T.tac.rotate||a.gk||a.human||M.clock<(T.rotT||0))return;const RS=cmRest(t);if(RS.has(a))return;
+function cmRotPass(a,q){const M=CM,t=a.t,T=M.teams[t];if(!T.tac.rotate||a.gk||a.human||M.clock<(T.rotT||0)||cU(t,a.x)<.45)return;/* an attacking-half thing: rotating the back men during build-up just opens your own goal */const RS=cmRest(t);if(RS.has(a))return;
   const eu=p=>p.rot&&M.clock<p.rot.until?p.rot.bu:p.bu,ev=p=>p.rot&&M.clock<p.rot.until?p.rot.bv:p.bv,ua=eu(a),va=ev(a);
   const C=cmField(t).filter(z=>z!==a&&z!==q&&!z.red&&!z.human&&!RS.has(z)),near=(x,y)=>(Math.abs(ev(x)-va)+Math.abs(eu(x)-ua)*.5)-(Math.abs(ev(y)-va)+Math.abs(eu(y)-ua)*.5);
   // the next man up on his side; on a flat line with nobody ahead, he goes up into the empty front himself and the man who had stepped up drops into his place
