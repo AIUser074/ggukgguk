@@ -5,7 +5,7 @@ const XSH={"3-0-3":[D(.19,-.6),D(.17,0),D(.19,.6),F(.78,-.6),F(.8,0),F(.78,.6)],
  "0-2-4":[C(.42,-.38),C(.42,.38),F(.78,-.75),F(.8,-.27),F(.8,.27),F(.78,.75)],"2-0-4":[D(.2,-.42),D(.2,.42),F(.78,-.75),F(.8,-.27),F(.8,.27),F(.78,.75)],
  "1-1-4":[D(.18,0),Object.assign(C(.37,0),{ab:"DM"}),F(.78,-.75),F(.8,-.27),F(.8,.27),F(.78,.75)],"3-3-0":[D(.19,-.6),D(.17,0),D(.19,.6),C(.45,-.6),C(.47,0),C(.45,.6)],
  "4-2-0":[D(.18,-.75),D(.17,-.27),D(.17,.27),D(.18,.75),C(.42,-.38),C(.42,.38)],"5-0-1":[D(.2,-.85),D(.17,-.42),D(.16,0),D(.17,.42),D(.2,.85),F(.8,0)],
- "2-4-0":[D(.2,-.42),D(.2,.42),C(.42,-.75),C(.45,-.27),C(.45,.27),C(.42,.75)],"2-2-2":null};
+ "2-4-0":[D(.2,-.42),D(.2,.42),C(.42,-.75),C(.45,-.27),C(.45,.27),C(.42,.75)],"1-4-1":[D(.18,0),C(.4,-.75),C(.4,-.27),C(.4,.27),C(.4,.75),F(.8,0)],"2-2-2":null};
 const FV=typeof FVAR!=="undefined"?FVAR:Object.keys(XSH).map(f=>[f,{},f]);const FN=FV.map(x=>x[2]),SH=f=>XSH[f]||CSHAPES[f],FB_N=40,N1=()=>Object.assign({},CTAC_DEF,{tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1});
 function perMatch(idx){const fi=Math.floor(idx/FB_N),i=idx%FB_N,A={name:"F",color:"#fff",phil:"pulse",tac:Object.assign(N1(),FV[fi][1]),shape:SH(FV[fi][0]),pi:FV[fi][4],lv:75,flat:75},B={name:"N",color:"#000",phil:"pulse",tac:Object.assign(N1(),FV[fi][3]||{}),shape:CSHAPES["2-2-2"],lv:75,flat:75},sw=i%2;
   const m=runMatch({seed:1200+i*17,rec:true,me:null,teams:sw?[B,A]:[A,B]});const a=sw?1:0,o=1-a;const r={fi,pts:m.score[a]>m.score[o]?3:m.score[a]===m.score[o]?1:0,gf:m.score[a],ga:m.score[o],xg:0,oxg:0,sh:0,osh:0,own:0,tot:0,boxA:0,nA:0,behD:0,nD:0,rgH:0,rot:0,rot3:0,rdiag:0,rown:0};

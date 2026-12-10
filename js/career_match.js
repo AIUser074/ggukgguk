@@ -52,7 +52,7 @@ const CPI_KEYS={cr:["역습 지원 침투",["안 함","뜀"]],th:["스루 패스
   dr:["드리블",["팀 따름","줄이기","보통","자주"]],ru:["뒷공간 침투",["팀 따름","적게","보통","자주"]],cx:["크로스",["팀 따름","적게","보통","자주"]],tk:["태클",["팀 따름","신중하게","보통","과감하게"]],
   tb:["수비 가담",["팀 따름","최소 (역습 대기)","보통","적극"]],fr:["위치",["팀 따름","위치 지키기","보통","자유롭게 (프리롤)"]],fd:["볼 관여도",["보통","적게 (피하기)","많이","에이스"]],
   wd:["위치 폭",["팀 따름","안쪽으로 좁히기","넓게 서기"]],ci:["공 잡으면",["팀 따름","안쪽으로 파고들기","측면으로 돌파"]],ov:["측면 지원",["팀 따름","오버래핑","언더래핑"]],hu:["등지고 버티기 (타겟맨)",["안 함","함"]],
-  cd:["개인 압박",["팀 따름","적게","많이"]],mk:["전담 마크",["없음","상대 에이스","상대 최전방","상대 플레이메이커"]],rk:["패스 위험도",["팀 따름","안전하게","과감하게"]],gp:["공 잃은 직후",["팀 따름","즉시 재압박","물러서기"]]};
+  cd:["개인 압박",["팀 따름","적게","많이"]],mk:["전담 마크",["없음","상대 에이스","상대 최전방","상대 플레이메이커"]],rk:["패스 위험도",["팀 따름","안전하게","과감하게"]],gp:["공 잃은 직후",["팀 따름","즉시 재압박","물러서기"]],dh:["수비 시 위치",["포메이션대로","센터백 라인으로 내려옴"]],ah:["공격 시 위치",["포메이션대로","미드필더 라인으로 (스톤스형)","공격 2선으로","측면 윙으로"]]};
 // per-player value: 0 in the spec = follow the team, 1..3 = the player's own setting (0..2)
 const cPI=(p,k,tv)=>p.pi&&p.pi[k]?p.pi[k]-1:tv;
 // ball involvement instruction: team-mates look for the ace first and "more" men next, and steer clear of a man set to "less"
@@ -651,9 +651,14 @@ function cmKeeper(k,dt){if(k._lx!=null){const dd=Math.hypot(k.x-k._lx,k.y-k._ly)
 // where my slot wants me: base anchor stretched toward the ball, pushed up in attack, dropped in defence
 // rest defence: the N deepest slots of a side stay home while it attacks (cached per frame)
 function cmRest(t){const M=CM,T=M.teams[t].tac;if(M.restK&&M.restK[t]===M.clock)return M.restS[t];M.restK=M.restK||[];M.restS=M.restS||[];
-  const n=(T.rest??1)+1,S=new Set(cmField(t).filter(q=>!q.red).sort((a,c)=>(((a.pi&&a.pi.ov)?1:0)-((c.pi&&c.pi.ov)?1:0))||(a.bu-c.bu)||(Math.abs(a.bv)-Math.abs(c.bv))||(a.id-c.id)).slice(0,n));M.restK[t]=M.clock;M.restS[t]=S;return S}
+  const n=(T.rest??1)+1,S=new Set(cmField(t).filter(q=>!q.red).sort((a,c)=>{const g=q=>(q.pi&&q.pi.ov?1:0)+(q.pi&&q.pi.ah>=2?1:0);/* overlappers and men told to go up to the 2nd line / wing are not the ones who stay back */return (g(a)-g(c))||(a.bu-c.bu)||(Math.abs(a.bv)-Math.abs(c.bv))||(a.id-c.id)}).slice(0,n));M.restK[t]=M.clock;M.restS[t]=S;return S}
 function cmAnchor(p,phase){const M=CM,B=M.ball,BS=cmBallSpot(),t=p.t,koS=M.koKick!=null?M.clock-M.koKick:9,T=M.teams[t].tac,Rl=cRole(p),bu=cU(t,BS.x),bv=(BS.y-CFD.GC)/CFD.HH,own=B.own?B.own.t:-1;
   const atk=phase?phase==="atk":own===t,rot=atk&&p.rot&&M.clock<p.rot.until?p.rot:null;let bu0=(rot?rot.bu:p.bu)+Rl.depth,bv0=(rot?rot.bv:p.bv)*Rl.width;
+  // hybrid roles: a second slot for one phase. dropping in as a centre-back without the ball, stepping into midfield (Stones),
+  // the attacking line between the lines or out wide with it; he has to run between the two every time the ball changes hands
+  if(!rot){const sd=p.bv?Math.sign(p.bv):(p.id%2?1:-1),ah=cPI(p,"ah",-1),dh=cPI(p,"dh",-1);// stored as the option index, read back one lower: -1 = as the formation
+    if(atk&&ah===0){bu0=.42+Rl.depth*.3;bv0=p.bv*.5}else if(atk&&ah===1){bu0=.64;bv0=sd*.42}else if(atk&&ah===2){bu0=.62;bv0=sd*.8}
+    else if(!atk&&dh===0){bu0=.19;bv0=sd*.42}}
   if(atk&&Rl.invert)bv0*=.45;{const fr=cPI(p,"fr",1),dr=fr===0?Rl.drift*.3:fr===2?Math.min(.7,Rl.drift+.25):Rl.drift;bv0=bv0*(1-dr)+bv*dr}
   const fade=clamp((bu-.3)/.4,0,1),line=T.line??1,press=T.press??1,cmp=1,wid=T.width??1;
   // the block: line height and pressing height move the whole team; compactness squeezes it across
