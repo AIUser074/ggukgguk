@@ -42,7 +42,7 @@ const CSHAPES={
   "1-2-2-1":[{pos:"df",u:.18,v:0},{pos:"cm",u:.36,v:-.4,ab:"DM"},{pos:"cm",u:.36,v:.4},{pos:"wg",u:.58,v:-.74},{pos:"wg",u:.58,v:.74},{pos:"fw",u:.8,v:0}]};
 // team instructions: philosophy presets fill these, a manager (or the analysis tool) can override any of them
 const CTAC_KEYS={tempo:["템포",["느리게","보통","빠르게"]],pas:["빌드업",["짧게","섞어서","직선적"]],chan:["공격 방향",["중앙","균형","측면"]],runs:["침투",["적게","보통","자주"]],cross:["크로스",["적게","보통","자주"]],shoot:["슈팅",["신중","보통","적극"]],
-  press:["압박",["내려서","중간","전방"]],line:["수비 라인",["낮게","중간","높게"]],width:["폭",["좁게","보통","넓게"]],mark:["수비 방식",["지역","대인"]],trans:["공 뺏은 직후",["재정비","보통","즉시 전진"]],combo:["2대1 패스 (주고 들어가기)",["적게","보통","자주"]],screen:["스크린 플레이",["안 함","픽앤롤","픽앤팝"]],dbl:["협력 수비",["1대1 맡기기","상황별","적극 협력"]],
+  press:["압박",["내려서","중간","전방"]],line:["수비 라인",["낮게","중간","높게"]],width:["폭",["좁게","보통","넓게"]],mark:["수비 방식",["지역","대인","대인 하이프레스 (커버 1명)"]],trans:["공 뺏은 직후",["재정비","보통","즉시 전진"]],combo:["2대1 패스 (주고 들어가기)",["적게","보통","자주"]],screen:["스크린 플레이",["안 함","픽앤롤","픽앤팝"]],dbl:["협력 수비",["1대1 맡기기","상황별","적극 협력"]],
   cpress:["공 잃은 직후",["바로 물러서기","보통","즉시 재압박"]],rest:["후방 잔류",["1명","2명","3명"]],compact:["수비 간격",["촘촘하게","보통","넓게"]],trap:["오프사이드 트랩",["안 함","함"]],
   gkplay:["골키퍼 운영",["골문 지키기","스위퍼 키퍼","빌드업 가담"]],state:["경기 운영",["점수 무관","리드 시 잠그기","지면 총공세","둘 다"]],foul:["전술적 파울",["안 함","역습 끊기"]],
   pivot:["피보 플레이",["안 씀","피보에게 붙이기"]],overload:["측면 과부하",["안 함","공 쪽 몰기 후 전환"]],setp:["세트피스",["짧게 이어가기","섞어서","박스로 띄우기"]],rotate:["포지션 로테이션",["고정","로테이션"]],thru:["스루 패스",["신중하게","보통","과감하게"]]};
@@ -172,6 +172,20 @@ function cOppTime(o,T,pad){const d=Math.max(0,cDist(o,T)-pad);if(d<=0)return cRe
 // the channel between two men on their back line (full-back / centre-back) closest to yref
 function cmGapY(t,line,yref){const ln=CM.ps.filter(q=>q.t!==t&&!q.gk&&!q.red&&cU(t,q.x)>line-.12).map(q=>q.y).concat([CFD.Y0+60,CFD.Y1-60]).sort((a,c)=>a-c);let gy=yref,gb=-1e9;
   for(let k=0;k+1<ln.length;k++){const w=ln[k+1]-ln[k],my=(ln[k]+ln[k+1])/2,sc=w-Math.abs(my-yref)*.9-(Math.abs(my-CFD.GC)>CFD.HH*.75?120:0);if(sc>gb){gb=sc;gy=my}}return gy}
+// how far off his man a marker stands: tight when the man is near the ball or our goal, up to ~4.5 m off (and shifted toward the
+// ball, guarding the lane and the space) when he's far from play - close enough to get there while a pass travels
+function cmMarkSpot(d,m,G0,base){const B=CM.ball,db=cDist(m,B),dg=cDist(m,G0),loose=clamp((db-220)/600,0,1)*clamp((dg-260)/500,0,1),off=base+loose*140,ml=Math.max(1,dg),bl=Math.max(1,db);
+  return{x:m.x+(G0.x-m.x)/ml*off*.7+(B.x-m.x)/bl*off*.5,y:m.y+(G0.y-m.y)/ml*off*.7+(B.y-m.y)/bl*off*.5}}
+// 대인 하이프레스: every outfield man takes one opponent for the whole pitch, the deepest stays spare as cover, and their least
+// dangerous man (the deepest) is left free. kept between frames; two men swap only when crossing makes it clearly better,
+// and the swap costs a moment (the man handed over is seen late)
+function cmManAssign(t){const M=CM,c=M._mm||(M._mm={}),D=cmField(t),A=cmField(1-t),key=D.map(d=>d.id).join()+"|"+A.map(a=>a.id).join();let S=c[t];
+  if(!S||S.key!==key||M.clock>S.t+6){const cover=D.slice().sort((a,b)=>cU(t,a.x)-cU(t,b.x))[0],att=A.slice().sort((a,b)=>cU(t,b.x)-cU(t,a.x)),free=att.length>=D.length?att[att.length-1]:null;
+    const map={},taken=new Set();for(const a of att){if(a===free)continue;let best=null,bd=1e9;for(const d of D){if(d===cover||taken.has(d.id))continue;const dd=cDist(d,a);if(dd<bd){bd=dd;best=d}}if(best){map[best.id]=a.id;taken.add(best.id)}}
+    S=c[t]={key,t:M.clock,map,cover:cover.id,swapT:0};return S}
+  if(M.clock>S.swapT+.8){const ids=Object.keys(S.map);for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const d1=M.ps.find(q=>q.id==ids[i]),d2=M.ps.find(q=>q.id==ids[j]),a1=M.ps.find(q=>q.id===S.map[ids[i]]),a2=M.ps.find(q=>q.id===S.map[ids[j]]);if(!d1||!d2||!a1||!a2)continue;
+      if(cDist(d1,a2)+cDist(d2,a1)<cDist(d1,a1)+cDist(d2,a2)-160){S.map[ids[i]]=a2.id;S.map[ids[j]]=a1.id;S.swapT=M.clock;d1.br.mmLapse=M.clock+.3;d2.br.mmLapse=M.clock+.3;if(M.rec)cmLog("swap",{tm:t,a:d1.id,b:d2.id})}}}
+  return S}
 const cTurnT=(o,T)=>{if(o.gk)return 0;const sp=Math.hypot(o.vx,o.vy),fx=sp>160?o.vx/sp:o.dir.x,fy=sp>160?o.vy/sp:o.dir.y,dl=cDist(o,T)||1,c=((T.x-o.x)*fx+(T.y-o.y)*fy)/dl;return (1-c)/2*(.4-cS(o.st.acc)*.18)}
 const cOppReach=(o,P,tb)=>{const dl=cDist(o,P)||1,va=Math.max(0,(o.vx*(P.x-o.x)+o.vy*(P.y-o.y))/dl);return cReach(o,o.gk?300:cmSpeed(o)*1.2,va,Math.max(0,tb-cReact(o)))}
 // find the launch angle so a curled shot still arrives at y=ty on the goal line (short forward sim, 3 corrections)
@@ -895,10 +909,11 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
   const ok2=M.clock+"|"+t+"|"+(own?own.id:"b"+B.x+","+B.y),OC=M._ordC||(M._ordC={});let ord;if(OC[t]&&OC[t].k===ok2)ord=OC[t].v;else{
   ord=mates.filter(q=>cmHumanOn(q,car,110)).map(q=>({q,d:cDist(q,car)-(((q.x-car.x)*-sg)>0?50:0)-cRole(q).press*70+(q.pos==="df"&&cU(t,car.x)>(q.var==="sweep"?.4:.5)?400:0)})).sort((a,c)=>a.d-c.d).map(x=>x.q);{let dfs=0;const main=[],tail=[];for(const q of ord){if(q.pos==="df"){if(dfs++>=1){tail.push(q);continue}}main.push(q)}ord.length=0;ord.push(...main,...tail)}
   OC[t]={k:ok2,v:ord}}
+  const MM=T.mark===2&&M.possTeam!==t?cmManAssign(t):null;if(MM&&own){const mk=+Object.keys(MM.map).find(k=>MM.map[k]===own.id);const q=mates.find(x=>x.id===mk);if(q){ord=[q].concat(ord.filter(x=>x!==q))}}
   // just lost it? counter-press (swarm the ball for ~3 s) or drop straight back into shape
   const lostT=M.possTeam!==t?M.clock-(M.possT0||0):9,cp=T.cpress??1,gp=lostT<3&&cp===2,retreat=lostT<3.5&&cp===0;br.retreat=retreat;
   const cu0=cU(t,car.x),dbl=T.dbl==null?1:T.dbl,wideC=Math.abs(car.y-CFD.GC)>CFD.HH*.68,pressN=gp?2:dbl===0?1:dbl===2?(cu0<.62||wideC||T.press===2?2:1):(T.press===2||cu0<.33?2:1),rank=ord.indexOf(p),cu=cu0,
-    pressOn=retreat?cu<.33:gp||cu<[.45,.68,1.01][T.press|0]||(T.press>0&&M.possTeam!==t&&M.clock-(M.possT0||0)>6&&cu<.8);br.gp=gp;
+    pressOn=MM?true:retreat?cu<.33:gp||cu<[.45,.68,1.01][T.press|0]||(T.press>0&&M.possTeam!==t&&M.clock-(M.possT0||0)>6&&cu<.8);br.gp=gp;
   // 전술적 파울: a counter is on and we're outnumbered — the nearest chaser drags him down (yellow, unless it's a clear chance)
   if(T.foul&&own&&!p.yc&&lostT<5&&cu0>.3&&cu0<.68&&M.clock>(T.tfoulCd||0)&&cDist(p,own)<62&&p===mates.filter(q=>!q.gk).sort((a,c)=>cDist(a,own)-cDist(c,own))[0]){const ov=Math.hypot(own.vx,own.vy),tg=-(own.vx*sg)>60;
     if(ov>170&&tg){const ahead=opp.filter(q=>q!==own&&cU(t,q.x)<cu0+.04).length,back=mates.filter(q=>!q.gk&&cU(t,q.x)<cu0-.02).length;if(back<=ahead&&M_r()<dt*4){T.tfoulCd=M.clock+25;cmFoul(p,own,"전술적 파울");return}}}
@@ -930,11 +945,14 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     const behind=((p.x-own.x)*own.dir.x+(p.y-own.y)*own.dir.y)/(dd||1)<-.35,loose=cDist(B,own)>40,pat=loose?1.5:1.05-cIQx(p,"d")*.8;if(dd<72&&!behind&&M.clock>=br.jk&&M.clock>(br.tk||0)&&M_r()<dt*[.55,1,1.6][cPI(p,"tk",1)]*(2+p.st.tac/60)*pat*[.7,1,1.15][T.press|0]*(cu<.33?1.8:1)){br.tk=M.clock+[1.1,.8,.5][T.press|0]+M_r()*.6;cmTackleAuto(p)}
     else if(!behind&&dd>85&&dd<160&&M.clock>(br.tk||0)&&Math.hypot(p.vx,p.vy)>150&&!(Math.abs(p.x-cOX(t))<CFD.BOXD&&Math.abs(p.y-CFD.GC)<CFD.BOXH)&&M_r()<dt*(.15+p.st.tac/400)*cRamp(p.st.tac,25,70)){br.tk=M.clock+1.6;cmTackleAuto(p)}
     return}
+  if(MM){if(MM.cover===p.id){br.mode="cover";const deep=Math.min(...mates.filter(q=>q!==p).map(q=>cU(t,q.x))),loose=opp.filter(q=>q!==own&&!Object.values(MM.map).includes(q.id)&&cU(t,q.x)<deep+.02).sort((a,c)=>cDist(a,G0)-cDist(c,G0))[0];
+      if(loose){const ls=cmSeen(p,loose,dt);go(ls.x+(G0.x-ls.x)/(cDist(ls,G0)||1)*50,ls.y+(G0.y-ls.y)/(cDist(ls,G0)||1)*50,8,true,1)}else{const cx=cX(t,clamp(deep-.08,.06,.5));go(cx,CFD.GC+(car.y-CFD.GC)*.4,14,cDist(p,{x:cx,y:p.y})>200)}face(B.x,B.y);return}
+    const man=M.ps.find(q=>q.id===MM.map[p.id]);if(man&&!man.red){br.mode="man";const ms=M.clock<(br.mmLapse||0)?{x:man.x-man.vx*.3,y:man.y-man.vy*.3}:cmSeen(p,man,dt),ml=cDist(ms,G0)||1,bl=cDist(ms,B)||1,tg={x:ms.x+(G0.x-ms.x)/ml*30+(B.x-ms.x)/bl*16,y:ms.y+(G0.y-ms.y)/ml*30+(B.y-ms.y)/bl*16};go(tg.x,tg.y,6,cDist(p,tg)>60,1);face(B.x,B.y);return}}
   br.mode="zone";const a=cmAnchor(p,"def");let tgt=a;
-  if(T.mark===1){const MAP={df:"fw",wg:"wg",cm:"am",am:"cm",fw:"df"};let mk=opp.filter(q=>q.pos===MAP[p.pos]&&(p.pos!=="wg"||Math.sign(q.bv)===Math.sign(p.bv))).sort((a,c)=>cDist(a,p)-cDist(c,p))[0];if(mk&&p.pos==="df"&&M.ps.some(q=>q!==p&&q.t===t&&q.pos==="df"&&!q.red&&cDist(q,mk)<cDist(p,mk)-10)&&opp.filter(q=>q.pos===MAP[p.pos]).length<2)mk=null;if(mk&&mk!==own&&cU(t,mk.x)<(T.line===0?.45:.75)&&cDist(mk,a)<380){br.mode="mark";const ms=cmSeen(p,mk,dt),ml=cDist(ms,G0)||1;tgt={x:ms.x+(G0.x-ms.x)/ml*42,y:ms.y+(G0.y-ms.y)/ml*42};go(tgt.x,tgt.y,8,cDist(p,tgt)>110,1);face(B.x,B.y);return}}
+  if(T.mark===1){const MAP={df:"fw",wg:"wg",cm:"am",am:"cm",fw:"df"};let mk=opp.filter(q=>q.pos===MAP[p.pos]&&(p.pos!=="wg"||Math.sign(q.bv)===Math.sign(p.bv))).sort((a,c)=>cDist(a,p)-cDist(c,p))[0];if(mk&&p.pos==="df"&&M.ps.some(q=>q!==p&&q.t===t&&q.pos==="df"&&!q.red&&cDist(q,mk)<cDist(p,mk)-10)&&opp.filter(q=>q.pos===MAP[p.pos]).length<2)mk=null;if(mk&&mk!==own&&cU(t,mk.x)<(T.line===0?.45:.75)&&cDist(mk,a)<380){br.mode="mark";const ms=cmSeen(p,mk,dt),ml=cDist(ms,G0)||1;tgt=cmMarkSpot(p,ms,G0,42);go(tgt.x,tgt.y,8,cDist(p,tgt)>110,1);face(B.x,B.y);return}}
   {const dq0=cIQx(p,"d");if(M_r()<dt*Math.pow(1-dq0,1.5)*1.6*(1+cFat(p)*2))br.watch=M.clock+.5+.8*(1-dq0)}const watch=M.clock<(br.watch||0);// ball-watching: a lapse where he forgets his man
   const bU=cU(t,B.x),zc=M.zc||(M.zc={}),thr=watch?null:opp.filter(q=>{if(q===own||cDist(q,a)>=260||(bU<.5&&cU(t,q.x)>bU+.04))return false;const c=zc[q.id];return!(c&&c.p!==p&&c.p.t===t&&M.clock-c.t<.25&&c.d<cDist(p,q)-15)}).sort((x,y)=>cDist(x,G0)-cDist(y,G0))[0];if(thr)zc[thr.id]={p,t:M.clock,d:cDist(p,thr)};
-  if(thr){const ml=cDist(thr,G0)||1;tgt={x:thr.x+(G0.x-thr.x)/ml*60,y:thr.y+(G0.y-thr.y)/ml*60};tgt.x+=((car.x+(thr.x-car.x)*.6)-tgt.x)*.15;tgt.y+=((car.y+(thr.y-car.y)*.6)-tgt.y)*.15}
+  if(thr){const ml=cDist(thr,G0)||1;tgt=cmMarkSpot(p,thr,G0,60);tgt.x+=((car.x+(thr.x-car.x)*.6)-tgt.x)*.15;tgt.y+=((car.y+(thr.y-car.y)*.6)-tgt.y)*.15}
   // the ball is driven to our byline: the men in the box turn to face it and backpedal toward the goal and near post to protect the
   // six-yard box - the space at the penalty spot and the edge they leave behind them is where the cut-back goes
   if(own&&own.t!==t&&cU(own.t,own.x)>.84&&Math.abs(own.y-CFD.GC)>CFD.BOXH*.35&&Math.abs(p.x-G0.x)<CFD.BOXD+60&&Math.abs(p.y-CFD.GC)<CFD.BOXH+40){const np={x:G0.x+(own.x-G0.x)*.3,y:CFD.GC+(own.y-CFD.GC)*.45},k=.35+(1-cIQx(p,"d"))*.25;tgt={x:tgt.x+(np.x-tgt.x)*k,y:tgt.y+(np.y-tgt.y)*k*.6}}
