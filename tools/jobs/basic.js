@@ -1,0 +1,4 @@
+// goals / shots / xG / pass completion / one-twos — a general health readout
+function perMatch(i,seed){const P=["carousel","pulse","counter","pivo"];const m=runMatch({seed,rec:true,me:null,teams:[{name:"a",color:"#fff",phil:P[i%4],lv:75,flat:75},{name:"b",color:"#000",phil:P[(i+1)%4],lv:75,flat:75}]});
+  const r={G:0,sh:0,xg:0,pc:0,po:0,gt:0,go:0};for(const e of m.log){if(e.type==="goal")r.G++;if(e.type==="kick"&&e.k==="s"){r.sh++;r.xg+=e.xg||0}if(e.type==="kick"&&(e.k==="g"||e.k==="t")&&!e.rs){r.pc++;if(e.res==="ok")r.po++}if(e.type==="combo"&&e.kind==="give"){if(e.res==="try")r.gt++;if(e.res==="ok")r.go++}}return r}
+function reduce(R,N){const s=k=>R.reduce((a,r)=>a+r[k],0);return `골 ${(s("G")/N).toFixed(2)} 슛 ${(s("sh")/N).toFixed(1)} xG ${(s("xg")/N).toFixed(2)} | 땅볼패스 성공 ${(s("po")/s("pc")*100).toFixed(1)}% | 원투 시도 ${(s("gt")/N).toFixed(1)} 성공 ${(s("go")/N).toFixed(1)}`}

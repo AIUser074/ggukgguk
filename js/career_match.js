@@ -109,7 +109,7 @@ const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Ma
   for(const p of M.ps)if(p.st.int==null)p.st.int=Math.round(p.st.tac*.6+(p.st.vis??p.st.tac)*.4);
   CM=M;cmKickoff(0);return M}
 // where the loose ball really goes: same physics as cmBallStep (air drag, bounce, ground drag), cached per frame
-function cmBallPath(){const M=CM,B=M.ball;let cu=B.curl||0;const sk=B.sk;const key=M.clock+"|"+B.vx+"|"+B.vy+"|"+B.vz+"|"+B.x+"|"+(B.curl||0);if(M.bpK===key&&M.bp)return M.bp;const P=[];let x=B.x,y=B.y,z=B.z,vx=B.vx,vy=B.vy,vz=B.vz,bn=B.bnc,land=null;const dt=1/30;
+function cmBallPath(){const M=CM,B=M.ball;let cu=B.curl||0;const sk=B.sk;const K0=M.bpK;if(M.bp&&K0&&K0.c===M.clock&&K0.vx===B.vx&&K0.vy===B.vy&&K0.vz===B.vz&&K0.x===B.x&&K0.cu===(B.curl||0))return M.bp;const key={c:M.clock,vx:B.vx,vy:B.vy,vz:B.vz,x:B.x,cu:B.curl||0};const P=[];let x=B.x,y=B.y,z=B.z,vx=B.vx,vy=B.vy,vz=B.vz,bn=B.bnc,land=null;const dt=1/30;
   for(let i=0;i<=75;i++){const t=i*dt;if(i%2===0)P.push({t,x,y,z});const air=z>0;const fr=Math.pow(air?.8:sk&&Math.hypot(vx,vy)>350?.62:.36,dt);vx*=fr;vy*=fr;if(cu){const a=cu*dt,c=Math.cos(a),s2=Math.sin(a),nx=vx*c-vy*s2;vy=vx*s2+vy*c;vx=nx;cu*=Math.pow(.2,dt)}x+=vx*dt;y+=vy*dt;
     if(air||vz>0){vz-=1500*dt;z+=vz*dt;if(z<=0){z=0;if(!land)land={x,y,t};if(vz<-200){vz=-vz*.3;z=.01;if(!bn){vx*=.5;vy*=.5}bn=1}else vz=0}}if(x<CFD.X0-60||x>CFD.X1+60||y<CFD.Y0-30||y>CFD.Y1+30)break}
   M.bpK=key;M.bp=P;P.land=land||P[P.length-1];return P}
@@ -313,7 +313,7 @@ function cmSprintRule(p){const M=CM,B=M.ball,t=p.t,o=B.own,br=p.br,u=cU(t,p.x),b
   if(o===p){// carrying: open grass ahead → push it and run
     const ahead=M.ps.some(q=>q.t!==t&&!q.gk&&!q.red&&cU(t,q.x)>u-.01&&cDist(q,p)<320);const fwd=p.vx*cSg(t)>40;urg=!ahead&&fwd&&p.sta>.2;p.sprK="carry"}
   else if(!o){if(B.to===p){const sp=cmBallSpot();urg=cDist(p,sp)>90||!!B.plan;p.sprK="receive"}// chasing a ball played into space (not one played to feet)
-    else{const md=cDist(p,B);if(md<600){const mine=M.ps.filter(q=>q.t===t&&!q.gk&&!q.red),me=mine.reduce((a,q)=>cDist(q,B)<cDist(a,B)?q:a,mine[0]);const od=Math.min(...M.ps.filter(q=>q.t!==t&&!q.gk&&!q.red).map(q=>cDist(q,B)));if(me===p&&od<md+220){urg=true;p.sprK="race"}}}}// a race for it
+    else{const md=cDist(p,B);if(md<600){const rk=M.clock+"|"+t+"|"+B.x+","+B.y,RC=M._raceC||(M._raceC={});if(!RC[t]||RC[t].k!==rk){const mine=M.ps.filter(q=>q.t===t&&!q.gk&&!q.red);RC[t]={k:rk,me:mine.reduce((a,q)=>cDist(q,B)<cDist(a,B)?q:a,mine[0]),od:Math.min(...M.ps.filter(q=>q.t!==t&&!q.gk&&!q.red).map(q=>cDist(q,B)))}}const me=RC[t].me,od=RC[t].od;if(me===p&&od<md+220){urg=true;p.sprK="race"}}}}// a race for it
   else if(o.t===t){if(br.run){urg=true;p.sprK="run"}else if(fresh&&!cmRest(t).has(p)){// counter: the two furthest forward break, and one man from behind the ball goes with them
       // only a real counter: few of them goal-side of the ball. the whole point is to get there before they're back, so you race the defender rather than wait for grass
       const back=M.ps.filter(q=>q.t!==t&&!q.gk&&!q.red&&cU(t,q.x)>bu).length,space=!M.ps.some(q=>q.t!==t&&!q.gk&&!q.red&&cU(t,q.x)>u&&cDist(q,p)<110&&cU(t,q.x)-u>.04);
@@ -794,8 +794,12 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     let n=cmNorm({x:ax,y:ay});if(cU(t,p.x)<.45&&n.x*sg<-.1)n=cmNorm({x:sg*.1,y:Math.sign(n.y||(CFD.GC-p.y))||1});go(p.x+n.x*120,p.y+n.y*120,2,!!br.fast&&(cU(t,p.x)<.8||M.clock-(br.oo||-9)<.6),1);if(M.clock<(br.hold||0)){p.ix*=.35;p.iy*=.35;const nr=pres[0];if(nr)p.dir=cmNorm({x:p.x-nr.x,y:p.y-nr.y})}else if(!br.fast){p.ix*=.9;p.iy*=.9}return}
   const V=cmSpeed(p),mates=cmField(t),opp=cmField(1-t);
   // ===== loose ball: first one there =====
-  const BP=cmBallPath(),eta=(q,s)=>{for(const b of BP){if(b.z>50+cRamp(q.st.hea,35,85)*22)continue;const dd=Math.hypot(b.x-q.x,b.y-q.y);if(dd<=28)return b.t;const va=Math.max(0,(q.vx*(b.x-q.x)+q.vy*(b.y-q.y))/dd);if(dd<=cReach(q,s,va,b.t)+28)return b.t}const L=BP[BP.length-1];return L.t+.1+cDist(q,L)/s},bpAt=k=>{let b=BP[0];for(const c of BP){if(c.t>k)break;b=c}return b};
-  let first=null,fe=1e9,oe=1e9,fr=1e9;if(!own&&!B.held){for(const q of mates){let e=eta(q,cmSpeed(q));const e0=e;if(q.human)e=cmHumanOn(q,B,70)?e*.9:e+.6;if(q===B.to)e*=.6;if(M.kick&&M.kick.by===q&&M.kick.kind!=="x"&&M.clock-M.kick.t<.9)e+=5;if(e<fe-.02||(Math.abs(e-fe)<=.02&&q.id<first.id)){fe=e;first=q;fr=e0}}for(const q of opp)oe=Math.min(oe,eta(q,cmSpeed(q)));
+  const BP=cmBallPath(),eta=(q,s)=>{const zc=50+cRamp(q.st.hea,35,85)*22,tau=cTau(q);for(const b of BP){if(b.z>zc)continue;const dd=Math.hypot(b.x-q.x,b.y-q.y);if(dd<=28)return b.t;const tt=Math.max(0,b.t-.08);if(dd>s*tt+28)continue;const va=Math.max(0,(q.vx*(b.x-q.x)+q.vy*(b.y-q.y))/dd);if(dd<=s*tt-(s-Math.min(va,s))*tau*(1-Math.exp(-tt/tau))+28)return b.t}const L=BP[BP.length-1];return L.t+.1+cDist(q,L)/s},bpAt=k=>{let b=BP[0];for(const c of BP){if(c.t>k)break;b=c}return b};
+  let first=null,fe=1e9,oe=1e9,fr=1e9;if(!own&&!B.held){
+    // who gets there first is the same answer for every player of a team in this frame: work it out once per team
+    const ck=M.clock+"|"+B.kickId+"|"+t,EC=M._etaC||(M._etaC={});let hit=EC[t];if(!hit||hit.k!==ck){first=null;fe=1e9;oe=1e9;fr=1e9;
+    for(const q of mates){let e=eta(q,cmSpeed(q));const e0=e;if(q.human)e=cmHumanOn(q,B,70)?e*.9:e+.6;if(q===B.to)e*=.6;if(M.kick&&M.kick.by===q&&M.kick.kind!=="x"&&M.clock-M.kick.t<.9)e+=5;if(e<fe-.02||(Math.abs(e-fe)<=.02&&q.id<first.id)){fe=e;first=q;fr=e0}}for(const q of opp)oe=Math.min(oe,eta(q,cmSpeed(q)));
+    hit=EC[t]={k:ck,first,fe,fr,oe}}else{first=hit.first;fe=hit.fe;fr=hit.fr;oe=hit.oe}
     if(first===p){br.mode="chase";if(M.kick&&M.kick.by.t!==t&&M.kick.kind==="l"&&M.clock-M.kick.t<.5-p.st.com/400){face(B.x,B.y);p.ix=p.iy=0;return}const P=B.plan;if(P&&P.to===p&&cIQx(p,"a")>.5+.35*(P.rr??(P.rr=M_r()))&&cDist(p,B)>70){br.mode="run-on";
         // run onto it: the furthest point on the ball's path he can still reach in time at full speed, before any defender can
         const full=cmSpeed(p)*1.3;let tg=null,tta=0;for(const b of BP){if(b.z>40||b.t<.1)continue;if((b.x-p.x)*sg<-12)continue;const ta=cDist(p,b)/full+.1;if(ta>b.t+.04)continue;tg=b;tta=ta;break}
@@ -825,7 +829,10 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     go(br.spot.x,br.spot.y,22,cDist(p,br.spot)>260);face(B.x,B.y);return}
   // ===== defend: one presses goal-side, the rest mark goal-side / hold the zone =====
   const car=own||B,G0={x:cOX(t),y:CFD.GC};
-  const ord=mates.filter(q=>cmHumanOn(q,car,110)).map(q=>({q,d:cDist(q,car)-(((q.x-car.x)*-sg)>0?50:0)-cRole(q).press*70+(q.pos==="df"&&cU(t,car.x)>(q.var==="sweep"?.4:.5)?400:0)})).sort((a,c)=>a.d-c.d).map(x=>x.q);{let dfs=0;const main=[],tail=[];for(const q of ord){if(q.pos==="df"){if(dfs++>=1){tail.push(q);continue}}main.push(q)}ord.length=0;ord.push(...main,...tail)}
+  // the pressing order is one list for the whole team this frame
+  const ok2=M.clock+"|"+t+"|"+(own?own.id:"b"+B.x+","+B.y),OC=M._ordC||(M._ordC={});let ord;if(OC[t]&&OC[t].k===ok2)ord=OC[t].v;else{
+  ord=mates.filter(q=>cmHumanOn(q,car,110)).map(q=>({q,d:cDist(q,car)-(((q.x-car.x)*-sg)>0?50:0)-cRole(q).press*70+(q.pos==="df"&&cU(t,car.x)>(q.var==="sweep"?.4:.5)?400:0)})).sort((a,c)=>a.d-c.d).map(x=>x.q);{let dfs=0;const main=[],tail=[];for(const q of ord){if(q.pos==="df"){if(dfs++>=1){tail.push(q);continue}}main.push(q)}ord.length=0;ord.push(...main,...tail)}
+  OC[t]={k:ok2,v:ord}}
   // just lost it? counter-press (swarm the ball for ~3 s) or drop straight back into shape
   const lostT=M.possTeam!==t?M.clock-(M.possT0||0):9,cp=T.cpress??1,gp=lostT<3&&cp===2,retreat=lostT<3.5&&cp===0;br.retreat=retreat;
   const cu0=cU(t,car.x),dbl=T.dbl==null?1:T.dbl,wideC=Math.abs(car.y-CFD.GC)>CFD.HH*.68,pressN=gp?2:dbl===0?1:dbl===2?(cu0<.62||wideC||T.press===2?2:1):(T.press===2||cu0<.33?2:1),rank=ord.indexOf(p),cu=cu0,
