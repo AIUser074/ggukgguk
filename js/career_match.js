@@ -50,7 +50,7 @@ const CTAC_KEYS={tempo:["템포",["느리게","보통","빠르게"]],pas:["빌�
 // per-player instructions (team spec .pi[slot]): cr = break forward in support when we win it back
 const CPI_KEYS={cr:["역습 지원 침투",["안 함","뜀"]],th:["스루 패스",["팀 따름","신중하게","보통","과감하게"]],ps:["패스 길이",["팀 따름","짧게","섞어서","길게"]],sh:["슈팅",["팀 따름","신중","보통","적극"]],
   dr:["드리블",["팀 따름","줄이기","보통","자주"]],ru:["뒷공간 침투",["팀 따름","적게","보통","자주"]],cx:["크로스",["팀 따름","적게","보통","자주"]],tk:["태클",["팀 따름","신중하게","보통","과감하게"]],
-  tb:["수비 가담",["팀 따름","최소 (역습 대기)","보통","적극"]],fr:["위치",["팀 따름","위치 지키기","보통","자유롭게"]],fd:["볼 관여도",["보통","적게 (피하기)","많이","에이스"]],
+  tb:["수비 가담",["팀 따름","최소 (역습 대기)","보통","적극"]],fr:["위치",["팀 따름","위치 지키기","보통","자유롭게 (프리롤)"]],fd:["볼 관여도",["보통","적게 (피하기)","많이","에이스"]],
   wd:["위치 폭",["팀 따름","안쪽으로 좁히기","넓게 서기"]],ci:["공 잡으면",["팀 따름","안쪽으로 파고들기","측면으로 돌파"]],ov:["측면 지원",["팀 따름","오버래핑","언더래핑"]],hu:["등지고 버티기 (타겟맨)",["안 함","함"]],
   cd:["개인 압박",["팀 따름","적게","많이"]],mk:["전담 마크",["없음","상대 에이스","상대 최전방","상대 플레이메이커"]],rk:["패스 위험도",["팀 따름","안전하게","과감하게"]],gp:["공 잃은 직후",["팀 따름","즉시 재압박","물러서기"]]};
 // per-player value: 0 in the spec = follow the team, 1..3 = the player's own setting (0..2)
@@ -669,6 +669,8 @@ function cmAnchor(p,phase){const M=CM,B=M.ball,BS=cmBallSpot(),t=p.t,koS=M.koKic
   if(!atk&&p.pos==="df"&&B.own&&B.own.t!==t&&!M.ps.some(q=>q.t===t&&!q.gk&&cDist(q,B.own)<130)){const lu=cU(t,B.own.x);if(lu>.3){const fl=line===0?.27:1/3+.012,w=clamp((lu-.3)/.22,0,1);u=Math.min(u,u*(1-w)+Math.max(fl,Math.min(u,lu-.3))*w)}}
   u=clamp(u,.05,atk?Math.max(Rl.maxU,p.pos==="df"&&!cmRest(t).has(p)?.66:0):.93);if(!atk&&bu<.55){const striker=p.pos==="fw";u=Math.min(u,striker?Math.max(bu+(press===0?.4:.3),press===0?.5:.42):bu-(p.pos==="df"?.06:.01))}if(koS<5)u=Math.min(u,.42+koS*.035);
   if(atk&&p!==B.own&&cmFrontFill(t).has(p))u=Math.max(u,.76);// nobody up top: the nearest man steps into the empty front line
+  // free role: in possession he ignores his slot and goes looking for the best pocket in their half; out of it he doesn't come all the way back
+  if(cPI(p,"fr",1)===2&&!(rot)){if(atk&&p!==B.own){const fs=cmFreeSpot(p);const fm=p.bu>=.65;u=fm?Math.max(fs.u,p.bu-.04):fs.u;v=fm?fs.v*.5+p.bv*.5:fs.v}/* a front man with the role still lives up front: he roams across it rather than dropping out of it */else if(!atk)u=Math.max(u,.45)}// nobody up top: the nearest man steps into the empty front line
   if(atk&&p!==B.own){const defs=M.ps.filter(q=>q.t!==t).map(q=>cU(t,q.x)).sort((a,c)=>c-a),cap=Math.max(defs[1]||0,2/3)-.012;u=Math.min(u,cap)}
   if(!atk&&!(p.pi&&p.pi.tb)&&(T.trans|0)===2&&p===cmPivot(t))u=Math.max(u,.5);
   if(!atk&&p.pi&&p.pi.tb){const tb=p.pi.tb-1;if(tb===0&&p.pos!=="df")u=Math.max(u,.5);else if(tb===2)u=Math.max(.05,u-.05)}// stays up as an outlet / gets back in numbers
@@ -681,6 +683,11 @@ function cmFrontFill(t){const M=CM,c=M.ffC||(M.ffC=[{},{}]),k=M.clock;if(c[t].k=
   if(need&&M.possTeam===t&&cU(t,M.ball.x)>.3){const RS=cmRest(t),F=cmField(t).filter(q=>!q.red);const eu=q=>q.rot&&M.clock<q.rot.until?q.rot.bu:q.bu;let miss=need-F.filter(q=>eu(q)>=.65).length;
     if(miss>0)for(const q of F.filter(q=>eu(q)<.65&&q.pos!=="df"&&!RS.has(q)&&q!==M.ball.own&&!q.human&&cPI(q,"fr",1)!==0&&!(q.rot&&M.clock<q.rot.until)).sort((a,b)=>eu(b)-eu(a))){if(miss<=0)break;s.add(q);miss--}}
   c[t]={k,s};return s}
+function cmFreeSpot(p){const M=CM,t=p.t;if(p.frS&&M.clock<p.frS.k)return p.frS;const O=M.ps.filter(q=>q.t!==t&&!q.gk&&!q.red),ou=O.map(q=>cU(t,q.x)).sort((a,c)=>c-a),line=Math.max(ou[0]||.7,.6),bvB=(cmBallSpot().y-CFD.GC)/CFD.HH;
+  const mid=O.length>2?ou[2]:line-.15;let best=null;
+  for(let u=.5;u<=line-.03;u+=.05)for(let v=-.8;v<=.81;v+=.2){const x=cX(t,u),y=CFD.GC+v*CFD.HH;let dm=1e9;for(const q of O)dm=Math.min(dm,Math.hypot(q.x-x,q.y-y));
+    const sc=Math.min(dm,260)/260+(u>mid&&u<line-.04?.3:0)+(Math.abs(v)>.25&&Math.abs(v)<.6?.15:0)-Math.abs(v-bvB)*.25-Math.hypot(p.x-x,p.y-y)/1600+u*.3;if(!best||sc>best.sc)best={u,v,sc}}
+  p.frS={u:best?best.u:.6,v:best?best.v:0,k:M.clock+.4};return p.frS}
 function cmBoxSpots(t,y){const sd=Math.sign(y-CFD.GC)||1,gx=cGX(t),sg=cSg(t),defs=CM.ps.filter(q=>q.t!==t).map(q=>cU(t,q.x)).sort((a,c)=>c-a),capX=cX(t,Math.max(defs[1]||0,2/3)-.006);
   const cap=x=>sg>0?Math.min(x,capX):Math.max(x,capX);
   return[{x:cap(gx-sg*110),y:CFD.GC+sd*60,n:"near"},{x:cap(gx-sg*150),y:CFD.GC-sd*85,n:"far"},{x:cap(gx-sg*240),y:CFD.GC+sd*10,n:"spot"}]}
