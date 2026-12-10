@@ -2,14 +2,15 @@
 // archetypes skew a position's normal stat shape; every squad is a mix, so teams end up with different strengths
 const CARCH={
   speed:{n:"스피드스터",pac:12,acc:10,str:-8,hea:-6},
-  sniper:{n:"슈터",sho:12,com:8,lpa:3,tac:-6},
-  maestro:{n:"플레이메이커",vis:12,spa:10,lpa:8,str:-6,tac:-4},
+  sniper:{n:"슈터",sho:12,com:8,lpa:3,tac:-6,int:-4},
+  maestro:{n:"플레이메이커",vis:12,spa:10,lpa:8,str:-6,tac:-4,int:2},
   tank:{n:"탱크",str:12,hea:10,pac:-6,dri:-6},
   magic:{n:"드리블러",dri:12,ctl:10,acc:6,str:-6,hea:-6},
   engine:{n:"엔진",sta:12,tac:8,acc:4,sho:-6},
-  stopper:{n:"수비 장인",tac:12,str:6,com:6,dri:-6,sho:-8},
+  stopper:{n:"수비 장인",tac:12,int:6,str:6,com:6,dri:-6,sho:-8},
+  reader:{n:"길목 차단",int:12,vis:5,com:5,tac:2,pac:-4,dri:-5},
   allround:{n:"올라운더"}};
-const CARCH_BY={df:["stopper","tank","speed","maestro","allround"],cm:["maestro","engine","stopper","magic","sniper","allround"],
+const CARCH_BY={df:["stopper","reader","tank","speed","maestro","allround"],cm:["maestro","engine","stopper","reader","magic","sniper","allround"],
   wg:["speed","magic","sniper","maestro","allround"],am:["magic","maestro","sniper","speed","allround"],fw:["sniper","tank","speed","magic","allround"]};
 const CG_FIRST=["김","이","박","최","정","강","조","윤","장","임","한","오","서","신","권","황","안","송","류","홍"];
 const CG_LAST=["두부","만두","호떡","콩떡","식빵","젤리","쫀득","찹쌀","단무지","말랑","보리","감자","고구마","떡볶","순대","라면","김밥","우동","꿀떡","치즈","모찌","호빵","깨비","도토리","마루","몽실","뭉치","별이","쿠키","팥빙","곰돌","냥냥","솜사탕","누룽지","약과","인절미","강냉이","붕어빵"];
