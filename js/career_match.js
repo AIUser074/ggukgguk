@@ -432,13 +432,22 @@ function cmTacState(){const M=CM;for(const T of M.teams){if(!T.tac0)T.tac0=T.tac
 // futsal rotation: pass and go. The passer bursts into the next slot up on his side, the man there drops into the one he left,
 // so somebody is always arriving up top and their markers keep having to pass men on. Nothing on a timer any more
 function cmRotTick(){}
-function cmRotPass(a,q){const M=CM,t=a.t,T=M.teams[t];if(!T.tac.rotate||a.gk||a.human||M.clock<(T.rotT||0)||cU(t,a.x)<.45)return;/* an attacking-half thing: rotating the back men during build-up just opens your own goal */const RS=cmRest(t);if(RS.has(a))return;
+function cmRotPass(a,q){const M=CM,t=a.t,T=M.teams[t];if(!T.tac.rotate||a.gk||a.human||M.clock<(T.rotT||0))return;const RS=cmRest(t);if(RS.has(a)||cPI(a,"fr",1)===0)return;
+  // their half only: turning three men over in our own half (tried, even only against a high press) leaves the shape tangled when we lose it
+  if(cU(t,a.x)<.45)return;
+  const pv=T.tac.pivot?cmPivot(t):null;// with a pivot it is 3-1: he stays the fixed point and the others turn around him
   const eu=p=>p.rot&&M.clock<p.rot.until?p.rot.bu:p.bu,ev=p=>p.rot&&M.clock<p.rot.until?p.rot.bv:p.bv,ua=eu(a),va=ev(a);
-  const C=cmField(t).filter(z=>z!==a&&z!==q&&!z.red&&!z.human&&!RS.has(z)),near=(x,y)=>(Math.abs(ev(x)-va)+Math.abs(eu(x)-ua)*.5)-(Math.abs(ev(y)-va)+Math.abs(eu(y)-ua)*.5);
-  // the next man up on his side; on a flat line with nobody ahead, he goes up into the empty front himself and the man who had stepped up drops into his place
-  let b=C.filter(z=>eu(z)>ua+.12).sort(near)[0],ub;if(b)ub=eu(b);else{const ff=cmFrontFill(t);b=C.filter(z=>ff.has(z)).sort(near)[0]||C.filter(z=>Math.abs(eu(z)-ua)<.1).sort(near)[0];if(!b)return;ub=.76}
-  const until=M.clock+4,vb=ev(b);a.rot={bu:ub,bv:vb,until,up:1};b.rot={bu:ua,bv:va,until};a.br.spotT=0;b.br.spotT=0;T.rotT=M.clock+1.5;
-  const tu=Math.min(.8,ub+.02);a.br.run={x:cX(t,tu),y:clamp(CFD.GC+vb*CFD.HH,CFD.Y0+90,CFD.Y1-90),until:M.clock+1.8};if(M.rec)cmLog("rotate",{tm:t,a:a.id,b:b.id})}
+  const C=cmField(t).filter(z=>z!==a&&z!==q&&z!==pv&&!z.red&&!z.human&&!RS.has(z)&&cPI(z,"fr",1)!==0),dist=(z,u,v)=>Math.abs(ev(z)-v)+Math.abs(eu(z)-u)*.5;
+  // A (the passer) goes into the next slot up on his side, or into an empty front; B, who was there, moves on to C's slot; C drops into A's.
+  // one pass turns three men round a slot each, the next pass turns the next three: the whole team circulates and every slot stays filled
+  let b=C.filter(z=>eu(z)>ua+.12).sort((x,y)=>dist(x,ua,va)-dist(y,ua,va))[0],ub;if(b)ub=eu(b);else{const ff=cmFrontFill(t);b=C.filter(z=>ff.has(z)||Math.abs(eu(z)-ua)<.1).sort((x,y)=>dist(x,ua,va)-dist(y,ua,va))[0];if(!b)return;ub=.76}
+  const vb=ev(b),c=C.filter(z=>z!==b).sort((x,y)=>dist(x,ua,va)-dist(y,ua,va))[0],until=M.clock+4;
+  if(c&&dist(c,ua,va)<.9){const uc=eu(c),vc=ev(c);a.rot={bu:ub,bv:vb,until,up:1};b.rot={bu:uc,bv:vc,until};c.rot={bu:ua,bv:va,until};c.br.spotT=0}else{a.rot={bu:ub,bv:vb,until,up:1};b.rot={bu:ua,bv:va,until}}
+  a.br.spotT=0;b.br.spotT=0;T.rotT=M.clock+1.5;
+  // his run: straight up his side, or diagonally into the middle behind them if that is where the grass is
+  const sy=clamp(CFD.GC+vb*CFD.HH,CFD.Y0+90,CFD.Y1-90),su=Math.min(.8,ub+.02),dx=cX(t,Math.min(.82,ub+.06)),dy=CFD.GC+vb*CFD.HH*.25;
+  const free=(x,y)=>Math.min(...M.ps.filter(o=>o.t!==t&&!o.red).map(o=>Math.hypot(o.x-x,o.y-y)));const diag=free(dx,dy)>free(cX(t,su),sy)+40&&free(dx,dy)>150;
+  a.br.run=diag?{x:dx,y:dy,until:M.clock+1.8}:{x:cX(t,su),y:sy,until:M.clock+1.8};if(M.rec)cmLog("rotate",{tm:t,a:a.id,b:b.id,c:c?c.id:-1,diag:diag?1:0,own:cU(t,a.x)<.45?1:0})}
 function cmStep(dt){const M=CM;if(!M||M.phase==="end")return;M.t+=dt;if(M.phase==="play"||M.phase==="restart")cmTacState();if(M.phase==="play")cmRotTick();
   if(M.phase==="goal"){if(M.clock-M.goalT>2.4){if(M.clock>=CFD.DUR){cmEnd();return}cmKickoff(M.goalTeam===0?1:0)}M.clock+=dt;cmMove(dt);cmBallStep(dt);return}
   if(M.phase==="half"){if(M.t-M.halfT>2.2){M.half=2;M.graceT=null;cmKickoff(1)}return}
