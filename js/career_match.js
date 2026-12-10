@@ -42,7 +42,7 @@ const CSHAPES={
   "1-2-2-1":[{pos:"df",u:.18,v:0},{pos:"cm",u:.36,v:-.4,ab:"DM"},{pos:"cm",u:.36,v:.4},{pos:"wg",u:.58,v:-.74},{pos:"wg",u:.58,v:.74},{pos:"fw",u:.8,v:0}]};
 // team instructions: philosophy presets fill these, a manager (or the analysis tool) can override any of them
 const CTAC_KEYS={tempo:["템포",["느리게","보통","빠르게"]],pas:["빌드업",["짧게","섞어서","직선적"]],chan:["공격 방향",["중앙","균형","측면"]],runs:["침투",["적게","보통","자주"]],cross:["크로스",["적게","보통","자주"]],shoot:["슈팅",["신중","보통","적극"]],
-  press:["압박",["내려서","중간","전방"]],line:["수비 라인",["낮게","중간","높게"]],width:["폭",["좁게","보통","넓게"]],mark:["수비 방식",["지역","대인","대인 하이프레스 (커버 1명)"]],trans:["공 뺏은 직후",["재정비","보통","즉시 전진"]],combo:["2대1 패스 (주고 들어가기)",["적게","보통","자주"]],screen:["스크린 플레이",["안 함","막아주고 침투","막아주고 빠져서 받기"]],dbl:["협력 수비",["1대1 맡기기","상황별","적극 협력"]],
+  press:["압박",["내려서","중간","전방"]],line:["수비 라인",["낮게","중간"]],width:["폭",["좁게","보통","넓게"]],mark:["수비 방식",["지역","대인","대인 하이프레스 (커버 1명)"]],trans:["공 뺏은 직후",["재정비","보통","즉시 전진"]],combo:["2대1 패스 (주고 들어가기)",["적게","보통","자주"]],screen:["스크린 플레이",["안 함","막아주고 침투","막아주고 빠져서 받기"]],dbl:["협력 수비",["1대1 맡기기","상황별","적극 협력"]],
   cpress:["공 잃은 직후",["바로 물러서기","보통","즉시 재압박"]],rest:["후방 잔류",["1명","2명","3명"]],trap:["오프사이드 트랩",["안 함","함"]],
   gkplay:["골키퍼 운영",["골문 지키기","스위퍼 키퍼","빌드업 가담"]],state:["경기 운영",["점수 무관","리드 시 잠그기 (시간 끌기 포함)","지면 총공세","리드 시 잠그기 + 지면 총공세"]],foul:["전술적 파울",["안 함","역습 끊기"]],
   pivot:["피보 플레이",["안 씀","피보에게 붙이기"]],overload:["측면 과부하",["안 함","공 쪽 몰기 후 전환"]],setp:["세트피스",["짧게 이어가기","섞어서","박스로 띄우기"]],rotate:["포지션 로테이션",["고정","로테이션"]],thru:["스루 패스",["신중하게","보통","과감하게"]],
@@ -61,7 +61,7 @@ const cFeed=q=>[0,-.35,.35,.7][(q.pi&&q.pi.fd)|0]||0;
 const cThru=p=>p.pth?p.pth-1:(CM.teams[p.t].tac.thru??1);
 // instructions a preset doesn't mention
 const CTAC_DEF={cpress:1,rest:1,trap:0,gkplay:0,state:0,foul:0,pivot:0,overload:0,setp:1,rotate:0,thru:1,crt:1,crp:0,side:0,fin:0,xdef:0,tkl:1,crea:1,gkd:0};
-const CPHIL={pulse:{n:"펄스 프레스",thru:2,tempo:2,press:2,line:2,width:1,pas:1,chan:1,runs:2,cross:1,shoot:1,mark:0,trans:2,combo:1,screen:1,dbl:2,cpress:2,rest:1,trap:1,gkplay:1,state:2,foul:1,pivot:0,overload:0,setp:1,rotate:0},carousel:{n:"회전목마",thru:0,tempo:0,press:1,line:1,width:1,pas:0,chan:0,runs:1,cross:0,shoot:0,mark:0,trans:0,combo:2,screen:2,dbl:1,cpress:2,rest:1,trap:0,gkplay:2,state:1,foul:0,pivot:0,overload:1,setp:0,rotate:1},
+const CPHIL={pulse:{n:"펄스 프레스",thru:2,tempo:2,press:2,line:1,width:1,pas:1,chan:1,runs:2,cross:1,shoot:1,mark:0,trans:2,combo:1,screen:1,dbl:2,cpress:2,rest:1,trap:1,gkplay:1,state:2,foul:1,pivot:0,overload:0,setp:1,rotate:0},carousel:{n:"회전목마",thru:0,tempo:0,press:1,line:1,width:1,pas:0,chan:0,runs:1,cross:0,shoot:0,mark:0,trans:0,combo:2,screen:2,dbl:1,cpress:2,rest:1,trap:0,gkplay:2,state:1,foul:0,pivot:0,overload:1,setp:0,rotate:1},
   counter:{n:"카운터 레일",thru:2,tempo:2,press:0,line:0,width:2,pas:2,chan:2,runs:2,cross:2,shoot:1,mark:0,trans:2,combo:0,screen:0,dbl:1,cpress:0,rest:2,trap:0,gkplay:0,state:1,foul:1,pivot:0,overload:0,setp:2,rotate:0},pivo:{n:"피보 게임",thru:1,tempo:1,press:1,line:1,width:2,pas:2,chan:0,runs:1,cross:1,shoot:1,mark:1,trans:1,combo:2,screen:2,dbl:0,cpress:1,rest:1,trap:0,gkplay:0,state:0,foul:0,pivot:1,overload:0,setp:1,rotate:0}};
 // individual roles: where they stand, what they look for, how they defend
 // appetite for the killer ball in behind (Gerrard→Torres): playmakers gamble, destroyers don't
@@ -100,7 +100,7 @@ const cDist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function cmNew(o){const rnd=cRng(o.seed||Date.now());
   const M={rec:!!o.rec,log:[],smp:[],open:null,rnd,clock:0,score:[0,0],phase:"ko",rs:null,ps:[],t:0,half:1,msg:null,ev:[],
     ball:{x:CFD.MX,y:CFD.GC,z:0,vx:0,vy:0,vz:0,own:null,last:null,lastT:-1,rk:false,spin:0},
-    teams:o.teams.map((tm,i)=>({i,name:tm.name,color:tm.color,band:cBand(tm.color),phil:tm.phil,tac:Object.assign({},CTAC_DEF,CPHIL[tm.phil]||CPHIL.pulse,tm.tac||{}),gk:null})),
+    teams:o.teams.map((tm,i)=>({i,name:tm.name,color:tm.color,band:cBand(tm.color),phil:tm.phil,tac:cTacFix(Object.assign({},CTAC_DEF,CPHIL[tm.phil]||CPHIL.pulse,tm.tac||{})),gk:null})),
     me:null,stats:{pass:0,passOk:0,shot:0,onT:0,goal:0,ast:0,key:0,tkl:0,int:0,drb:0,lost:0,foul:0,inZone:0,zoneN:0,touch:0},pend:null,stealT:-9,koT:1};
 const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Math.floor(r()*11):0,back=r()<.08?1+Math.floor(r()*6):0;return{color,hat:typeof lookEnc==="function"?lookEnc({hat,face,fit:0,back}):hat%8,eye:Math.floor(r()*(typeof EYES!=="undefined"?EYES.length:4))}};
   const names=["두부","만두","호떡","콩떡","식빵","젤리","쫀득","찹쌀","단무지","말랑","보리","감자","고구마","떡볶","순대","라면","김밥","우동","꿀떡","치즈","모찌","호빵","깨비","도토리","마루","몽실","뭉치","별이","쿠키","팥빙"];let ni=Math.floor(rnd()*names.length);
@@ -421,9 +421,11 @@ function cmMarkOffside(p){const M=CM,t=p.t,B=M.ball;for(const q of M.ps)q.offs=f
 
 // ---------- the sim ----------
 // 경기 운영: lead late → lock it (keep the ball, drop the block, no risks); behind late → everything forward (keeper too at the death)
+// options that were removed or shortened: old saves and custom specs fall back to the nearest one left
+function cTacFix(o){if(o.line>1)o.line=1;return o}
 // time wasting is part of shutting the game down ("리드 시 잠그기")
 const cWaste=t=>CM.teams[t].mode==="lock";
-const CTAC_LOCK={tempo:0,pas:0,press:0,line:0,cpress:0,rest:2,shoot:0,runs:0,trans:0},CTAC_CHASE={tempo:2,runs:2,press:2,line:2,cpress:2,rest:0,shoot:2,trans:2,cross:2};
+const CTAC_LOCK={tempo:0,pas:0,press:0,line:0,cpress:0,rest:2,shoot:0,runs:0,trans:0},CTAC_CHASE={tempo:2,runs:2,press:2,line:1,cpress:2,rest:0,shoot:2,trans:2,cross:2};
 function cmTacState(){const M=CM;for(const T of M.teams){if(!T.tac0)T.tac0=T.tac;const b=T.tac0,st=b.state|0,gd=M.score[T.i]-M.score[1-T.i],f=M.clock/CFD.DUR;
   let mode=null;if((st===1||st===3)&&gd>0&&f>.6)mode="lock";else if((st===2||st===3)&&gd<0&&f>.62)mode=f>.88?"allin":"chase";
   if(mode!==T.mode){T.mode=mode;T.tac=mode?Object.assign({},b,mode==="lock"?CTAC_LOCK:CTAC_CHASE,mode==="allin"?{gkplay:2}:{}):b;if(M.rec)cmLog("tacmode",{tm:T.i,mode:mode||"base"})}}}
@@ -625,7 +627,7 @@ function cmAnchor(p,phase){const M=CM,B=M.ball,BS=cmBallSpot(),t=p.t,koS=M.koKic
   const fade=clamp((bu-.3)/.4,0,1),line=T.line??1,press=T.press??1,cmp=1,wid=T.width??1;
   // the block: line height and pressing height move the whole team; compactness squeezes it across
   let u=atk?bu0*.72+bu*.28+.06:bu0*.62+bu*.38-.1+((line-1)*.1+[-.1,0,.12][press])*fade,
-    v=atk?bv0*1.12*[.68,1,1.2][wid]+bv*.15:bv0*.95*[.6,.8,1][cmp]+bv*[.34,.22,.1][cmp];
+    v=atk?bv0*1.12*[.68,1,1.3][wid]+bv*.15:bv0*.95*[.6,.8,1][cmp]+bv*[.34,.22,.1][cmp];
   // a low block: once they come into our half the whole unit sinks and squeezes in front of the box (the space between the lines and
   // in behind is what it takes away; the price is the ball and shots from distance)
   if(!atk&&press===0&&!p.gk){const deep=clamp((.5-bu)/.25,0,1);v=v*(1-.32*deep);u=Math.min(u,.3-.07*deep+(p.pos==="fw"?.25:0))}
@@ -921,7 +923,7 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
       return c=>{const u=cU(t,c.x),ay=Math.abs(c.y-CFD.GC);return u>ml+.02&&u<dl-.03&&ay>CFD.HH*.18&&ay<CFD.HH*.6?.2*(.6+cIQx(p,"a")*.6):0}})();
     if(!br.spot||M.clock>(br.spotT||0)){br.spotT=M.clock+.9+M_r()*.5;const a=cmAnchor(p,"atk"),others=mates.filter(q=>q!==p&&q!==own);let bs=-1e9,best=a;
       for(let i=0;i<14;i++){const c=i?cIn(a.x+(M_r()-.5)*420,a.y+(M_r()-.5)*420):a;const lane=cmLane(t,car,c),open=cmOpen(t,c),dc=cDist(c,car);let sp=420;for(const o2 of others)sp=Math.min(sp,cDist(o2,c));
-        const sc=Math.min(open,260)/260*.8+Math.min(lane,130)/130*.6+clamp(((c.x-car.x)*sg)/400,-.5,1)*.75+(sp<340?-(340-sp)/340*1.1:0)+Math.min(sp,440)/440*.3-cDist(c,a)/420*.6-(dc<260?.8:0)-(dc>700?.5:0)+(T.chan===2?Math.abs(c.y-CFD.GC)/CFD.HH*.45:T.chan===0&&cU(t,c.x)>.55?(1-Math.abs(c.y-CFD.GC)/CFD.HH)*.3:0)+(T.pas===0&&dc<380?.2:0)+((T.width??1)===2?Math.abs(c.y-CFD.GC)/CFD.HH*.45:(T.width??1)===0?-Math.abs(c.y-CFD.GC)/CFD.HH*.4:0)+hsB(c)+(fdW?(Math.min(lane,130)/130*.45+Math.min(open,260)/260*.35-(dc>520?.3:0))*fdW:0);
+        const sc=Math.min(open,260)/260*.8+Math.min(lane,130)/130*.6+clamp(((c.x-car.x)*sg)/400,-.5,1)*.75+(sp<340?-(340-sp)/340*1.1:0)+Math.min(sp,440)/440*.3-cDist(c,a)/420*.6-(dc<260?.8:0)-(dc>700?.5:0)+(T.chan===2?Math.abs(c.y-CFD.GC)/CFD.HH*.45:T.chan===0&&cU(t,c.x)>.55?(1-Math.abs(c.y-CFD.GC)/CFD.HH)*.3:0)+(T.pas===0&&dc<380?.2:0)+((T.width??1)===2?Math.abs(c.y-CFD.GC)/CFD.HH*.75:(T.width??1)===0?-Math.abs(c.y-CFD.GC)/CFD.HH*.4:0)+hsB(c)+(fdW?(Math.min(lane,130)/130*.45+Math.min(open,260)/260*.35-(dc>520?.3:0))*fdW:0);
         if(sc>bs){bs=sc;best=c}}if(koS<5){const cap=.42+koS*.035;if(cU(t,best.x)>cap)best={x:cX(t,cap),y:best.y}}br.spot=best}
     go(br.spot.x,br.spot.y,22,cDist(p,br.spot)>260);face(B.x,B.y);return}
   // ===== defend: one presses goal-side, the rest mark goal-side / hold the zone =====
@@ -972,6 +974,8 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
       if(loose){const ls=cmSeen(p,loose,dt);go(ls.x+(G0.x-ls.x)/(cDist(ls,G0)||1)*50,ls.y+(G0.y-ls.y)/(cDist(ls,G0)||1)*50,8,true,1)}else{const cx=cX(t,clamp(deep-.08,.06,.5));go(cx,CFD.GC+(car.y-CFD.GC)*.4,14,cDist(p,{x:cx,y:p.y})>200)}face(B.x,B.y);return}
     const man=M.ps.find(q=>q.id===MM.map[p.id]);if(man&&!man.red){br.mode="man";const ms=M.clock<(br.mmLapse||0)?{x:man.x-man.vx*.3,y:man.y-man.vy*.3}:cmSeen(p,man,dt),ld=Math.hypot(ms.x-man.x,ms.y-man.y)<20?.32:.12,ml=cDist(ms,G0)||1,bl=cDist(ms,B)||1,tg={x:ms.x+man.vx*ld+(G0.x-ms.x)/ml*30+(B.x-ms.x)/bl*16,y:ms.y+man.vy*ld+(G0.y-ms.y)/ml*30+(B.y-ms.y)/bl*16};go(tg.x,tg.y,6,cDist(p,tg)>60,1);face(B.x,B.y);return}}
   br.mode="zone";const a=cmAnchor(p,"def");let tgt=a;
+  if(br.gp&&own&&cDist(p,B)<450){const tk=M.gpT||(M.gpT={});if(tk.c!==M.clock+"|"+t){tk.c=M.clock+"|"+t;tk.m={}}const q=opp.filter(o=>o!==own&&!o.gk&&cDist(o,B)<520&&!tk.m[o.id]).sort((x,y)=>cDist(x,p)-cDist(y,p))[0];
+    if(q&&cDist(q,p)<300){tk.m[q.id]=1;br.mode="gp";const bl=cDist(q,B)||1,tx=q.x+(B.x-q.x)/bl*34,ty=q.y+(B.y-q.y)/bl*34;go(tx,ty,8,cDist(p,{x:tx,y:ty})>60,1);face(B.x,B.y);return}}
   // 대인 (in our half): the same one-man-each assignment as the full press (unique, a spare man behind as cover, their deepest left
   // free) - it just lets go of a man once he drifts back into his own half and holds the zone instead
   if(T.mark===1&&M.possTeam!==t){const S=cmManAssign(t);if(S.cover!==p.id){const mk=M.ps.find(q=>q.id===S.map[p.id]);if(mk&&!mk.red&&mk!==own&&cU(t,mk.x)<((T.press??1)===0?.32:T.line===0?.5:T.line===2?.7:.62)){br.mode="mark";const ms=M.clock<(br.mmLapse||0)?{x:mk.x-mk.vx*.3,y:mk.y-mk.vy*.3}:cmSeen(p,mk,dt),lead=Math.hypot(ms.x-mk.x,ms.y-mk.y)<20?.32:.12;tgt=cmMarkSpot(p,{x:ms.x+mk.vx*lead,y:ms.y+mk.vy*lead},G0,42);go(tgt.x,tgt.y,8,cDist(p,tgt)>110,1);face(B.x,B.y);return}}}
