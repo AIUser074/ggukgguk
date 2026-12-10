@@ -683,7 +683,12 @@ function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};i
     if(dm<.22+[.14,0,-.1][cThru(p)])continue;const prog=(L.x-f.x)*sg/450,sc=.15+clamp(prog,0,1.8)*.65+Math.min(dm,.8)*.5+(run?.35:0)+Math.min(nb,4)*.15*vis+(Math.abs(L.x-cGX(t))<CFD.BOXD+120?.25:0)-Math.abs(da)*.4-(1-lp/100)*.8;
     if(!best||sc>best.sc)best={x:L.x,y:L.y,k:"l",lob:1,sc,q}}}
   return best}
-function cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.ball.x,y:M.ball.y},prs=p.human||p.gk?0:cPressure(p)*(1.3-cS(p.st.com)),np2=p.human?0:M.ps.filter(o=>o.t!==t&&!o.gk&&!o.red&&cDist(o,p)<100).length>=2,iqA=cIQx(p,"a"),PS=cPI(p,"ps",T.pas);let best=null;
+// the passer only sees what's in front of him: men behind his shoulder are where he last checked (a scan ago), so a defender who has
+// stepped into a lane behind his back since then is missed. better vision = more frequent scans = a fresher picture
+function cmBestPass(p,safe){if(p.human||p.gk)return _cmBestPass(p,safe);const M=CM,lag=.15+(1-cS(p.st.vis))*.35,hid=[];
+  for(const o of M.ps){if(o.t===p.t||o.red)continue;const dx=o.x-p.x,dy=o.y-p.y,dl=Math.hypot(dx,dy)||1;if((dx*p.dir.x+dy*p.dir.y)/dl<-.15){hid.push([o,o.x,o.y]);o.x-=o.vx*lag;o.y-=o.vy*lag}}
+  try{return _cmBestPass(p,safe)}finally{for(const [o,x,y] of hid){o.x=x;o.y=y}}}
+function _cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.ball.x,y:M.ball.y},prs=p.human||p.gk?0:cPressure(p)*(1.3-cS(p.st.com)),np2=p.human?0:M.ps.filter(o=>o.t!==t&&!o.gk&&!o.red&&cDist(o,p)<100).length>=2,iqA=cIQx(p,"a"),PS=cPI(p,"ps",T.pas);let best=null;
   for(const q of M.ps){if(q.t!==t||q===p||q.red)continue;if(q.gk&&!(M.teams[t].tac.gkplay===2&&cU(t,q.x)>.07&&cU(t,p.x)<.6&&!p.gk))continue;if(!p.human&&cDist(p,q)>300&&M_r()>cIQx(p,"a")+.06)continue;const call=M.call&&M.call.p===q&&M.clock-M.call.t<1.8?.8:0,run=M.run&&M.run.p===q&&M.clock-M.run.t<1.8?.6:0;
     for(const k of ["g","t","l"]){let tg;if(k==="g"){let ld=.35;for(let it=0;it<2;it++){const P=cLead(q,ld),l1=cDist(f,P),v1=Math.min(clamp(l1*(CFK+.68),560,1150),Math.max(560,cPassVmax(p,l1))),e1=1-l1*CFK/v1;ld=clamp((e1>.05?-Math.log(e1)/CFK:1.2)*.9,.15,1.1)}tg=cIn(cLead(q,ld).x,cLead(q,ld).y)}else if(k==="t"){const ld=cLead(q,1);tg=cIn(ld.x+(Math.hypot(q.vx,q.vy)<120?sg*190:0),ld.y)}else tg=cIn(q.x,q.y);
       const l=cDist(f,tg);if(l<110||l>(k==="l"?1300:k==="t"?900:820))continue;if(cmIsOff(q))continue;if(k==="t")continue;
