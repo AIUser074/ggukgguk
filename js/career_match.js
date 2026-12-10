@@ -262,7 +262,7 @@ function cmRelease(p,vx,vy,vz,kind){const M=CM,B=M.ball;B.bnc=0;B.kickId=(B.kick
 function cmReadPass(p,pdir,tx,ty){const M=CM,B=M.ball,dx=tx-B.x,dy=ty-B.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,pred=Math.max(0,pdir.x*ux+pdir.y*uy)*(1-cS(p.st.vis)*.35);if(pred<.3)return;
   for(const d of M.ps){if(d.t===p.t||d.gk||d.red||d.human||d.s!=="ok")continue;const rx=d.x-B.x,ry=d.y-B.y,s0=clamp((rx*ux+ry*uy)/L,.15,.95),px=B.x+dx*s0,py=B.y+dy*s0,dd=Math.hypot(d.x-px,d.y-py);if(dd>180)continue;
     const fl=Math.hypot(rx,ry)||1;if((-(rx)*d.dir.x-(ry)*d.dir.y)/fl<.3)continue;// has to be looking at the passer
-    if(M_r()<pred*cIQx(d,"d")*.75*(1-dd/180)*(.6+cS(d.st.int)*.6)){d.br.read={x:px,y:py,until:M.clock+.6};const sp=cmSpeed(d)*.9,ux2=(px-d.x)/(dd||1),uy2=(py-d.y)/(dd||1),head=Math.min(dd*.8,sp*.2);d.x+=ux2*head;d.y+=uy2*head;d.vx=ux2*sp;d.vy=uy2*sp;if(M.rec)cmLog("read",{p:d.id,tm:d.t,vs:p.id})}}}
+    if(M_r()<pred*.75*(1-dd/180)*clamp(.45+(cIQx(d,"d")*.5+cS(d.st.int)*.5)-(cIQx(p,"a")*.5+cS(p.st.vis)*.5)*.8,.08,1)){d.br.read={x:px,y:py,until:M.clock+.6};const sp=cmSpeed(d),ux2=(px-d.x)/(dd||1),uy2=(py-d.y)/(dd||1);d.vx=ux2*sp;d.vy=uy2*sp;if(M.rec)cmLog("read",{p:d.id,tm:d.t,vs:p.id})}}}
 // pass to a point: ground pass arrives soft, through ball runs on, lob flies over
 // how hard a player can strike a ground pass and still keep it on line: a technique thing (the long-pass stat counts more the longer it is)
 const cPassStat=(p,l)=>{const w=clamp((l-480)/520,0,1);return p.st.spa*(1-w)+p.st.lpa*w},cPassVmax=(p,l,thru)=>p.human?1150:(thru?700:650)+cS(cPassStat(p,l))*(thru?550:470);
@@ -718,7 +718,7 @@ function _cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.
       const v0=Math.min(clamp(l*(k==="t"?CFK+.43:CFK+.68),560,1150),Math.max(560,cPassVmax(p,l,k==="t"))),mis=p.human?0:(1-cIQx(p,"a"))*(M_r()-.5)*70+(M_r()-.5)*prs*80,lane=(k==="l"?60:cmSafe(t,f,tg,v0))+mis,open=(k==="l"?cmOpen(t,tg):cmOpenAt(t,f,tg,v0))+mis*.8;
       // a man standing in the lane is plain to see, so a blocked pass is rarely misread (small perception error above). but a forward
       // pass with real reward can be played on purpose into a tight lane: how often depends on how brave the passer/plan is
-      let risky=0;if(lane<30-(call?20:0)||open<(k==="l"?160:45)){if(p.human||k==="l"||lane<-15||open<0)continue;const prog0=((tg.x-f.x)*sg)/450,app=(.08+.14*cThru(p)+(PS===2?.08:0))*(.6+cIQx(p,"a")*.6)*(cU(t,f.x)>.5?1.3:.5);
+      let risky=0;if(lane<30-(call?20:0)||open<(k==="l"?160:45)){if(p.human||k==="l"||lane-mis<6||open-mis*.8<15)continue;const prog0=((tg.x-f.x)*sg)/450,app=(.08+.14*cThru(p)+(PS===2?.08:0))*(.6+cIQx(p,"a")*.6)*(cU(t,f.x)>.5?1.3:.5);
         if(!(prog0>.3&&cU(t,tg.x)>.45&&M_r()<app))continue;risky=1-clamp((lane+15)/45,0,1)*clamp(open/45,0,1)}const prog=clamp(((tg.x-f.x)*sg)/450,-.8,1.2);
       if(k==="l"&&(cDist(f,tg)<480||cmLongEdge(t,q,tg)+(M_r()-.5)*(1-cIQx(p,"a"))*1.1<0))continue;if(k==="l"&&!p.gk&&!(PS===2&&cU(t,p.x)<.55&&cU(t,q.x)>.55&&open>=150)&&!(T.press===0&&M.possTeam===t&&M.clock-(M.possT0||0)<3&&cU(t,p.x)<.5&&cU(t,q.x)>.5&&open>=140))continue;if((k==="t"||k==="l")&&prog<.25&&!(k==="l"&&Math.abs(q.x-cGX(t))<CFD.BOXD+60))continue;if(safe&&k==="t")continue;
       const box=Math.abs(tg.x-cGX(t))<CFD.BOXD+40&&Math.abs(tg.y-CFD.GC)<CFD.BOXH;
