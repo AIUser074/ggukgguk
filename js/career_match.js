@@ -40,6 +40,13 @@ const CSHAPES={
   "박스 2-2-1-1":[{pos:"df",u:.2,v:-.42},{pos:"df",u:.2,v:.42},{pos:"cm",u:.38,v:-.3,ab:"DM"},{pos:"cm",u:.4,v:.3},{pos:"am",u:.6,v:0},{pos:"fw",u:.8,v:0}],
   "제로톱 2-1-3":[{pos:"df",u:.2,v:-.42},{pos:"df",u:.2,v:.42},{pos:"cm",u:.37,v:0,ab:"DM"},{pos:"wg",u:.62,v:-.7},{pos:"am",u:.68,v:0},{pos:"wg",u:.62,v:.7}],
   "1-2-2-1":[{pos:"df",u:.18,v:0},{pos:"cm",u:.36,v:-.4,ab:"DM"},{pos:"cm",u:.36,v:.4},{pos:"wg",u:.58,v:-.74},{pos:"wg",u:.58,v:.74},{pos:"fw",u:.8,v:0}]};
+// where each slot goes when we have the ball (the "in possession" shape). wingers go high and wide to pin their full-backs, a back three's
+// outside men step up and out, midfielders push on: the defensive slots alone left one-striker shapes with nobody up there in attack
+{const A={"2-1-2-1":[[.26,-.5],[.26,.5],[.42,0],[.72,-.6],[.72,.6],[.8,0]],"다이아 2-1-1-2":[[.26,-.5],[.26,.5],[.42,0],[.66,0],[.8,-.28],[.8,.28]],
+  "3-2-1":[[.3,-.72],[.2,0],[.3,.72],[.58,-.42],[.58,.42],[.8,0]],"3-1-2":[[.3,-.72],[.2,0],[.3,.72],[.45,0],[.8,-.3],[.8,.3]],
+  "2-2-2":[[.26,-.48],[.26,.48],[.48,-.4],[.48,.4],[.8,-.3],[.8,.3]],"박스 2-2-1-1":[[.26,-.5],[.26,.5],[.42,-.3],[.5,.32],[.68,0],[.8,0]],
+  "제로톱 2-1-3":[[.26,-.5],[.26,.5],[.42,0],[.74,-.58],[.7,0],[.74,.58]],"1-2-2-1":[[.22,0],[.45,-.42],[.45,.42],[.72,-.6],[.72,.6],[.8,0]]};
+  for(const k in A)if(CSHAPES[k])CSHAPES[k].forEach((sl,i)=>{sl.au=A[k][i][0];sl.av=A[k][i][1]});CSHAPE.forEach((sl,i)=>{sl.au=A["2-1-2-1"][i][0];sl.av=A["2-1-2-1"][i][1]})}
 // team instructions: philosophy presets fill these, a manager (or the analysis tool) can override any of them
 const CTAC_KEYS={tempo:["템포",["느리게","보통","빠르게"]],pas:["빌드업",["짧게","섞어서","직선적"]],chan:["공격 방향",["중앙","균형","측면"]],runs:["침투",["적게","보통","자주"]],cross:["크로스",["적게","보통","자주"]],shoot:["슈팅",["신중","보통","적극"]],
   press:["압박",["내려서","중간","전방"]],line:["수비 라인",["낮게","중간"]],width:["폭",["좁게","보통","넓게"]],mark:["수비 방식",["지역","대인","대인 하이프레스 (커버 1명)","지역 (위치 고수)"]],trans:["공 뺏은 직후",["재정비","보통","즉시 전진"]],combo:["2대1 패스 (주고 들어가기)",["적게","보통","자주"]],screen:["스크린 플레이",["안 함","막아주고 침투","막아주고 빠져서 받기"]],dbl:["협력 수비",["1대1 맡기기","상황별","적극 협력"]],
@@ -108,7 +115,7 @@ const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Ma
     const gk={id:t*10,t,gk:true,pos:"gk",x:cOX(t)+cSg(t)*30,y:CFD.GC,vx:0,vy:0,dir:{x:cSg(t),y:0},st:o.teams[t].roster?Object.assign({},o.teams[t].roster.gk.st):o.teams[t].flat?cFlat(o.teams[t].flat):cGen("cm","metro",lv,rnd),dist:0,sta:1,s:"ok",until:0,human:false,look:cLook(rnd,cGkCol(o.teams,t)),name:o.teams[t].roster?o.teams[t].roster.gk.name:names[(ni++)%names.length],kst:0,kdv:0,kuntil:0,krt:0,ksv:0,kerr:0,br:{}};
     T.gk=gk;M.ps.push(gk);
     (o.teams[t].shape||(t===0&&o.me&&o.me.pos==="am"?CSHAPE_AM:CSHAPE)).forEach((sl,i)=>{const mine=t===0&&o.me&&!M.me&&o.me.pos===sl.pos;const RS=o.teams[t].roster&&o.teams[t].roster.slots[i],vr=mine?o.me.var:RS?RS.var:CPOS[sl.pos].vars[Math.floor(rnd()*2)].k;
-      const SA=o.teams[t].shapeA&&o.teams[t].shapeA[i],p={id:t*10+i+1,t,gk:false,pos:sl.pos,ab:sl.ab,var:vr,slot:i,bu:sl.u,bv:sl.v,au:SA?SA.u:sl.u,av:SA?SA.v:sl.v,x:0,y:0,vx:0,vy:0,dir:{x:cSg(t),y:0},st:mine?Object.assign({},o.me.stats):RS?Object.assign({},RS.st):o.teams[t].flat?cFlat(o.teams[t].flat):cGen(sl.pos,vr,lv+(rnd()-.5)*6,rnd),dist:0,
+      const SA=o.teams[t].shapeA&&o.teams[t].shapeA[i],p={id:t*10+i+1,t,gk:false,pos:sl.pos,ab:sl.ab,var:vr,slot:i,bu:sl.u,bv:sl.v,au:SA?SA.u:sl.au??sl.u,av:SA?SA.v:sl.av??sl.v,x:0,y:0,vx:0,vy:0,dir:{x:cSg(t),y:0},st:mine?Object.assign({},o.me.stats):RS?Object.assign({},RS.st):o.teams[t].flat?cFlat(o.teams[t].flat):cGen(sl.pos,vr,lv+(rnd()-.5)*6,rnd),dist:0,
         sta:1,s:"ok",until:0,human:!!mine,look:mine?o.me.look:cLook(rnd,o.teams[t].color),name:mine?o.me.name:RS?RS.name:names[(ni++)%names.length],br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false,cr:!!(o.teams[t].pi&&o.teams[t].pi[i]&&o.teams[t].pi[i].cr),pth:(o.teams[t].pi&&o.teams[t].pi[i]&&o.teams[t].pi[i].th)|0,pi:Object.assign({},o.teams[t].pi&&o.teams[t].pi[i]||{})};
       {/* the old per-player hybrid instructions are just a second slot: turn them into one */const sd=p.bv?Math.sign(p.bv):(p.id%2?1:-1),ah=p.pi.ah|0,dh=p.pi.dh|0;if(ah===1){p.au=.42;p.av=p.bv*.5}else if(ah===2){p.au=.64;p.av=sd*.42}else if(ah===3){p.au=.62;p.av=sd*.8}if(dh===1){p.bu=.19;p.bv=sd*.42}delete p.pi.ah;delete p.pi.dh}
       if(mine)M.me=p;M.ps.push(p)})}
