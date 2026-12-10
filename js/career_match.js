@@ -44,9 +44,9 @@ const CSHAPES={
 const CTAC_KEYS={tempo:["템포",["느리게","보통","빠르게"]],pas:["빌드업",["짧게","섞어서","직선적"]],chan:["공격 방향",["중앙","균형","측면"]],runs:["침투",["적게","보통","자주"]],cross:["크로스",["적게","보통","자주"]],shoot:["슈팅",["신중","보통","적극"]],
   press:["압박",["내려서","중간","전방"]],line:["수비 라인",["낮게","중간","높게"]],width:["폭",["좁게","보통","넓게"]],mark:["수비 방식",["지역","대인","대인 하이프레스 (커버 1명)"]],trans:["공 뺏은 직후",["재정비","보통","즉시 전진"]],combo:["2대1 패스 (주고 들어가기)",["적게","보통","자주"]],screen:["스크린 플레이",["안 함","막아주고 침투","막아주고 빠져서 받기"]],dbl:["협력 수비",["1대1 맡기기","상황별","적극 협력"]],
   cpress:["공 잃은 직후",["바로 물러서기","보통","즉시 재압박"]],rest:["후방 잔류",["1명","2명","3명"]],compact:["수비 간격",["촘촘하게","보통","넓게"]],trap:["오프사이드 트랩",["안 함","함"]],
-  gkplay:["골키퍼 운영",["골문 지키기","스위퍼 키퍼","빌드업 가담"]],state:["경기 운영",["점수 무관","리드 시 잠그기","지면 총공세","리드 시 잠그기 + 지면 총공세"]],foul:["전술적 파울",["안 함","역습 끊기"]],
+  gkplay:["골키퍼 운영",["골문 지키기","스위퍼 키퍼","빌드업 가담"]],state:["경기 운영",["점수 무관","리드 시 잠그기 (시간 끌기 포함)","지면 총공세","리드 시 잠그기 + 지면 총공세"]],foul:["전술적 파울",["안 함","역습 끊기"]],
   pivot:["피보 플레이",["안 씀","피보에게 붙이기"]],overload:["측면 과부하",["안 함","공 쪽 몰기 후 전환"]],setp:["세트피스",["짧게 이어가기","섞어서","박스로 띄우기"]],rotate:["포지션 로테이션",["고정","로테이션"]],thru:["스루 패스",["신중하게","보통","과감하게"]],
-  crt:["크로스 종류",["낮게 깔아서","섞어서","높게 띄워서"]],crp:["크로스 지점",["보통","바이라인까지 파고들기"]],side:["공격 쪽",["균형","왼쪽 위주","오른쪽 위주"]],fin:["상대 몰기",["기본 (측면으로)","안쪽으로"]],xdef:["크로스 수비",["보통","허용 (박스 지키기)"]],tkl:["팀 태클",["신중하게","보통","거칠게"]],crea:["창의성",["규율","보통","자유"]]};
+  crt:["크로스 종류",["낮게 깔아서","섞어서","높게 띄워서"]],crp:["크로스 지점",["보통","바이라인까지 파고들기"]],side:["공격 쪽",["균형","왼쪽 위주","오른쪽 위주"]],fin:["상대 몰기",["기본 (측면으로)","안쪽으로"]],xdef:["크로스 수비",["보통","허용 (박스 지키기)"]],tkl:["팀 태클",["신중하게","보통","거칠게"]],crea:["창의성",["규율","보통","자유"]],gkd:["골키퍼 배급",["보통","빠르게 (역습 시작)"]]};
 // per-player instructions (team spec .pi[slot]): cr = break forward in support when we win it back
 const CPI_KEYS={cr:["역습 지원 침투",["안 함","뜀"]],th:["스루 패스",["팀 따름","신중하게","보통","과감하게"]],ps:["패스 길이",["팀 따름","짧게","섞어서","길게"]],sh:["슈팅",["팀 따름","신중","보통","적극"]],
   dr:["드리블",["팀 따름","줄이기","보통","자주"]],ru:["뒷공간 침투",["팀 따름","적게","보통","자주"]],cx:["크로스",["팀 따름","적게","보통","자주"]],tk:["태클",["팀 따름","신중하게","보통","과감하게"]],
@@ -60,7 +60,7 @@ const cFeed=q=>[0,-.35,.35,.7][(q.pi&&q.pi.fd)|0]||0;
 // a player's own instruction wins over the team's; th is stored as 0 = follow the team, 1..3 = 신중/보통/과감
 const cThru=p=>p.pth?p.pth-1:(CM.teams[p.t].tac.thru??1);
 // instructions a preset doesn't mention
-const CTAC_DEF={cpress:1,rest:1,compact:1,trap:0,gkplay:0,state:0,foul:0,pivot:0,overload:0,setp:1,rotate:0,thru:1,crt:1,crp:0,side:0,fin:0,xdef:0,tkl:1,crea:1};
+const CTAC_DEF={cpress:1,rest:1,compact:1,trap:0,gkplay:0,state:0,foul:0,pivot:0,overload:0,setp:1,rotate:0,thru:1,crt:1,crp:0,side:0,fin:0,xdef:0,tkl:1,crea:1,gkd:0};
 const CPHIL={pulse:{n:"펄스 프레스",thru:2,tempo:2,press:2,line:2,width:1,pas:1,chan:1,runs:2,cross:1,shoot:1,mark:0,trans:2,combo:1,screen:1,dbl:2,cpress:2,rest:1,compact:0,trap:1,gkplay:1,state:2,foul:1,pivot:0,overload:0,setp:1,rotate:0},carousel:{n:"회전목마",thru:0,tempo:0,press:1,line:1,width:1,pas:0,chan:0,runs:1,cross:0,shoot:0,mark:0,trans:0,combo:2,screen:2,dbl:1,cpress:2,rest:1,compact:1,trap:0,gkplay:2,state:1,foul:0,pivot:0,overload:1,setp:0,rotate:1},
   counter:{n:"카운터 레일",thru:2,tempo:2,press:0,line:0,width:2,pas:2,chan:2,runs:2,cross:2,shoot:1,mark:0,trans:2,combo:0,screen:0,dbl:1,cpress:0,rest:2,compact:0,trap:0,gkplay:0,state:1,foul:1,pivot:0,overload:0,setp:2,rotate:0},pivo:{n:"피보 게임",thru:1,tempo:1,press:1,line:1,width:2,pas:2,chan:0,runs:1,cross:1,shoot:1,mark:1,trans:1,combo:2,screen:2,dbl:0,cpress:1,rest:1,compact:1,trap:0,gkplay:0,state:0,foul:0,pivot:1,overload:0,setp:1,rotate:0}};
 // individual roles: where they stand, what they look for, how they defend
@@ -237,7 +237,8 @@ function cmRestartTick(dt){const M=CM,rs=M.rs,B=M.ball,tk=rs.taker;
   if(rs.ready){B.x=rs.x;B.y=rs.y;B.vx=B.vy=0;tk.x=back.x;tk.y=back.y;tk.vx=tk.vy=0;
     // opponents give 80 px of room
     for(const p of M.ps){if(p.t===rs.t||p.gk)continue;const d=cDist(p,B);if(d<90){p.x=B.x+(p.x-B.x)/(d||1)*90;p.y=B.y+(p.y-B.y)/(d||1)*90}}
-    const wait=M.clock-rs.readyT;if(!tk.human&&wait>(rs.type==="ko"?.6:.45+M.rnd()*.35))cmAIRestart(tk,rs);else if(tk.human&&wait>3.5)cmAIRestart(tk,rs)}}
+    const wait=M.clock-rs.readyT,ws=rs.type!=="pk"&&rs.type!=="ko"&&cWaste(rs.t);let lim=rs.type==="ko"?.6:.45+M.rnd()*.35;if(rs.type==="gk"&&(M.teams[rs.t].tac.gkd|0)===1)lim=.2;if(ws){lim=Math.max(lim,3+(rs.t0%1)*1.2);if(!rs.wb&&wait>3.6){rs.wb=1;if(M_r()<.2&&!tk.gk)cmBook(tk,"시간 지연")}}
+    if(!tk.human&&wait>lim)cmAIRestart(tk,rs);else if(tk.human&&wait>3.5)cmAIRestart(tk,rs)}}
 function cmAIRestart(p,rs){const t=p.t;
   if(rs.type==="pk"){const side=M_r()<.5?-1:1;cmShoot(p,cmNorm({x:cGX(t)-p.x,y:CFD.GC+side*110-p.y}),.85+M_r()*.15,M_r()<.35);return}
   const SP=CM.teams[t].tac.setp??1,box=()=>cmField(t).filter(q=>q!==p&&Math.abs(q.x-cGX(t))<CFD.BOXD+60&&Math.abs(q.y-CFD.GC)<CFD.BOXH+40).sort((a,c)=>c.st.hea-a.st.hea);
@@ -395,6 +396,10 @@ function cmTackleAuto(p){const M=CM,B=M.ball,o=B.own;if(M.clock<p.tkCd||p.s!=="o
     p.dir=cmNorm({x:B.x+B.vx*.12-p.x,y:B.y+B.vy*.12-p.y});cmSlide(p);return}
   cmTackle(p)}
 function cmSlide(p){const M=CM;if(M.clock<p.tkCd||p.s!=="ok")return;p.tkCd=M.clock+1.6;p.sta=Math.max(0,p.sta-.06);p.s="slide";p.until=M.clock+.42;const v=cmSpeed(p)*2.1;p.vx=p.dir.x*v;p.vy=p.dir.y*v;p.slHit=false;const o=M.ball.own;p.slEv=cmLog("slide",{p:p.id,tm:p.t,x:Math.round(p.x),y:Math.round(p.y),d:Math.round(o&&o.t!==p.t?cDist(p,o):cDist(p,M.ball)),vs:o&&o.t!==p.t?o.id:null,res:"miss"})}
+// a booking without a foul (time wasting): second yellow sends him off and someone else takes it
+function cmBook(by,cw){const M=CM;by.yc=(by.yc||0)+1;const card=by.yc>=2?"r2":"y";cmLog("book",{p:by.id,tm:by.t,card,cw});if(by===M.me){if(card==="y")M.stats.yc=(M.stats.yc||0)+1;else M.stats.rc=1}
+  M.cards=M.cards||[];M.cards.push({p:by.id,t:by.t,c:card==="y"?"y":"r",why:cw,clock:M.clock});M.msg={text:cw,t:M.clock,sub:(card==="y"?"🟨 경고 · ":"🟥 퇴장 · ")+by.name+(card==="y"?"":" (경고 누적)")};
+  if(card!=="y"){cmSendOff(by);const rs=M.rs;if(rs&&rs.taker===by){const q=cmField(by.t).filter(z=>!z.red).sort((x,y)=>cDist(x,rs)-cDist(y,rs))[0];if(q){rs.taker=q;rs.ready=false;rs.t0=M.clock;M.ball.own=null}}}}
 // was the fouled player through on goal? (nobody but the fouler and the keeper could have stopped him)
 function cmDogso(vic,by){const M=CM,t=vic.t,sg=cSg(t),gx=cGX(t),vx=gx-vic.x,vy=CFD.GC-vic.y,L2=vx*vx+vy*vy;if(L2>820*820||cU(t,vic.x)<.58)return false;if(vic.vx*sg<40&&!(M.ball.own===vic||cDist(M.ball,vic)<60))return false;
   for(const q of M.ps){if(q.t===t||q.gk||q===by||q.red)continue;if((q.x-vic.x)*sg<-20)continue;const s2=clamp(((q.x-vic.x)*vx+(q.y-vic.y)*vy)/L2,0,1);if(Math.hypot(q.x-(vic.x+vx*s2),q.y-(vic.y+vy*s2))<170)return false}return true}
@@ -416,6 +421,8 @@ function cmMarkOffside(p){const M=CM,t=p.t,B=M.ball;for(const q of M.ps)q.offs=f
 
 // ---------- the sim ----------
 // 경기 운영: lead late → lock it (keep the ball, drop the block, no risks); behind late → everything forward (keeper too at the death)
+// time wasting is part of shutting the game down ("리드 시 잠그기")
+const cWaste=t=>CM.teams[t].mode==="lock";
 const CTAC_LOCK={tempo:0,pas:0,press:0,line:0,cpress:0,rest:2,shoot:0,runs:0,trans:0,compact:0},CTAC_CHASE={tempo:2,runs:2,press:2,line:2,cpress:2,rest:0,shoot:2,trans:2,cross:2};
 function cmTacState(){const M=CM;for(const T of M.teams){if(!T.tac0)T.tac0=T.tac;const b=T.tac0,st=b.state|0,gd=M.score[T.i]-M.score[1-T.i],f=M.clock/CFD.DUR;
   let mode=null;if((st===1||st===3)&&gd>0&&f>.6)mode="lock";else if((st===2||st===3)&&gd<0&&f>.62)mode=f>.88?"allin":"chase";
@@ -563,14 +570,19 @@ function cmRating(){const s=CM.stats,acc=s.pass?s.passOk/s.pass:.75,zone=s.zoneN
 // ---------- keepers (from 탑다운 축구, per team) ----------
 // was this shot going in? (for honest on-target stats when the keeper gets a hand to it)
 function cmOnFrame(k){const B=CM.ball,gx=cOX(k.t);if(Math.abs(B.vx)<1)return false;const tt=(gx-B.x)/B.vx;if(tt<0)return true;const y=B.y+B.vy*tt;return y>CFD.GY0-2&&y<CFD.GY1+2&&B.z<80}
-function cmKeeperOut(k,forced){const M=CM,t=k.t,sg=cSg(t),T=M.teams[t].tac;let best=null;const o=cmBestPass(k,true);if(o&&o.sc>[.25,.6,.95][T.pas|0])best=o;
+function cmKeeperOut(k,forced){const M=CM,t=k.t,sg=cSg(t),T=M.teams[t].tac;let best=null;
+  // quick release: only worth it while they are still caught upfield; find the free man with the fewest of them goal-side and launch the break
+  const fast=(T.gkd|0)===1&&M.clock-(k.hold0||M.clock)<1.6&&!cWaste(t)&&M.ps.filter(o=>o.t!==t&&!o.gk&&!o.red&&cU(t,o.x)<.5).length>=3;
+  if(fast){let fb=null;for(const q of cmField(t)){const u=cU(t,q.x);if(u<.22||cmIsOff(q))continue;const op=cmOpen(t,q);if(op<110)continue;const tg=cIn(q.x+sg*70,q.y),l=cDist(k,tg),kd=l<650?"g":"l";if(kd==="g"&&cmLane(t,k,tg)<50)continue;if(kd==="l"&&cmLongEdge(t,q,tg)<0)continue;
+      const bh=M.ps.filter(o=>o.t!==t&&!o.gk&&!o.red&&cU(t,o.x)>u-.02).length,sc=1+(3-bh)*.35+u*.5+Math.min(op,300)/600;if(bh<=2&&(!fb||sc>fb.sc))fb={x:tg.x,y:tg.y,k:kd,q,sc}}
+    if(fb){if(M.rec)cmLog("gkfast",{tm:t,p:fb.q.id});cmPassTo(k,fb.x,fb.y,fb.k,fb.q);return true}}const o=cmBestPass(k,true);if(o&&o.sc>[.25,.6,.95][T.pas|0])best=o;
   for(const q of cmField(t)){const u=cU(t,q.x);if(u<.4||cmIsOff(q))continue;const op=cmOpen(t,q);if(op<230)continue;const edge=cmLongEdge(t,q,cIn(q.x,q.y));if(edge<-.1)continue;const sc=.3+Math.min(op,320)/320*.5+u*.3+edge*.3;if(!best||sc>best.sc){const tg=cIn(q.x,q.y);best={x:tg.x,y:tg.y,k:"l",sc,q}}}
   if(!best&&forced){const q=cmField(t).slice().sort((a,c)=>(cmOpen(t,c)+cU(t,c.x)*300)-(cmOpen(t,a)+cU(t,a.x)*300))[0];best={x:q.x,y:q.y,k:"l",q}}
   if(!best)return false;cmPassTo(k,best.x,best.y,best.k,best.q,best.v0);return true}
 function cmKeeper(k,dt){if(k._lx!=null){const dd=Math.hypot(k.x-k._lx,k.y-k._ly);if(dd<60){k.dist=(k.dist||0)+dd;const sp=dd/dt;if(sp>(k.vmax||0))k.vmax=sp}}k._lx=k.x;k._ly=k.y;const M=CM,B=M.ball,t=k.t,TK=M.teams[k.t].tac,gx=cOX(t),out=cSg(t),home=gx+out*30,react=.38-cS(k.st.com)*.22,dspd=240+cS(k.st.pac)*150,err=34-cS(k.st.ctl)*28;
   if(M.phase==="restart"&&M.rs.taker!==k){k.kst=0;const tx=home,ty=CFD.GC+(B.y-CFD.GC)*.4;k.x+=(tx-k.x)*Math.min(1,dt*6);k.y+=(ty-k.y)*Math.min(1,dt*6);return}
   if(M.phase==="restart")return;
-  if(k.kst===3){if(!k.hold0)k.hold0=M.clock;if(M.clock>k.kuntil){k.kuntil=M.clock+.25;B.own=k;B.held=null;const ok=cmKeeperOut(k,M.clock-k.hold0>3);if(ok){k.kst=0;k.hold0=0;k.kuntil=M.clock+.6}else{B.own=null;B.held=k}}return}
+  if(k.kst===3){const ws=cWaste(t);if(!k.hold0){k.hold0=M.clock;if(ws)k.kuntil=Math.max(k.kuntil,M.clock+4.2);else if((TK.gkd|0)===1)k.kuntil=Math.min(k.kuntil,M.clock+.3)}if(M.clock>k.kuntil){k.kuntil=M.clock+.25;B.own=k;B.held=null;const ok=cmKeeperOut(k,M.clock-k.hold0>(ws?5.2:3));if(ok){k.kst=0;k.hold0=0;k.kuntil=M.clock+.6}else{B.own=null;B.held=k}}return}
   if(k.kst===1){k.x+=k.vx*dt;if(k.dty!=null){const dy=k.dty-k.y,m=Math.min(Math.abs(dy),Math.abs(k.vy)*dt);k.y+=Math.sign(dy)*m}else k.y+=k.vy*dt;k.y=clamp(k.y,CFD.GY0-30,CFD.GY1+30);if(M.clock>k.kuntil){k.kst=2;k.kuntil=M.clock+.55;k.vx=k.vy=0}return}
   if(k.kst===2){const sp2=Math.hypot(B.vx,B.vy);if(M.clock>k.kuntil||(!B.own&&B.vx*cSg(t)<-40&&sp2<800&&M.clock>k.kuntil-.4))k.kst=0;else return}
   if(B.own===k){cmKeeperOut(k,true);return}
