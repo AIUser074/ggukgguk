@@ -1,7 +1,7 @@
 // player instructions: set one instruction on one slot (2-1-2-1 shape: 0,1 df  2 DM  3,4 wg  5 fw) and measure that player against the
 // same slot with no instruction, 40 matches each (same seeds)
 const PV_N=40,N1=()=>Object.assign({},CTAC_DEF,{tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1});
-const PVARS=[["none",0,0],["none",0,2],["none",0,3],["none",0,5],["wd",1,3],["wd",2,3],["ci",1,3],["ci",2,3],["ov",1,0],["ov",2,0],["hu",1,5],["cd",1,2],["cd",2,2],["mt",1,0],["mt",2,0],["mk",2,2],["rk",1,2],["rk",2,2],["gp",1,3],["gp",2,3]];
+const PVARS=[["none",0,0],["none",0,2],["none",0,3],["none",0,5],["wd",1,3],["wd",2,3],["ci",1,3],["ci",2,3],["ov",1,0],["ov",2,0],["hu",1,5],["cd",1,2],["cd",2,2],["mk",2,2],["rk",1,2],["rk",2,2],["gp",1,3],["gp",2,3]];
 function perMatch(idx){const [k,v,slot]=PVARS[Math.floor(idx/PV_N)],i=idx%PV_N,pi=[{},{},{},{},{},{}];if(k!=="none")pi[slot]={[k]:v};
   const A={name:"V",color:"#fff",phil:"pulse",tac:N1(),shape:CSHAPES["2-1-2-1"],pi,lv:75,flat:75},B={name:"N",color:"#000",phil:"pulse",tac:N1(),shape:CSHAPES["2-1-2-1"],lv:75,flat:75},sw=i%2;
   const m=cmNew({seed:1200+i*17,rec:true,me:null,teams:sw?[B,A]:[A,B]});const a=sw?1:0,sg=cSg(a);const r={k,v,slot,gf:0,ga:0};const pl=()=>m.ps.find(p=>p.t===a&&p.slot===slot);

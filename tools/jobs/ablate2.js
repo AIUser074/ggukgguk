@@ -1,6 +1,6 @@
 // new team instructions, one at a time vs neutral (60 matches each), with the numbers each one is meant to move
 const ABL_N=60,N1=()=>Object.assign({},CTAC_DEF,{tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1});
-const KEYS=["crt","crp","side","ovl","fin","xdef","tkl","crea"];
+const KEYS=["crt","crp","side","fin","xdef","tkl","crea"];
 const VARS=(()=>{const b=N1(),out=[["base",-1]];for(const k of KEYS){const n=CTAC_KEYS[k][1].length;for(let v=0;v<n;v++)if(v!==(b[k]??0))out.push([k,v])}return out})();
 function perMatch(idx){const [k,v]=VARS[Math.floor(idx/ABL_N)],i=idx%ABL_N,ta=N1();if(k!=="base")ta[k]=v;const A={name:"V",color:"#fff",phil:"pulse",tac:ta,shape:CSHAPES["2-2-2"],lv:75,flat:75},B={name:"N",color:"#000",phil:"pulse",tac:N1(),shape:CSHAPES["2-2-2"],lv:75,flat:75},sw=i%2;
   const m=runMatch({seed:1200+i*17,rec:true,me:null,teams:sw?[B,A]:[A,B]});const a=sw?1:0,o=1-a;const r={k,v,gf:m.score[a],ga:m.score[o],cr:0,crOk:0,crHigh:0,aer:0,crX:0,crN:0,left:0,right:0,dfU:0,dfN:0,oppCr:0,oppSh:0,fo:0,tk:0,oppIn:0,oppOut:0,mis:0,skill:0,pass:0};
