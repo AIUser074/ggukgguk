@@ -26,7 +26,7 @@ function makeCtx(){return new Function("performance",source())({now:()=>Number(p
 if(process.env.SIMNODE_WORKER){// worker: run its share of match indices
   const idx=JSON.parse(process.env.SIMNODE_WORKER);
   if(process.argv.includes("--node")){const ctx=makeCtx(),out=[];for(const i of idx){out.push([i,ctx.perMatch(i,S+i)]);process.send({prog:1})}process.send(out,()=>process.exit(0))}
-  (async()=>{const {chromium}=require(process.env.PW_PATH||"playwright");const b=await chromium.launch();const pg=await b.newPage();
+  else (async()=>{const {chromium}=require(process.env.PW_PATH||"playwright");const b=await chromium.launch();const pg=await b.newPage();
     pg.on("pageerror",e=>console.error("page error:",e.message));
     await pg.evaluate(src=>{window.__ctx=new Function("performance",src)(performance)},source());const out=[];
     for(const i of idx){out.push([i,await pg.evaluate(([i,s])=>window.__ctx.perMatch(i,s),[i,S+i])]);process.send({prog:1})}
