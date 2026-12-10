@@ -49,6 +49,8 @@ canvas.map{width:100%;aspect-ratio:2440/1540;display:block;border:2px solid #000
 details.tac{margin-top:8px}details.tac summary{cursor:pointer;font-size:14px;color:var(--ink)}.tg{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;margin-top:6px;align-items:center}.tg select{font-size:13px;padding:2px 4px}
 .note{font-size:13px;color:var(--dim);margin:6px 0 0}
 @media (max-width:1000px){.wrap{grid-template-columns:1fr}}
+.board{margin-top:8px}.board .bt{display:flex;gap:4px;margin-bottom:4px;align-items:center;flex-wrap:wrap}.board .bt button{font-size:12px;padding:2px 8px;border:2px solid #000;border-radius:8px;background:#fff;cursor:pointer}.board .bt button.on{background:var(--ink);color:#fff}
+.board svg{display:block;width:100%;max-width:340px;touch-action:none;user-select:none;border:2px solid #000;border-radius:10px;background:var(--pitch)}.board .hint{font-size:11px;color:var(--dim);margin-top:2px}
 </style></head><body>
 <header><h1>⚽ 꾹꾹 풋볼 분석실</h1><span>7대7 커리어 엔진 · 시뮬레이션 & 경기 리포트</span><span class="sp"></span><a href="./" style="color:#fff">← 게임으로</a></header>
 <div class="wrap">
@@ -59,11 +61,11 @@ details.tac{margin-top:8px}details.tac summary{cursor:pointer;font-size:14px;col
       <div class="team"><b><span class="dot" style="background:var(--a)"></span> A팀</b>
         <div class="row"><label>능력치</label><input type="range" id="lvA" min="30" max="99" value="99"><b id="lvAv">99</b></div>
         <div class="row"><label>방식</label><select id="mdA"><option value="flat">전부 같은 값</option><option value="gen">포지션별 생성</option></select></div>
-        <div class="row"><label>철학</label><select id="phA"></select></div><details class="tac"><summary>세부 전술</summary><div class="tg" id="tgA"></div><div class="tg" id="piA"></div></details></div>
+        <div class="row"><label>철학</label><select id="phA"></select></div><div class="row"><label>포메이션</label><select id="fmA"></select></div><div class="board" id="bdA"></div><details class="tac"><summary>세부 전술</summary><div class="tg" id="tgA"></div><div class="tg" id="piA"></div></details></div>
       <div class="team"><b><span class="dot" style="background:var(--b)"></span> B팀</b>
         <div class="row"><label>능력치</label><input type="range" id="lvB" min="30" max="99" value="99"><b id="lvBv">99</b></div>
         <div class="row"><label>방식</label><select id="mdB"><option value="flat">전부 같은 값</option><option value="gen">포지션별 생성</option></select></div>
-        <div class="row"><label>철학</label><select id="phB"></select></div><details class="tac"><summary>세부 전술</summary><div class="tg" id="tgB"></div><div class="tg" id="piB"></div></details></div>
+        <div class="row"><label>철학</label><select id="phB"></select></div><div class="row"><label>포메이션</label><select id="fmB"></select></div><div class="board" id="bdB"></div><details class="tac"><summary>세부 전술</summary><div class="tg" id="tgB"></div><div class="tg" id="piB"></div></details></div>
       <div class="team"><b>경기</b>
         <div class="row"><label>시드</label><input type="number" id="seed" value="1"><button id="rs" title="랜덤 시드">🎲</button></div>
         <div class="row spd" id="spd"><label>배속</label></div>
@@ -111,11 +113,28 @@ const $=id=>document.getElementById(id);
 const PH=Object.entries(CPHIL);for(const s of [$("phA"),$("phB")])s.innerHTML=PH.map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");$("phB").value="counter";tacUI("A");tacUI("B");
 const COLA="#ffd23f",COLB="#3d8bff";
 function tacUI(k){const ph=CPHIL[$("ph"+k).value];$("tg"+k).innerHTML=Object.entries(CTAC_KEYS).map(([key,[n,opts]])=>`<label>${n}</label><select data-k="${key}">${opts.map((o,i)=>`<option value="${i}" ${(ph[key]??CTAC_DEF[key]??1)===i?"selected":""}>${o}</option>`).join("")}</select>`).join("")}
-function piUI(k){const ks=Object.entries(CPI_KEYS);$("pi"+k).innerHTML=`<label style="grid-column:1/-1;opacity:.8">선수별 지시</label>`+CSHAPE.map((sl,i)=>ks.map(([key,[n,opts]])=>`<label>${i+1}. ${sl.ab||sl.pos.toUpperCase()} · ${n}</label><select data-i="${i}" data-k="${key}">${opts.map((o,j)=>`<option value="${j}">${o}</option>`).join("")}</select>`).join("")).join("")}
+function piUI(k){const ks=Object.entries(CPI_KEYS);$("pi"+k).innerHTML=`<label style="grid-column:1/-1;opacity:.8">선수별 지시</label>`+SHP[k].def.map((sl,i)=>ks.map(([key,[n,opts]])=>`<label>${i+1}. ${sl.ab||sl.pos.toUpperCase()} · ${n}</label><select data-i="${i}" data-k="${key}">${opts.map((o,j)=>`<option value="${j}">${o}</option>`).join("")}</select>`).join("")).join("")}
 // only one ace per team: picking a new ace turns the old one into "more"
 for(const k of ["A","B"])$("pi"+k).addEventListener("change",e=>{const sl=e.target;if(sl.dataset.k!=="fd"||+sl.value!==3)return;for(const o of $("pi"+k).querySelectorAll('select[data-k="fd"]'))if(o!==sl&&o.value==="3")o.value="2"});
-function piOf(k){const o=CSHAPE.map(()=>({}));for(const s of $("pi"+k).querySelectorAll("select"))o[+s.dataset.i][s.dataset.k]=+s.value;return o}
-piUI("A");piUI("B");
+function piOf(k){const o=SHP[k].def.map(()=>({}));for(const s of $("pi"+k).querySelectorAll("select"))o[+s.dataset.i][s.dataset.k]=+s.value;return o}
+// tactics board: where each man stands without the ball (the formation) and with it. drag the dots; the attacking tab shows
+// the defensive spots faintly with a line to where each man goes when we have it
+const SHP={},BDT={A:"def",B:"def"},FMK=Object.keys(CSHAPES),slotCopy=a=>a.map(s=>Object.assign({},s));
+function setForm(k,key){const sh=CSHAPES[key]||CSHAPE;SHP[k]={key,def:slotCopy(sh),atk:sh.map(s=>({u:s.u,v:s.v}))};piUI(k);drawBoard(k)}
+const BX=u=>14+u*312,BY=v=>100+v*86,BU=x=>(x-14)/312,BV=y=>(y-100)/86;
+function drawBoard(k){const S=SHP[k],tab=BDT[k],L=tab==="atk"?S.atk:S.def,col=k==="A"?COLA:COLB;
+  let g=`<rect x="14" y="14" width="312" height="172" fill="none" stroke="#fff" stroke-width="1.5" opacity=".8"/><line x1="170" y1="14" x2="170" y2="186" stroke="#fff" opacity=".6"/><circle cx="170" cy="100" r="22" fill="none" stroke="#fff" opacity=".6"/>`+
+    `<rect x="14" y="62" width="40" height="76" fill="none" stroke="#fff" opacity=".6"/><rect x="286" y="62" width="40" height="76" fill="none" stroke="#fff" opacity=".6"/><circle cx="20" cy="100" r="6" fill="#222"/><text x="322" y="28" font-size="10" fill="#fff" opacity=".85" text-anchor="end">공격 방향 →</text>`;
+  if(tab==="atk")S.def.forEach((d,i)=>{g+=`<circle cx="${BX(d.u)}" cy="${BY(d.v)}" r="8" fill="${col}" opacity=".28"/><line x1="${BX(d.u)}" y1="${BY(d.v)}" x2="${BX(S.atk[i].u)}" y2="${BY(S.atk[i].v)}" stroke="#fff" stroke-dasharray="3 3" opacity=".7"/>`});
+  L.forEach((d,i)=>{const sl=S.def[i];g+=`<g data-i="${i}" style="cursor:grab"><circle cx="${BX(d.u)}" cy="${BY(d.v)}" r="11" fill="${col}" stroke="#000" stroke-width="2"/><text x="${BX(d.u)}" y="${BY(d.v)+3.5}" font-size="9" font-weight="700" text-anchor="middle" pointer-events="none">${sl.ab||sl.pos.toUpperCase()}</text></g>`});
+  $("bd"+k).innerHTML=`<div class="bt"><button data-tb="def" class="${tab==="def"?"on":""}">수비 시</button><button data-tb="atk" class="${tab==="atk"?"on":""}">공격 시</button><button data-tb="reset" title="공격 배치를 수비 배치와 같게">공격 배치 초기화</button></div><svg viewBox="0 0 340 200" id="sv${k}">${g}</svg><div class="hint">${tab==="def"?"공을 뺏겼을 때 서는 위치 (포메이션)":"공을 가졌을 때 서는 위치 · 흐린 점은 수비 위치"}</div>`;
+  const sv=$("sv"+k);let drag=null;
+  sv.onpointerdown=e=>{const gEl=e.target.closest("g[data-i]");if(!gEl)return;drag=+gEl.dataset.i;sv.setPointerCapture(e.pointerId);e.preventDefault()};
+  sv.onpointermove=e=>{if(drag==null)return;const r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*340,y=(e.clientY-r.top)/r.height*200,d=(BDT[k]==="atk"?SHP[k].atk:SHP[k].def)[drag];
+    d.u=Math.round(clamp(BU(x),.06,.9)*100)/100;d.v=Math.round(clamp(BV(y),-.92,.92)*100)/100;const c=sv.querySelector(`g[data-i="${drag}"]`);c.children[0].setAttribute("cx",BX(d.u));c.children[0].setAttribute("cy",BY(d.v));c.children[1].setAttribute("x",BX(d.u));c.children[1].setAttribute("y",BY(d.v)+3.5)};
+  sv.onpointerup=sv.onpointercancel=()=>{if(drag!=null){drag=null;drawBoard(k)}}}
+for(const k of ["A","B"]){$("fm"+k).innerHTML=FMK.map(f=>`<option value="${f}">${f}</option>`).join("");$("fm"+k).value=FMK.includes("2-1-2-1")?"2-1-2-1":FMK[0];$("fm"+k).onchange=()=>setForm(k,$("fm"+k).value);
+  $("bd"+k).addEventListener("click",e=>{const b=e.target.closest("button[data-tb]");if(!b)return;if(b.dataset.tb==="reset")SHP[k].atk=SHP[k].def.map(s=>({u:s.u,v:s.v}));else BDT[k]=b.dataset.tb;drawBoard(k)});setForm(k,$("fm"+k).value)}
 function tacOf(k){const o={};for(const sel of $("tg"+k).querySelectorAll("select"))o[sel.dataset.k]=+sel.value;return o}
 for(const k of ["A","B"])$("ph"+k).addEventListener("change",()=>tacUI(k));
 for(const k of ["A","B"])$("lv"+k).oninput=()=>$("lv"+k+"v").textContent=$("lv"+k).value;
@@ -128,7 +147,7 @@ $("tabs").innerHTML=TABS.map(([k,n])=>`<button data-t="${k}">${n}</button>`).joi
 let tab="sum";function setTab(t){tab=t;for(const b of $("tabs").children)b.classList.toggle("on",b.dataset.t===t);for(const v of document.querySelectorAll(".view"))v.classList.toggle("on",v.dataset.v===t);drawReport()}
 $("tabs").onclick=e=>{const b=e.target.closest("button");if(b)setTab(b.dataset.t)};
 
-function cfg(seed){const tm=(k,name,color)=>{const lv=+$("lv"+k).value,flat=$("md"+k).value==="flat";return{name,color,phil:$("ph"+k).value,lv,flat:flat?lv:0,tac:tacOf(k),pi:piOf(k)}};
+function cfg(seed){const tm=(k,name,color)=>{const lv=+$("lv"+k).value,flat=$("md"+k).value==="flat";return{name,color,phil:$("ph"+k).value,lv,flat:flat?lv:0,tac:tacOf(k),pi:piOf(k),shape:slotCopy(SHP[k].def),shapeA:SHP[k].atk.map(s=>({u:s.u,v:s.v}))}};
   return{seed:seed??+$("seed").value,rec:true,me:null,teams:[tm("A","A팀",COLA),tm("B","B팀",COLB)]}}
 let M=null,paused=false,A=null;
 function newMatch(){M=cmNew(cfg());A=null;paused=false;$("pause").textContent="⏸";fillSel()}

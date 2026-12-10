@@ -52,7 +52,7 @@ const CPI_KEYS={cr:["역습 지원 침투",["안 함","뜀"]],th:["스루 패스
   dr:["드리블",["팀 따름","줄이기","보통","자주"]],ru:["뒷공간 침투",["팀 따름","적게","보통","자주"]],cx:["크로스",["팀 따름","적게","보통","자주"]],tk:["태클",["팀 따름","신중하게","보통","과감하게"]],
   tb:["수비 가담",["팀 따름","최소 (역습 대기)","보통","적극"]],fr:["위치",["팀 따름","위치 지키기","보통","자유롭게 (프리롤)"]],fd:["볼 관여도",["보통","적게 (피하기)","많이","에이스"]],
   wd:["위치 폭",["팀 따름","안쪽으로 좁히기","넓게 서기"]],ci:["공 잡으면",["팀 따름","안쪽으로 파고들기","측면으로 돌파"]],ov:["측면 지원",["팀 따름","오버래핑","언더래핑"]],hu:["등지고 버티기 (타겟맨)",["안 함","함"]],
-  cd:["개인 압박",["팀 따름","적게","많이"]],mk:["전담 마크",["없음","상대 에이스","상대 최전방","상대 플레이메이커"]],rk:["패스 위험도",["팀 따름","안전하게","과감하게"]],gp:["공 잃은 직후",["팀 따름","즉시 재압박","물러서기"]],dh:["수비 시 위치",["포메이션대로","센터백 라인으로 내려옴"]],ah:["공격 시 위치",["포메이션대로","미드필더 라인으로 (스톤스형)","공격 2선으로","측면 윙으로"]]};
+  cd:["개인 압박",["팀 따름","적게","많이"]],mk:["전담 마크",["없음","상대 에이스","상대 최전방","상대 플레이메이커"]],rk:["패스 위험도",["팀 따름","안전하게","과감하게"]],gp:["공 잃은 직후",["팀 따름","즉시 재압박","물러서기"]]};
 // per-player value: 0 in the spec = follow the team, 1..3 = the player's own setting (0..2)
 const cPI=(p,k,tv)=>p.pi&&p.pi[k]?p.pi[k]-1:tv;
 // ball involvement instruction: team-mates look for the ace first and "more" men next, and steer clear of a man set to "less"
@@ -108,8 +108,9 @@ const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Ma
     const gk={id:t*10,t,gk:true,pos:"gk",x:cOX(t)+cSg(t)*30,y:CFD.GC,vx:0,vy:0,dir:{x:cSg(t),y:0},st:o.teams[t].roster?Object.assign({},o.teams[t].roster.gk.st):o.teams[t].flat?cFlat(o.teams[t].flat):cGen("cm","metro",lv,rnd),dist:0,sta:1,s:"ok",until:0,human:false,look:cLook(rnd,cGkCol(o.teams,t)),name:o.teams[t].roster?o.teams[t].roster.gk.name:names[(ni++)%names.length],kst:0,kdv:0,kuntil:0,krt:0,ksv:0,kerr:0,br:{}};
     T.gk=gk;M.ps.push(gk);
     (o.teams[t].shape||(t===0&&o.me&&o.me.pos==="am"?CSHAPE_AM:CSHAPE)).forEach((sl,i)=>{const mine=t===0&&o.me&&!M.me&&o.me.pos===sl.pos;const RS=o.teams[t].roster&&o.teams[t].roster.slots[i],vr=mine?o.me.var:RS?RS.var:CPOS[sl.pos].vars[Math.floor(rnd()*2)].k;
-      const p={id:t*10+i+1,t,gk:false,pos:sl.pos,ab:sl.ab,var:vr,slot:i,bu:sl.u,bv:sl.v,x:0,y:0,vx:0,vy:0,dir:{x:cSg(t),y:0},st:mine?Object.assign({},o.me.stats):RS?Object.assign({},RS.st):o.teams[t].flat?cFlat(o.teams[t].flat):cGen(sl.pos,vr,lv+(rnd()-.5)*6,rnd),dist:0,
+      const SA=o.teams[t].shapeA&&o.teams[t].shapeA[i],p={id:t*10+i+1,t,gk:false,pos:sl.pos,ab:sl.ab,var:vr,slot:i,bu:sl.u,bv:sl.v,au:SA?SA.u:sl.u,av:SA?SA.v:sl.v,x:0,y:0,vx:0,vy:0,dir:{x:cSg(t),y:0},st:mine?Object.assign({},o.me.stats):RS?Object.assign({},RS.st):o.teams[t].flat?cFlat(o.teams[t].flat):cGen(sl.pos,vr,lv+(rnd()-.5)*6,rnd),dist:0,
         sta:1,s:"ok",until:0,human:!!mine,look:mine?o.me.look:cLook(rnd,o.teams[t].color),name:mine?o.me.name:RS?RS.name:names[(ni++)%names.length],br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false,cr:!!(o.teams[t].pi&&o.teams[t].pi[i]&&o.teams[t].pi[i].cr),pth:(o.teams[t].pi&&o.teams[t].pi[i]&&o.teams[t].pi[i].th)|0,pi:Object.assign({},o.teams[t].pi&&o.teams[t].pi[i]||{})};
+      {/* the old per-player hybrid instructions are just a second slot: turn them into one */const sd=p.bv?Math.sign(p.bv):(p.id%2?1:-1),ah=p.pi.ah|0,dh=p.pi.dh|0;if(ah===1){p.au=.42;p.av=p.bv*.5}else if(ah===2){p.au=.64;p.av=sd*.42}else if(ah===3){p.au=.62;p.av=sd*.8}if(dh===1){p.bu=.19;p.bv=sd*.42}delete p.pi.ah;delete p.pi.dh}
       if(mine)M.me=p;M.ps.push(p)})}
   for(const p of M.ps)if(p.st.int==null)p.st.int=Math.round(p.st.tac*.6+(p.st.vis??p.st.tac)*.4);
   CM=M;cmKickoff(0);return M}
@@ -436,7 +437,7 @@ function cmRotPass(a,q){const M=CM,t=a.t,T=M.teams[t];if(!T.tac.rotate||a.gk||a.
   // their half only: turning three men over in our own half (tried, even only against a high press) leaves the shape tangled when we lose it
   if(cU(t,a.x)<.45)return;
   const pv=T.tac.pivot?cmPivot(t):null;// with a pivot it is 3-1: he stays the fixed point and the others turn around him
-  const eu=p=>p.rot&&M.clock<p.rot.until?p.rot.bu:p.bu,ev=p=>p.rot&&M.clock<p.rot.until?p.rot.bv:p.bv,ua=eu(a),va=ev(a);
+  const eu=p=>p.rot&&M.clock<p.rot.until?p.rot.bu:p.au,ev=p=>p.rot&&M.clock<p.rot.until?p.rot.bv:p.av,ua=eu(a),va=ev(a);
   const C=cmField(t).filter(z=>z!==a&&z!==q&&z!==pv&&!z.red&&!z.human&&!RS.has(z)&&cPI(z,"fr",1)!==0),dist=(z,u,v)=>Math.abs(ev(z)-v)+Math.abs(eu(z)-u)*.5;
   // A (the passer) goes into the next slot up on his side, or into an empty front; B, who was there, moves on to C's slot; C drops into A's.
   // one pass turns three men round a slot each, the next pass turns the next three: the whole team circulates and every slot stays filled
@@ -651,14 +652,9 @@ function cmKeeper(k,dt){if(k._lx!=null){const dd=Math.hypot(k.x-k._lx,k.y-k._ly)
 // where my slot wants me: base anchor stretched toward the ball, pushed up in attack, dropped in defence
 // rest defence: the N deepest slots of a side stay home while it attacks (cached per frame)
 function cmRest(t){const M=CM,T=M.teams[t].tac;if(M.restK&&M.restK[t]===M.clock)return M.restS[t];M.restK=M.restK||[];M.restS=M.restS||[];
-  const n=(T.rest??1)+1,S=new Set(cmField(t).filter(q=>!q.red).sort((a,c)=>{const g=q=>(q.pi&&q.pi.ov?1:0)+(q.pi&&q.pi.ah>=2?1:0);/* overlappers and men told to go up to the 2nd line / wing are not the ones who stay back */return (g(a)-g(c))||(a.bu-c.bu)||(Math.abs(a.bv)-Math.abs(c.bv))||(a.id-c.id)}).slice(0,n));M.restK[t]=M.clock;M.restS[t]=S;return S}
+  const n=(T.rest??1)+1,S=new Set(cmField(t).filter(q=>!q.red).sort((a,c)=>{const g=q=>q.pi&&q.pi.ov?1:0;/* overlappers are not the ones who stay back; nor is anyone whose attacking slot is up the pitch */return (g(a)-g(c))||(a.au-c.au)||(Math.abs(a.bv)-Math.abs(c.bv))||(a.id-c.id)}).slice(0,n));M.restK[t]=M.clock;M.restS[t]=S;return S}
 function cmAnchor(p,phase){const M=CM,B=M.ball,BS=cmBallSpot(),t=p.t,koS=M.koKick!=null?M.clock-M.koKick:9,T=M.teams[t].tac,Rl=cRole(p),bu=cU(t,BS.x),bv=(BS.y-CFD.GC)/CFD.HH,own=B.own?B.own.t:-1;
-  const atk=phase?phase==="atk":own===t,rot=atk&&p.rot&&M.clock<p.rot.until?p.rot:null;let bu0=(rot?rot.bu:p.bu)+Rl.depth,bv0=(rot?rot.bv:p.bv)*Rl.width;
-  // hybrid roles: a second slot for one phase. dropping in as a centre-back without the ball, stepping into midfield (Stones),
-  // the attacking line between the lines or out wide with it; he has to run between the two every time the ball changes hands
-  if(!rot){const sd=p.bv?Math.sign(p.bv):(p.id%2?1:-1),ah=cPI(p,"ah",-1),dh=cPI(p,"dh",-1);// stored as the option index, read back one lower: -1 = as the formation
-    if(atk&&ah===0){bu0=.42+Rl.depth*.3;bv0=p.bv*.5}else if(atk&&ah===1){bu0=.64;bv0=sd*.42}else if(atk&&ah===2){bu0=.62;bv0=sd*.8}
-    else if(!atk&&dh===0){bu0=.19;bv0=sd*.42}}
+  const atk=phase?phase==="atk":own===t,rot=atk&&p.rot&&M.clock<p.rot.until?p.rot:null;let bu0=(rot?rot.bu:atk?p.au:p.bu)+Rl.depth,bv0=(rot?rot.bv:atk?p.av:p.bv)*Rl.width;
   if(atk&&Rl.invert)bv0*=.45;{const fr=cPI(p,"fr",1),dr=fr===0?Rl.drift*.3:fr===2?Math.min(.7,Rl.drift+.25):Rl.drift;bv0=bv0*(1-dr)+bv*dr}
   const fade=clamp((bu-.3)/.4,0,1),line=T.line??1,press=T.press??1,cmp=1,wid=T.width??1;
   // the block: line height and pressing height move the whole team; compactness squeezes it across
@@ -684,7 +680,7 @@ function cmAnchor(p,phase){const M=CM,B=M.ball,BS=cmBallSpot(),t=p.t,koS=M.koKic
   u=clamp(u,.05,atk?Math.max(Rl.maxU,p.pos==="df"&&!cmRest(t).has(p)?.66:0):.93);if(!atk&&bu<.55){const striker=p.pos==="fw";u=Math.min(u,striker?Math.max(bu+(press===0?.4:.3),press===0?.5:.42):bu-(p.pos==="df"?.06:.01))}if(koS<5)u=Math.min(u,.42+koS*.035);
   if(atk&&p!==B.own&&cmFrontFill(t).has(p))u=Math.max(u,.76);// nobody up top: the nearest man steps into the empty front line
   // free role: in possession he ignores his slot and goes looking for the best pocket in their half; out of it he doesn't come all the way back
-  if(cPI(p,"fr",1)===2&&!(rot)){if(atk&&p!==B.own){const fs=cmFreeSpot(p);const fm=p.bu>=.65;u=fm?Math.max(fs.u,p.bu-.04):fs.u;v=fm?fs.v*.5+p.bv*.5:fs.v}/* a front man with the role still lives up front: he roams across it rather than dropping out of it */else if(!atk)u=Math.max(u,.45)}// nobody up top: the nearest man steps into the empty front line
+  if(cPI(p,"fr",1)===2&&!(rot)){if(atk&&p!==B.own){const fs=cmFreeSpot(p);const fm=p.au>=.65;u=fm?Math.max(fs.u,p.au-.04):fs.u;v=fm?fs.v*.5+p.av*.5:fs.v}/* a front man with the role still lives up front: he roams across it rather than dropping out of it */else if(!atk)u=Math.max(u,.45)}// nobody up top: the nearest man steps into the empty front line
   if(atk&&p!==B.own){const defs=M.ps.filter(q=>q.t!==t).map(q=>cU(t,q.x)).sort((a,c)=>c-a),cap=Math.max(defs[1]||0,2/3)-.012;u=Math.min(u,cap)}
   if(!atk&&!(p.pi&&p.pi.tb)&&(T.trans|0)===2&&p===cmPivot(t))u=Math.max(u,.5);
   if(!atk&&p.pi&&p.pi.tb){const tb=p.pi.tb-1;if(tb===0&&p.pos!=="df")u=Math.max(u,.5);else if(tb===2)u=Math.max(.05,u-.05)}// stays up as an outlet / gets back in numbers
@@ -694,7 +690,7 @@ function cmPivot(t){return cmField(t).filter(q=>!q.red&&(q.pos==="fw"||q.pos==="
 // empty front line: real players fill it without being told; how many we want up there depends on the team's freedom
 // (규율 = hold your own slot even if nobody is ahead, 보통 = one, 자유 = two). "위치 지키기" players never leave their slot for it
 function cmFrontFill(t){const M=CM,c=M.ffC||(M.ffC=[{},{}]),k=M.clock;if(c[t].k===k)return c[t].s;const T=M.teams[t].tac,need=[0,1,2][T.crea??1],s=new Set();
-  if(need&&M.possTeam===t&&cU(t,M.ball.x)>.3){const RS=cmRest(t),F=cmField(t).filter(q=>!q.red);const eu=q=>q.rot&&M.clock<q.rot.until?q.rot.bu:q.bu;let miss=need-F.filter(q=>eu(q)>=.65).length;
+  if(need&&M.possTeam===t&&cU(t,M.ball.x)>.3){const RS=cmRest(t),F=cmField(t).filter(q=>!q.red);const eu=q=>q.rot&&M.clock<q.rot.until?q.rot.bu:q.au;let miss=need-F.filter(q=>eu(q)>=.65).length;
     if(miss>0)for(const q of F.filter(q=>eu(q)<.65&&q.pos!=="df"&&!RS.has(q)&&q!==M.ball.own&&!q.human&&cPI(q,"fr",1)!==0&&!(q.rot&&M.clock<q.rot.until)).sort((a,b)=>eu(b)-eu(a))){if(miss<=0)break;s.add(q);miss--}}
   c[t]={k,s};return s}
 function cmFreeSpot(p){const M=CM,t=p.t;if(p.frS&&M.clock<p.frS.k)return p.frS;const O=M.ps.filter(q=>q.t!==t&&!q.gk&&!q.red),ou=O.map(q=>cU(t,q.x)).sort((a,c)=>c-a),line=Math.max(ou[0]||.7,.6),bvB=(cmBallSpot().y-CFD.GC)/CFD.HH;
