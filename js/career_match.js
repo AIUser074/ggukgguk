@@ -611,6 +611,9 @@ function cmAnchor(p,phase){const M=CM,B=M.ball,BS=cmBallSpot(),t=p.t,koS=M.koKic
   // the block: line height and pressing height move the whole team; compactness squeezes it across
   let u=atk?bu0*.72+bu*.28+.06:bu0*.62+bu*.38-.1+((line-1)*.1+[-.1,0,.12][press])*fade,
     v=atk?bv0*1.12*[.84,1,1.13][wid]+bv*.15:bv0*.95*[.6,.8,1][cmp]+bv*[.34,.22,.1][cmp];
+  // a low block: once they come into our half the whole unit sinks and squeezes in front of the box (the space between the lines and
+  // in behind is what it takes away; the price is the ball and shots from distance)
+  if(!atk&&press===0&&!p.gk){const deep=clamp((.5-bu)/.25,0,1);v=v*(1-.32*deep);u=Math.min(u,.3-.07*deep+(p.pos==="fw"?.25:0))}
   if(atk){const RS=cmRest(t);if(RS.has(p)){const k=[...RS].indexOf(p),rest=T.rest??1;u=Math.min(u,[.44,.42,.38][rest]+k*.035);v=v*.5+bv*.1}
     else if(p.pos==="df"){u=Math.min(u,.66);v=Math.sign(v||p.bv||1)*Math.max(Math.abs(v),.72)}// the spare defender overlaps
     if(p.ab==="DM"&&!RS.has(p))u=Math.min(u,.62)}
