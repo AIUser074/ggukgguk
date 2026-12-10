@@ -137,7 +137,7 @@ function cmHumanOn(h,tg,rad){if(!h.human)return true;if(cDist(h,tg)<rad)return t
 // is only picked up on the next shoulder check; better defenders check more often
 function cmSeen(p,q,dt){const B=CM.ball,br=p.br,S=br.seen||(br.seen={});let m=S[q.id];if(!m||CM.clock-m.t>.5)m=S[q.id]={x:q.x,y:q.y,t:CM.clock};
   const fx=B.x-p.x,fy=B.y-p.y,fl=Math.hypot(fx,fy)||1,dx=q.x-p.x,dy=q.y-p.y,dl=Math.hypot(dx,dy)||1,vis=(fx*dx+fy*dy)/(fl*dl)>-.3||dl<45;
-  const k=1-Math.exp(-dt*(vis?14:1.1+3.2*cIQx(p,"d")));m.x+=(q.x-m.x)*k;m.y+=(q.y-m.y)*k;m.t=CM.clock;return m}
+  const k=1-Math.exp(-dt*(vis?14:(1.1+3.2*cIQx(p,"d"))*(1-cFat(p)*.5)));/* a tired man checks his shoulder less */m.x+=(q.x-m.x)*k;m.y+=(q.y-m.y)*k;m.t=CM.clock;return m}
 // how much of the goal mouth you can see from a spot (radians): the real measure of a chance, more than distance
 function cGoalAng(t,q){const gx=cGX(t),a1=Math.atan2(CFD.GY0-q.y,gx-q.x),a2=Math.atan2(CFD.GY1-q.y,gx-q.x);return Math.abs(Math.atan2(Math.sin(a1-a2),Math.cos(a1-a2)))}
 // where to run to meet a moving man: where he will be by the time I get there (a cut-off angle, not his heels).
