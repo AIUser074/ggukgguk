@@ -110,7 +110,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;let shakeUntil=0;const fx=[];function popup()
 const $=id=>document.getElementById(id);
 const PH=Object.entries(CPHIL);for(const s of [$("phA"),$("phB")])s.innerHTML=PH.map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");$("phB").value="counter";tacUI("A");tacUI("B");
 const COLA="#ffd23f",COLB="#3d8bff";
-function tacUI(k){const ph=CPHIL[$("ph"+k).value];$("tg"+k).innerHTML=Object.entries(CTAC_KEYS).map(([key,[n,opts]])=>`<label>${n}</label><select data-k="${key}">${opts.map((o,i)=>`<option value="${i}" ${ph[key]===i?"selected":""}>${o}</option>`).join("")}</select>`).join("")}
+function tacUI(k){const ph=CPHIL[$("ph"+k).value];$("tg"+k).innerHTML=Object.entries(CTAC_KEYS).map(([key,[n,opts]])=>`<label>${n}</label><select data-k="${key}">${opts.map((o,i)=>`<option value="${i}" ${(ph[key]??CTAC_DEF[key]??1)===i?"selected":""}>${o}</option>`).join("")}</select>`).join("")}
 function piUI(k){const ks=Object.entries(CPI_KEYS);$("pi"+k).innerHTML=`<label style="grid-column:1/-1;opacity:.8">선수별 지시</label>`+CSHAPE.map((sl,i)=>ks.map(([key,[n,opts]])=>`<label>${i+1}. ${sl.ab||sl.pos.toUpperCase()} · ${n}</label><select data-i="${i}" data-k="${key}">${opts.map((o,j)=>`<option value="${j}">${o}</option>`).join("")}</select>`).join("")).join("")}
 // only one ace per team: picking a new ace turns the old one into "more"
 for(const k of ["A","B"])$("pi"+k).addEventListener("change",e=>{const sl=e.target;if(sl.dataset.k!=="fd"||+sl.value!==3)return;for(const o of $("pi"+k).querySelectorAll('select[data-k="fd"]'))if(o!==sl&&o.value==="3")o.value="2"});
