@@ -49,9 +49,11 @@ const CTAC_KEYS={tempo:["템포",["느리게","보통","빠르게"]],pas:["빌�
 // per-player instructions (team spec .pi[slot]): cr = break forward in support when we win it back
 const CPI_KEYS={cr:["역습 지원 침투",["안 함","뜀"]],th:["스루 패스",["팀 따름","신중하게","보통","과감하게"]],ps:["패스 길이",["팀 따름","짧게","섞어서","길게"]],sh:["슈팅",["팀 따름","신중","보통","적극"]],
   dr:["드리블",["팀 따름","줄이기","보통","자주"]],ru:["뒷공간 침투",["팀 따름","적게","보통","자주"]],cx:["크로스",["팀 따름","적게","보통","자주"]],tk:["태클",["팀 따름","신중하게","보통","과감하게"]],
-  tb:["수비 가담",["팀 따름","최소 (역습 대기)","보통","적극"]],fr:["위치",["팀 따름","위치 지키기","보통","자유롭게"]]};
+  tb:["수비 가담",["팀 따름","최소 (역습 대기)","보통","적극"]],fr:["위치",["팀 따름","위치 지키기","보통","자유롭게"]],fd:["볼 관여도",["보통","적게 (피하기)","많이","에이스"]]};
 // per-player value: 0 in the spec = follow the team, 1..3 = the player's own setting (0..2)
 const cPI=(p,k,tv)=>p.pi&&p.pi[k]?p.pi[k]-1:tv;
+// ball involvement instruction: team-mates look for the ace first and "more" men next, and steer clear of a man set to "less"
+const cFeed=q=>[0,-.35,.35,.7][(q.pi&&q.pi.fd)|0]||0;
 // a player's own instruction wins over the team's; th is stored as 0 = follow the team, 1..3 = 신중/보통/과감
 const cThru=p=>p.pth?p.pth-1:(CM.teams[p.t].tac.thru??1);
 // instructions a preset doesn't mention
@@ -710,6 +712,7 @@ function _cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.
       let sc=-rcvPen-risky*.55*(cU(t,f.x)<.5?1.6:1)+.2+Math.min(Math.max(open,0),260)/260*.55+Math.min(lane,120)/120*.45+prog*(k==="g"?.6:.65)-(l>650?.25:0)+call+(k==="t"?run:0)-(k==="t"?(run?.3:.7):0)-(k==="l"?(box?.45:.75):0)+(k==="l"&&box?.35*(q.st.hea/70):0)-(cU(t,f.x)>.72&&(tg.x-f.x)*sg<-480?.9:0);
       if(p.br.from===q.id&&M.clock-(p.br.got??-9)<1.5&&!(q.br&&q.br.give&&q.br.give.mate===p.id&&q.vx*sg>80)){const mv=Math.hypot(q.x-(p.br.fx??q.x),q.y-(p.br.fy??q.y));sc-=clamp(.45-mv/250,0,.45)}
       {const qa=(q.st.dri+q.st.sho+q.st.pac+q.st.vis)/4,ta=TQ(t);sc+=clamp((qa-ta)/25,-.3,.35)*(cU(t,tg.x)>.45?1:.4)}// get it to your best player
+      sc+=cFeed(q)*(cU(t,tg.x)>.4?1:.5);
       if(PS===0&&k==="g")sc+=.2;if(PS===2&&k!=="g")sc+=.15;if(q.human)sc+=.08;if(safe&&prog<0)sc+=.1;
       const cbk=(k==="g"||k==="t")&&cU(t,f.x)>.72?clamp(cGoalAng(t,tg)-cGoalAng(t,f),0,.9)*(Math.abs(tg.x-cGX(t))<CFD.BOXD+140?1.4:.6):0;sc+=cbk;
       if(!p.gk&&(tg.x-f.x)*sg<-60&&cbk<.25){const pr=M.ps.some(o=>o.t!==t&&!o.gk&&cDist(o,p)<110),calm=T.trans===0&&M.possTeam===t&&M.clock-(M.possT0||0)<4?.2:1;sc-=calm*((pr?.24:.45)+(PS===2?.12:0)+(T.tempo===2?.06:0)-(cRole(p).hold&&l<320?.25:0)-(cRole(q).drop?.08:0))}
@@ -727,7 +730,7 @@ function _cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.
       if(k==="l"){const crowd=M.ps.filter(o=>o.t!==t&&!o.red&&cDist(o,tg)<140).length;sc-=Math.max(0,crowd-1)*.3}
       if(np2){if(prog<.05&&open>110)sc+=.2+.3*iqA;else if(prog>.3)sc-=.3*(1.25-iqA)}
       if(!best||sc>best.sc)best={x:tg.x,y:tg.y,k,sc,q,dg:{ln:Math.round(lane-mis),op:Math.round(open-mis*.8),pg:+prog.toFixed(2)}}}
-    if(!safe&&!q.gk){const th=cmThroughFor(p,q);if(th){if(PS===2)th.sc+=.2;th.sc+=[-.25,0,.2][cThru(p)];th.sc+=(cPI(q,"ru",T.runs)-1)*.25+(M.possTeam===t&&M.clock-(M.possT0||0)<3?(T.trans===2?.45:T.trans===0?-.3:0):0)+(q.br&&q.br.give&&q.br.give.mate===p.id&&M.clock<q.br.give.until?[.3,.6,.95][T.combo|0]:0);if(q.human)th.sc+=.08;if(!best||th.sc>best.sc)best=th}}}
+    if(!safe&&!q.gk){const th=cmThroughFor(p,q);if(th){if(PS===2)th.sc+=.2;th.sc+=[-.25,0,.2][cThru(p)];th.sc+=(cPI(q,"ru",T.runs)-1)*.25+(M.possTeam===t&&M.clock-(M.possT0||0)<3?(T.trans===2?.45:T.trans===0?-.3:0):0)+(q.br&&q.br.give&&q.br.give.mate===p.id&&M.clock<q.br.give.until?[.3,.6,.95][T.combo|0]:0);if(q.human)th.sc+=.08;th.sc+=cFeed(q);if(!best||th.sc>best.sc)best=th}}}
   return best}
 // ---------- combination play ----------
 // give-and-go: pass, then sprint past your marker for the return ball
@@ -876,11 +879,12 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     if(own&&own.t===t&&!own.gk&&koS>5&&p.pos==="fw"&&cU(t,own.x)>.3&&cU(t,own.x)<.8){const fw1=mates.filter(q=>q.pos==="fw"&&q!==own).sort((a,c)=>cU(t,c.x)-cU(t,a.x))[0];
       if(fw1===p){const line=M.ps.filter(q=>q.t!==t&&!q.red).map(q=>cU(t,q.x)).sort((a,c)=>c-a)[1]||1;if(line<.93){const sx=cX(t,line-.025),sy=clamp(cmGapY(t,line,p.y),CFD.Y0+90,CFD.Y1-90);go(sx,sy,16,cDist(p,{x:sx,y:sy})>300);face(B.x,B.y);return}}}
     // between their lines in a half-space: the defender can't step out without leaving a hole, the midfielder is behind him
+    const fdW=[0,-.3,.5,1][(p.pi&&p.pi.fd)|0]||0;// how hard he works to get on the ball (ace shows for it, a 'less' man stays out of the way)
     const hsB=(()=>{if(!(p.pos==="cm"||p.pos==="am"))return()=>0;const us=opp.map(q=>cU(t,q.x)).sort((a,c)=>c-a),dl=us[0]||1,ml=us.length>3?us[3]:dl-.2;if(dl-ml<.06)return()=>0;
       return c=>{const u=cU(t,c.x),ay=Math.abs(c.y-CFD.GC);return u>ml+.02&&u<dl-.03&&ay>CFD.HH*.18&&ay<CFD.HH*.6?.2*(.6+cIQx(p,"a")*.6):0}})();
     if(!br.spot||M.clock>(br.spotT||0)){br.spotT=M.clock+.9+M_r()*.5;const a=cmAnchor(p,"atk"),others=mates.filter(q=>q!==p&&q!==own);let bs=-1e9,best=a;
       for(let i=0;i<14;i++){const c=i?cIn(a.x+(M_r()-.5)*420,a.y+(M_r()-.5)*420):a;const lane=cmLane(t,car,c),open=cmOpen(t,c),dc=cDist(c,car);let sp=420;for(const o2 of others)sp=Math.min(sp,cDist(o2,c));
-        const sc=Math.min(open,260)/260*.8+Math.min(lane,130)/130*.6+clamp(((c.x-car.x)*sg)/400,-.5,1)*.75+(sp<340?-(340-sp)/340*1.1:0)+Math.min(sp,440)/440*.3-cDist(c,a)/420*.6-(dc<260?.8:0)-(dc>700?.5:0)+(T.chan===2?Math.abs(c.y-CFD.GC)/CFD.HH*.45:T.chan===0&&cU(t,c.x)>.55?(1-Math.abs(c.y-CFD.GC)/CFD.HH)*.3:0)+(T.pas===0&&dc<380?.2:0)+hsB(c);
+        const sc=Math.min(open,260)/260*.8+Math.min(lane,130)/130*.6+clamp(((c.x-car.x)*sg)/400,-.5,1)*.75+(sp<340?-(340-sp)/340*1.1:0)+Math.min(sp,440)/440*.3-cDist(c,a)/420*.6-(dc<260?.8:0)-(dc>700?.5:0)+(T.chan===2?Math.abs(c.y-CFD.GC)/CFD.HH*.45:T.chan===0&&cU(t,c.x)>.55?(1-Math.abs(c.y-CFD.GC)/CFD.HH)*.3:0)+(T.pas===0&&dc<380?.2:0)+hsB(c)+(fdW?(Math.min(lane,130)/130*.45+Math.min(open,260)/260*.35-(dc>520?.3:0))*fdW:0);
         if(sc>bs){bs=sc;best=c}}if(koS<5){const cap=.42+koS*.035;if(cU(t,best.x)>cap)best={x:cX(t,cap),y:best.y}}br.spot=best}
     go(br.spot.x,br.spot.y,22,cDist(p,br.spot)>260);face(B.x,B.y);return}
   // ===== defend: one presses goal-side, the rest mark goal-side / hold the zone =====
