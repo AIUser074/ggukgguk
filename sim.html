@@ -104,6 +104,7 @@ details.tac{margin-top:8px}details.tac summary{cursor:pointer;font-size:14px;col
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;let shakeUntil=0;const fx=[];function popup(){}
 </script>
 <script src="js/career_match.js"></script>
+<script src="js/career_stats.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -131,7 +132,7 @@ let M=null,paused=false,A=null;
 function newMatch(){M=cmNew(cfg());A=null;paused=false;$("pause").textContent="⏸";fillSel()}
 $("new").onclick=()=>{$("nA").textContent="A팀";$("nB").textContent="B팀";newMatch()};$("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"▶":"⏸"};
 function loadLast(){let d=null;try{d=JSON.parse(localStorage.getItem("kk-car-last")||"null")}catch(e){}if(!d){alertBox("아직 저장된 커리어 경기가 없어 — 게임에서 친선 경기를 한 판 끝내고 와");return}
-  M={loaded:1,phase:"end",clock:d.clock,score:d.score,log:d.log,smp:d.smp,ps:d.ps.map(p=>Object.assign({dir:{x:1,y:0},x:0,y:0},p)),half:2,ball:{x:0,y:0,z:0},teams:d.teams};paused=true;A=null;M._done=1;fillSel();
+  M={loaded:1,phase:"end",clock:d.clock,score:d.score,log:d.log,smp:d.smp,ps:d.ps.map(p=>Object.assign({dir:{x:1,y:0},x:0,y:0},p)),half:2,ball:{x:0,y:0,z:0},teams:d.teams,pstats:d.pstats||null};paused=true;A=null;M._done=1;fillSel();
   $("nA").textContent=d.teams[0].name;$("nB").textContent=d.teams[1].name;$("bS").max=CFD.DUR;drawReport();setTab("sum")}
 function alertBox(t){$("bnote").textContent=t}
 $("loadLast").onclick=loadLast;
@@ -251,7 +252,7 @@ function drawReport(){if(!M)return;if(!A||M.phase!=="end")A=analyze(M);const a=A
       g.fillStyle=col;g.beginPath();if(e.k==="slide"){g.moveTo(e.x,e.y-r);g.lineTo(e.x+r,e.y+r-3);g.lineTo(e.x-r,e.y+r-3)}else if(e.k==="poke"){g.moveTo(e.x,e.y-r);g.lineTo(e.x+r,e.y);g.lineTo(e.x,e.y+r);g.lineTo(e.x-r,e.y)}else if(e.k==="int"){g.rect(e.x-r,e.y-r,2*r,2*r)}else if(e.k==="clear"){g.rect(e.x-4,e.y-r,8,2*r);g.rect(e.x-r,e.y-4,2*r,8)}else g.arc(e.x,e.y,r,0,7);g.fill();
       if(e.p){g.fillStyle="#000";g.font="bold 24px Jua";g.textAlign="center";g.fillText(POSN[e.p.pos],e.x,e.y+9)}}
     const P=a.P.filter(x=>!x.p.gk&&(ts===2||x.p.t===ts));$("dTab").innerHTML=`<table><tr><th>선수</th><th>발 태클</th><th>슬라이딩</th><th>몸싸움</th><th>가로채기</th><th>걷어내기</th><th>슛 블록</th><th>파울</th></tr>${P.map(x=>`<tr><td><span class="dot" style="background:${x.p.t?COLB:COLA}"></span> ${pname(x.p)}</td><td>${x.stkW}/${x.stk}</td><td>${x.slW}/${x.sl}${x.slMiss?` <small class="note">빗나감 ${x.slMiss}</small>`:""}</td><td>${x.pkOk}/${x.pk}</td><td>${x.int}</td><td>${x.clr}</td><td>${x.blk}</td><td>${x.foul}</td></tr>`).join("")}</table><p class="note">성공/시도 · 발 태클 시도는 상대가 무적(기술 직후)이라 피한 것 포함, 헛발(상대 없음)은 제외</p>`}
-  if(tab==="pl"){$("plTab").innerHTML=`<table><tr><th>선수</th><th>터치</th><th>패스%</th><th>슈팅</th><th>골</th><th>돌파</th><th>태클</th><th>가로채기</th><th>뛴 거리</th></tr>${a.P.map(x=>`<tr><td><span class="dot" style="background:${x.p.gk?"#2b2b3a":x.p.t?COLB:COLA}"></span> ${pname(x.p)}</td><td>${x.touch}</td><td>${x.pass?pct(x.ok,x.pass)+"% ("+x.pass+")":"-"}</td><td>${x.shots}</td><td>${x.goals}</td><td>${x.skOk}/${x.sk}</td><td>${x.tkW}/${x.tk}</td><td>${x.int}</td><td>${Math.round(x.dist/100)/10}k</td></tr>`).join("")}</table><p class="note">뛴 거리 단위 = 1000px (경기장 길이 2200px)</p>`}
+  if(tab==="pl"){const PS=M.pstats;$("plTab").innerHTML=(PS&&typeof cstTable==="function"?(cstEnsureCSS(),`<h3 style="margin:4px 0 8px">선수 평점 <small style="font-weight:400;opacity:.7">· 누르면 세부 기록</small></h3><div data-st>${cstTable(PS,M.teams.map((T,i)=>({name:T.name,color:i?COLB:COLA})))}<div data-pdet></div></div><h3 style="margin:16px 0 8px">기본 집계</h3>`):(M.phase==="end"?"":`<p class="note">평점은 경기가 끝나면 나와</p>`))+`<table><tr><th>선수</th><th>터치</th><th>패스%</th><th>슈팅</th><th>골</th><th>돌파</th><th>태클</th><th>가로채기</th><th>뛴 거리</th></tr>${a.P.map(x=>`<tr><td><span class="dot" style="background:${x.p.gk?"#2b2b3a":x.p.t?COLB:COLA}"></span> ${pname(x.p)}</td><td>${x.touch}</td><td>${x.pass?pct(x.ok,x.pass)+"% ("+x.pass+")":"-"}</td><td>${x.shots}</td><td>${x.goals}</td><td>${x.skOk}/${x.sk}</td><td>${x.tkW}/${x.tk}</td><td>${x.int}</td><td>${Math.round(x.dist/100)/10}k</td></tr>`).join("")}</table><p class="note">뛴 거리 단위 = 1000px (경기장 길이 2200px)</p>`;if(PS&&typeof cstWire==="function"){const box=$("plTab").querySelector("[data-st]");if(box&&!box._w){box._w=1;cstWire(box,PS)}}}
   if(tab==="flow"){const cv=$("fCv"),g=cv.getContext("2d");g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,1000,160);const nb=24,bw=1000/nb,cnt=Array.from({length:nb},()=>[0,0]);
     for(const r of M.smp){if(!r[5]||r[4]<0)continue;const b=Math.min(nb-1,Math.floor(r[0]/10)),t=M.ps.find(p=>p.id===r[4]).t;cnt[b][t]++}
     g.fillStyle="#e4dcf3";g.fillRect(0,79,1000,2);cnt.forEach(([x,y],i)=>{const s=x+y||1;g.fillStyle=COLA;g.fillRect(i*bw+2,80-x/s*74,bw-4,x/s*74);g.fillStyle=COLB;g.fillRect(i*bw+2,81,bw-4,y/s*74)});

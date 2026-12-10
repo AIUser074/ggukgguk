@@ -138,6 +138,14 @@ function cGoalAng(t,q){const gx=cGX(t),a1=Math.atan2(CFD.GY0-q.y,gx-q.x),a2=Math
 // where to run to meet a moving man: where he will be by the time I get there (a cut-off angle, not his heels).
 // reading it well is a defending skill: a poor reader leads him less and ends up chasing
 function cmCutoff(p,car){const vq=cmSpeed(p)*1.15,lead=.45+.55*cIQx(p,"d");let P={x:car.x,y:car.y};for(let i=0;i<4;i++){const t=Math.min(1.2,cDist(p,P)/vq)*lead;P={x:car.x+car.vx*t,y:car.y+car.vy*t}}return cIn(P.x,P.y)}
+// expected goals for a shot from where it's struck: how much goal you can see and how far, then bodies in the way,
+// the keeper's position, a header, pressure. calibrated to the usual xG shape (6m central ≈ .4, 10m ≈ .15, 15m ≈ .06)
+function cXG(p){const M=CM,B=M.ball,t=p.t,gx=cGX(t),d=Math.hypot(gx-B.x,CFD.GC-B.y)/40,a=cGoalAng(t,B);if(M.phase==="restart"&&M.rs&&M.rs.type==="pk")return .76;
+  let x=-2.55+2.8*a-.07*d;const head=B.z>26;if(head)x-=.75;let xg=1/(1+Math.exp(-x));
+  const a1=Math.atan2(CFD.GY0-B.y,gx-B.x),a2=Math.atan2(CFD.GY1-B.y,gx-B.x),lo=Math.min(a1,a2)-.05,hi=Math.max(a1,a2)+.05;let blk=0,prs=0;
+  for(const o of M.ps){if(o.t===t||o.red)continue;const od=Math.hypot(o.x-B.x,o.y-B.y);if(!o.gk&&od<60)prs++;if(o.gk)continue;const oa=Math.atan2(o.y-B.y,o.x-B.x);if((o.x-B.x)*cSg(t)>0&&oa>lo&&oa<hi&&od<d*40)blk++}
+  xg*=Math.pow(.72,Math.min(blk,3))*(prs?.82:1);const K=M.teams[1-t].gk,kOff=Math.hypot(K.x-gx,K.y-CFD.GC);if(kOff>200&&!head)xg=xg+(1-xg)*clamp((kOff-200)/300,0,.75);
+  return Math.round(clamp(xg,.01,.97)*1000)/1000}
 function cmLiveAttack(){const M=CM,B=M.ball;if(B.held)return false;const tm=B.own?B.own.t:B.lastT;if(tm==null||tm<0)return false;if(B.own&&B.own.gk)return false;if(!B.own&&Math.hypot(B.vx,B.vy)<60&&B.z<5)return false;const u=cU(tm,B.x);if(u>=.58)return true;
   // a break still going forward with few of them back: a referee lets it run even from the middle
   const fv=(B.own?B.own.vx:B.vx)*cSg(tm),back=M.ps.filter(q=>q.t!==tm&&!q.gk&&!q.red&&cU(tm,q.x)>u).length;return u>=.3&&fv>110&&back<=3}
@@ -217,7 +225,7 @@ const M_r=()=>CM.rnd(),cmNorm=v=>{const l=Math.hypot(v.x,v.y)||1;return{x:v.x/l,
 // ---------- actions (shared by AI and me) ----------
 function cmSpeed(p){let v=(205+cS(p.st.pac)*50)*(.85+.15*Math.min(1,p.sta/.8));return v}
 function cmRelease(p,vx,vy,vz,kind){const M=CM,B=M.ball;B.bnc=0;B.kickId=(B.kickId||0)+1;B.plan=null;B.curl=0;B.sk=kind==="s";B.own=null;B.last=p;B.lastT=p.t;B.vx=vx;B.vy=vy;B.vz=vz||0;B.z=Math.max(B.z,vz>0?1:0);B.rk=kind==="s";
-  p.kLock=B.kickId;p.kLockT=M.clock+(kind==="x"?.28:.6);M.kick={by:p,kind,t:M.clock};if(M.rec){if(M.open)cmResolve("lost");const e=cmLog("kick",{k:kind,p:p.id,tm:p.t,x:Math.round(B.x),y:Math.round(B.y),v:Math.round(Math.hypot(vx,vy)),vz:Math.round(vz||0),rs:M.phase==="restart"?M.rs.type:null,to:B.to&&kind!=="s"?B.to.id:null});if(e&&kind==="s"){const K=M.teams[1-p.t].gk;e.kx=Math.round(K.x);e.ky=Math.round(K.y);e.kst=K.kst;e.ang=Math.round(Math.atan2(vy,vx)*100)/100}if(kind!=="x")M.open=e}
+  p.kLock=B.kickId;p.kLockT=M.clock+(kind==="x"?.28:.6);M.kick={by:p,kind,t:M.clock};if(M.rec){if(M.open)cmResolve("lost");const e=cmLog("kick",{k:kind,p:p.id,tm:p.t,x:Math.round(B.x),y:Math.round(B.y),v:Math.round(Math.hypot(vx,vy)),vz:Math.round(vz||0),rs:M.phase==="restart"?M.rs.type:null,to:B.to&&kind!=="s"?B.to.id:null});if(e&&kind==="s"){e.xg=cXG(p);e.hd=B.z>26?1:0;const K=M.teams[1-p.t].gk;e.kx=Math.round(K.x);e.ky=Math.round(K.y);e.kst=K.kst;e.ang=Math.round(Math.atan2(vy,vx)*100)/100}if(kind!=="x")M.open=e}
   if(M.phase==="restart"){const rt=M.rs.type;if(rt==="ko")M.koKick=M.clock;M.phase="play";M.rs=null;if(rt!=="ki"&&rt!=="ck"&&rt!=="gk"&&kind!=="s")cmMarkOffside(p)}
   else if(kind!=="s")cmMarkOffside(p);
   if(p===M.me&&kind!=="s"){M.stats.pass++;M.pend={by:p,t:M.clock}}
@@ -353,7 +361,7 @@ function cmSlide(p){const M=CM;if(M.clock<p.tkCd||p.s!=="ok")return;p.tkCd=M.clo
 // was the fouled player through on goal? (nobody but the fouler and the keeper could have stopped him)
 function cmDogso(vic,by){const M=CM,t=vic.t,sg=cSg(t),gx=cGX(t),vx=gx-vic.x,vy=CFD.GC-vic.y,L2=vx*vx+vy*vy;if(L2>820*820||cU(t,vic.x)<.58)return false;if(vic.vx*sg<40&&!(M.ball.own===vic||cDist(M.ball,vic)<60))return false;
   for(const q of M.ps){if(q.t===t||q.gk||q===by||q.red)continue;if((q.x-vic.x)*sg<-20)continue;const s2=clamp(((q.x-vic.x)*vx+(q.y-vic.y)*vy)/L2,0,1);if(Math.hypot(q.x-(vic.x+vx*s2),q.y-(vic.y+vy*s2))<170)return false}return true}
-function cmSendOff(p){const M=CM,B=M.ball;p.red=1;if(B.own===p)B.own=null;p.x=CFD.MX+(p.t?60:-60)*(1+p.id%3);p.y=CFD.WH+260;p.vx=p.vy=0;p.br={};if(p===M.me){p.human=false;M.meOff=1}}
+function cmSendOff(p){const M=CM,B=M.ball;p.red=1;p.redT=M.clock;if(B.own===p)B.own=null;p.x=CFD.MX+(p.t?60:-60)*(1+p.id%3);p.y=CFD.WH+260;p.vx=p.vy=0;p.br={};if(p===M.me){p.human=false;M.meOff=1}}
 function cmFoul(by,vic,why){const M=CM,t=vic.t,sg=cSg(t),inBox=Math.abs(vic.x-cGX(t))<CFD.BOXD&&Math.abs(vic.y-CFD.GC)<CFD.BOXH;why=why||"파울";
   // how bad was it? the referee reads the situation, not just the contact
   const sp=Math.hypot(vic.vx,vic.vy),fwd=vic.vx*sg>80,dogso=cmDogso(vic,by),hard=/뒤에서/.test(why)&&(sp>220||/슬라이딩/.test(why))&&M_r()<.7,prom=cU(t,vic.x)>.55&&fwd&&sp>200;
@@ -422,7 +430,7 @@ function cmMove(dt){const M=CM;
         // momentum: speed builds up quickly at first and tapers toward top speed (~1s to 90% at acc 99); braking/cutting back is quicker
         const tau=cTau(p)*(own?1.15:1)*(along<-.2?.42:1),m=Math.min(dl,Math.max(dl*(1-Math.exp(-dt/tau)),(along<-.2?520:70)*dt));p.vx+=dvx/dl*m;p.vy+=dvy/dl*m}
       const vv=Math.hypot(p.vx,p.vy),il=Math.hypot(ix,iy);if(vv>45)p.dir={x:p.vx/vv,y:p.vy/vv};else if(il>.15)p.dir={x:ix/il,y:iy/il}}
-    p.dist+=Math.hypot(p.vx,p.vy)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=clamp(p.x,CFD.X0-60,CFD.X1+60);p.y=clamp(p.y,CFD.Y0-50,CFD.Y1+50);
+    {const sp=Math.hypot(p.vx,p.vy);p.dist+=sp*dt;if(sp>cmSpeed(p)*.85)p.sdist=(p.sdist||0)+sp*dt;if(sp>(p.vmax||0))p.vmax=sp}p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=clamp(p.x,CFD.X0-60,CFD.X1+60);p.y=clamp(p.y,CFD.Y0-50,CFD.Y1+50);
     if(M.phase==="restart"&&M.rs&&M.rs.type==="ko"&&!M.rs.ready||M.phase==="restart"&&M.rs&&M.rs.type==="ko"){if((p.x-CFD.MX)*cSg(p.t)>0&&p!==M.rs.taker)p.x=CFD.MX-cSg(p.t)*4}}
   // bodies don't overlap (that's what makes a screen work)
   const fs=M.ps.filter(q=>!q.red);for(let i=0;i<fs.length;i++)for(let j=i+1;j<fs.length;j++){const a=fs[i],b=fs[j];const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy),m=CFD.R*2;
@@ -506,7 +514,7 @@ function cmGoal(t){const M=CM,B=M.ball;if(M.open)cmResolve(M.open.tm===t?"goal":
   const sc=B.last&&B.last.t===t?B.last:null;M.goalBy=sc;M.ev.push({t:M.clock,team:t,by:sc?sc.name:"자책골"});
   if(sc===M.me)M.stats.goal++;if(sc&&M.lastPass&&M.lastPass.by===M.me&&M.me!==sc&&M.me.t===t&&M.clock-M.lastPass.t<5)M.stats.ast++;
   if(typeof sfx==="function")sfx("whistle");if(typeof confetti==="function")confetti(B.x,B.y-40);shakeUntil=performance.now()+300}
-function cmEnd(){const M=CM;M.phase="end";if(typeof sfx==="function")sfx("whistle");M.rating=cmRating();if(typeof careerOnEnd==="function")careerOnEnd(M)}
+function cmEnd(){const M=CM;M.phase="end";if(typeof sfx==="function")sfx("whistle");M.rating=cmRating();if(typeof cmMatchStats==="function"){try{M.pstats=cmMatchStats(M);const mine=M.me&&M.pstats.find(x=>x.id===M.me.id);if(mine)M.rating=mine.r}catch(e){console.error(e)}}if(typeof careerOnEnd==="function")careerOnEnd(M)}
 const C_RLAB={goal:"⚽ 골",ast:"🅰 도움",key:"🔑 키패스",shot:"슈팅",passOk:"패스 성공",lost:"공 뺏김",tkl:"태클·뺏기",int:"가로채기",drb:"돌파 성공",foul:"파울",yc:"🟨 경고",rc:"🟥 퇴장"};
 function cmRateTick(){const M=CM,s=M.stats;if(!M.rs0){M.rs0=Object.assign({},s);M.rNow=cmRating();M.rfeed=[];return}
   const keys=Object.keys(C_RLAB).filter(k=>s[k]!==M.rs0[k]);
@@ -522,7 +530,7 @@ function cmKeeperOut(k,forced){const M=CM,t=k.t,sg=cSg(t),T=M.teams[t].tac;let b
   for(const q of cmField(t)){const u=cU(t,q.x);if(u<.4||cmIsOff(q))continue;const op=cmOpen(t,q);if(op<230)continue;const edge=cmLongEdge(t,q,cIn(q.x,q.y));if(edge<-.1)continue;const sc=.3+Math.min(op,320)/320*.5+u*.3+edge*.3;if(!best||sc>best.sc){const tg=cIn(q.x,q.y);best={x:tg.x,y:tg.y,k:"l",sc,q}}}
   if(!best&&forced){const q=cmField(t).slice().sort((a,c)=>(cmOpen(t,c)+cU(t,c.x)*300)-(cmOpen(t,a)+cU(t,a.x)*300))[0];best={x:q.x,y:q.y,k:"l",q}}
   if(!best)return false;cmPassTo(k,best.x,best.y,best.k,best.q,best.v0);return true}
-function cmKeeper(k,dt){const M=CM,B=M.ball,t=k.t,TK=M.teams[k.t].tac,gx=cOX(t),out=cSg(t),home=gx+out*30,react=.38-cS(k.st.com)*.22,dspd=240+cS(k.st.pac)*150,err=34-cS(k.st.ctl)*28;
+function cmKeeper(k,dt){if(k._lx!=null){const dd=Math.hypot(k.x-k._lx,k.y-k._ly);if(dd<60){k.dist=(k.dist||0)+dd;const sp=dd/dt;if(sp>(k.vmax||0))k.vmax=sp}}k._lx=k.x;k._ly=k.y;const M=CM,B=M.ball,t=k.t,TK=M.teams[k.t].tac,gx=cOX(t),out=cSg(t),home=gx+out*30,react=.38-cS(k.st.com)*.22,dspd=240+cS(k.st.pac)*150,err=34-cS(k.st.ctl)*28;
   if(M.phase==="restart"&&M.rs.taker!==k){k.kst=0;const tx=home,ty=CFD.GC+(B.y-CFD.GC)*.4;k.x+=(tx-k.x)*Math.min(1,dt*6);k.y+=(ty-k.y)*Math.min(1,dt*6);return}
   if(M.phase==="restart")return;
   if(k.kst===3){if(!k.hold0)k.hold0=M.clock;if(M.clock>k.kuntil){k.kuntil=M.clock+.25;B.own=k;B.held=null;const ok=cmKeeperOut(k,M.clock-k.hold0>3);if(ok){k.kst=0;k.hold0=0;k.kuntil=M.clock+.6}else{B.own=null;B.held=k}}return}
@@ -615,7 +623,7 @@ function cmAerial(){const M=CM,B=M.ball,K=M.kick;if(!K)return;const lob=K.kind==
   // an aerial duel: everyone near the drop contests it — position, heading, strength; defenders face the ball, attackers attack it blind-side
   let best=null,bs=-1e9,near=0;for(const p of M.ps){if(p.gk||p.red||p.s!=="ok"||p===K.by)continue;const d=cDist(p,B);if(d<46)near++;if(d>62)continue;const air=B.z>26;if(air&&B.z>55+cS(p.st.hea)*42+cS(p.st.str)*8)continue;
     const sc=-d/26+(air?cS(p.st.hea)*1.1+cS(p.st.str)*.5:cS(p.st.ctl)*.6)+(p.t!==K.by.t?.35:0)+(M_r()-.5)*.9;if(sc>bs){bs=sc;best=p}}
-  if(!best||!near)return;const p=best;M.kick={by:K.by,kind:lob?"l_done":"c_done",t:K.t};{const k=.45;p.x+=(B.x-p.x)*k;p.y+=(B.y-p.y)*k}if(B.z>26&&M.clock-(p.jmp??-9)>.3){p.jmp=M.clock-.2;p.jmpH=26+cS(p.st.hea)*30}if(B.z>26)for(const q of M.ps){if(q.gk||q.red||q.s!=="ok"||cDist(q,B)>70)continue;if(M.clock-(q.jmp??-9)>.6){q.jmp=M.clock-.15;q.jmpH=26+cS(q.st.hea)*30+cS(q.st.str)*6}}
+  if(!best||!near)return;const p=best;M.kick={by:K.by,kind:lob?"l_done":"c_done",t:K.t};if(B.z>26)cmLog("aerial",{p:p.id,tm:p.t,vs:M.ps.filter(q=>q.t!==p.t&&!q.gk&&!q.red&&cDist(q,B)<70).map(q=>q.id)});{const k=.45;p.x+=(B.x-p.x)*k;p.y+=(B.y-p.y)*k}if(B.z>26&&M.clock-(p.jmp??-9)>.3){p.jmp=M.clock-.2;p.jmpH=26+cS(p.st.hea)*30}if(B.z>26)for(const q of M.ps){if(q.gk||q.red||q.s!=="ok"||cDist(q,B)>70)continue;if(M.clock-(q.jmp??-9)>.6){q.jmp=M.clock-.15;q.jmpH=26+cS(q.st.hea)*30+cS(q.st.str)*6}}
   if(lob&&p.t===K.by.t&&!(Math.abs(p.x-cGX(p.t))<CFD.BOXD&&Math.abs(p.y-CFD.GC)<CFD.BOXH)&&!p.offs){const d=p.dir;cmRelease(p,d.x*170+(M_r()-.5)*120,d.y*170+(M_r()-.5)*120,0,"x");B.to=p;popup(p.x,p.y-90,"헤더 떨구기","#fff");return}
   if(p.t===K.by.t){if(p.offs){p.offs=false;cmLog("offside",{p:p.id,tm:p.t,x:Math.round(p.x),y:Math.round(p.y)});M.msg={text:"오프사이드!",t:M.clock};cmRestart("fk",1-p.t,clamp(p.x,CFD.X0+40,CFD.X1-40),clamp(p.y,CFD.Y0+20,CFD.Y1-20),null);return}
     const head=B.z>26,st=head?p.st.hea:p.st.sho,Kp=M.teams[1-p.t].gk,side=Kp.y>CFD.GC?-1:1,ay=CFD.GC+side*(CFD.GH/2-28);cmTouch(p);

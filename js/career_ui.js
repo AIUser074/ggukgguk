@@ -82,6 +82,7 @@ const carCol=v=>v>=75?"#2fbf62":v>=65?"#9ccc3a":v>=55?"#ffc02e":v>=45?"#ff9440":
 #career .rate{font-family:'Black Han Sans',Jua;font-size:64px;line-height:1}
 #career .hist{display:flex;gap:6px;flex-wrap:wrap}
 #career .hist span{border:2px solid #000;border-radius:10px;padding:3px 8px;font-size:14px;background:#fff}
+#career .hbtn{border:2px solid #000;border-radius:10px;padding:3px 8px;font:inherit;font-size:14px;background:#fff;cursor:pointer;color:#2b1f4f}#career .hbtn.on{background:#ffd23f}#career .hbtn:disabled{opacity:.6;cursor:default}
 #career .grow{background:#e9ffe9;border:3px solid #000;border-radius:14px;padding:8px 12px;margin-top:10px}
 #carHud{position:absolute;inset:0;pointer-events:none;z-index:7}
 #carHud[hidden]{display:none}
@@ -184,7 +185,13 @@ carRoot.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)re
   else if("redo" in b.dataset)carCreate();
   else if("play" in b.dataset)carStart();
   else if("hub" in b.dataset)carHub();
-  else if("report" in b.dataset)window.open("sim.html?last=1","_blank")});
+  else if("report" in b.dataset)window.open("sim.html?last=1","_blank");
+  else if("gi" in b.dataset)carShowGame(+b.dataset.gi)});
+function carShowGame(i){const x=CAR.save.games[i],box=carRoot.querySelector("[data-gsheet]");if(!x||!x.pr||!box||typeof cstTable!=="function")return;cstEnsureCSS();const list=cstUnpack(x.pr),full=list[0]&&list[0].s&&list[0].s.pass!==undefined;
+  for(const q of carRoot.querySelectorAll(".hbtn.on"))q.classList.remove("on");const bt=carRoot.querySelector(`[data-gi="${i}"]`);if(bt)bt.classList.add("on");
+  const tm=x.tm||[{name:"꾹꾹 FC",color:CAR_HOME},{name:x.op,color:"#999"}];
+  box.innerHTML=`<div style="margin-top:10px"><div style="font-weight:700;margin-bottom:6px">${x.res} ${x.s} vs ${carEsc(x.op)}</div>${cstTable(list,tm)}${full?`<div data-pdet>${cstDetail(list.find(y=>y.me)||list[0])}</div>`:`<small style="opacity:.7">오래된 경기는 평점·골·도움만 보관돼</small>`}</div>`;
+  if(full){cstWire(box,list);const m=box.querySelector(".pr.me");if(m)m.classList.add("sel")}}
 
 /* ---------- screen: 허브 ---------- */
 function carHub(){const S=CAR.save;CAR.scr="hub";carShow();const st=S.stats,g=S.games,n=g.length,avg=n?(g.reduce((a,x)=>a+x.r,0)/n).toFixed(1):"-",goals=g.reduce((a,x)=>a+x.g,0),ast=g.reduce((a,x)=>a+x.a,0);
@@ -192,7 +199,7 @@ function carHub(){const S=CAR.save;CAR.scr="hub";carShow();const st=S.stats,g=S.
   carRoot.innerHTML=`<div class="cw"><div class="cbox"><h2>🏟 ${carEsc(S.name)}의 커리어</h2><p class="sub">꾹꾹 FC · ${CPOS[S.pos].n} (${CPOS[S.pos].d} · ${CPOS[S.pos].vars.find(v=>v.k===S.var).n})</p>
   <div class="cgrid"><div class="cleft">${carCardHTML(d,st,null)}${carRadar(st,null)}</div><div>
   <div class="kv"><div><b>${n}</b><small>경기</small></div><div><b>${avg}</b><small>평균 평점</small></div><div><b>${goals}</b><small>골</small></div><div><b>${ast}</b><small>도움</small></div></div>
-  <div class="step"><h3>최근 경기</h3><div class="hist">${n?g.slice(-8).reverse().map(x=>`<span>${x.res} ${x.s} vs ${carEsc(x.op)} · <b style="color:${x.r>=7?"#0f8a3a":x.r<6?"#d33":"#2b1f4f"}">${x.r.toFixed(1)}</b></span>`).join(""):`<span>아직 경기가 없어 — 친선 경기로 데뷔해봐!</span>`}</div></div>
+  <div class="step"><h3>최근 경기 <small style="font-weight:400;opacity:.7">· 누르면 그 경기 선수 평점</small></h3><div class="hist">${n?g.slice(-10).reverse().map((x,j)=>`<button class="hbtn" data-gi="${n-1-j}" ${x.pr?"":"disabled"}>${x.res} ${x.s} vs ${carEsc(x.op)} · <b style="color:${x.r>=7?"#0f8a3a":x.r<6?"#d33":"#2b1f4f"}">${x.r.toFixed(1)}</b></button>`).join(""):`<span>아직 경기가 없어 — 친선 경기로 데뷔해봐!</span>`}</div><div data-gsheet></div></div>
   <div class="step"><h3>능력치</h3><div class="srows">${CSTATS.map(([k,nm])=>`<div class="srow" style="grid-template-columns:78px 1fr 34px"><span>${nm}</span><div class="sbar"><i style="width:${st[k]}%;background:${carCol(st[k])}"></i></div><span class="v" style="color:${carCol(st[k])}">${st[k]}</span></div>`).join("")}</div></div>
   <div class="step"><h3>조작</h3><div class="sub" style="margin:0;line-height:1.7">방향키 이동 · <b>E</b> 질주 · <b>S</b> 패스 · <b>W</b> 꾹 눌러 스루패스 (방향+세기, 누르는 중 <b>A</b> = 로빙) · <b>A</b> 띄우기/크로스 · <b>D</b> 꾹 눌러 슛 (초록 구간에서 떼면 정확도↑ · 거리·압박·체력 따라 구간이 바뀜)<br>수비: <b>S</b> 태클 (가까우면 발 태클, 달리며 멀면 슬라이딩) · <b>A</b> 꾹 따라붙기 · 공 없을 때 <b>S</b> 패스 요청 · <b>W</b> 침투 요청 · <b>Q</b>+방향 제치기: 수비가 달려들 때(주황 표시) 빈 쪽으로 치면 뚫림, 버티는 수비 정면은 막힘 · 앞이 비었으면 길게 치고 달리기 · 뒤로 하면 끌고 돌기 · 수비 앞에서 속도를 확 줄이거나 꺾으면 수비가 낚여 달려듦</div></div>
   <label class="ttest"><input type="checkbox" data-test ${CAR_TEST?"checked":""}> 🧪 엔진 테스트 모드 <small>모든 선수 능력치 99 · 기록·성장 반영 안 함</small></label>
@@ -208,9 +215,10 @@ function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR
   if(typeof keys!=="undefined")for(const k in keys)keys[k]=false;
   CAR.match=true;CAR.paused=false;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");
   if(typeof sfx==="function")sfx("whistle",.7);try{cv.focus()}catch(e){}}
-function careerOnEnd(M){try{localStorage.setItem("kk-car-last",JSON.stringify({clock:M.clock,score:M.score,log:M.log,smp:M.smp,ps:M.ps.map(p=>({id:p.id,t:p.t,gk:p.gk,pos:p.pos,var:p.var,bv:p.bv||0,name:p.name,dist:Math.round(p.dist||0),me:p===M.me})),teams:M.teams.map(T=>({name:T.name,color:T.color,phil:T.phil}))}))}catch(e){}
+function careerOnEnd(M){try{localStorage.setItem("kk-car-last",JSON.stringify({clock:M.clock,score:M.score,log:M.log,smp:M.smp,ps:M.ps.map(p=>({id:p.id,t:p.t,gk:p.gk,pos:p.pos,var:p.var,bv:p.bv||0,name:p.name,dist:Math.round(p.dist||0),me:p===M.me})),teams:M.teams.map(T=>({name:T.name,color:T.color,phil:T.phil})),pstats:M.pstats||null}))}catch(e){}
   const S=CAR.save,s=M.stats,gf=M.score[0],ga=M.score[1],res=gf>ga?"승":gf<ga?"패":"무";
-  const g={r:M.rating,g:s.goal,a:s.ast,s:`${gf}:${ga}`,op:CAR.op.name,res,t:Date.now()};S.games.push(g);if(S.games.length>60)S.games.shift();
+  const g={r:M.rating,g:s.goal,a:s.ast,s:`${gf}:${ga}`,op:CAR.op.name,res,t:Date.now(),tm:M.teams.map(T=>({name:T.name,color:T.color}))};if(M.pstats&&typeof cstPack==="function"){g.pr=cstPack(M.pstats);const me=M.pstats.find(x=>x.me);if(me){g.g=me.s.goal;g.a=me.s.ast}}
+  S.games.push(g);if(S.games.length>60)S.games.shift();for(let i=0;i<S.games.length-15;i++){const o=S.games[i];if(o.pr&&o.pr[0]&&o.pr[0].s&&o.pr[0].s.pass!==undefined)o.pr=o.pr.map(x=>({...x,s:{goal:x.s.goal,ast:x.s.ast,yc:x.s.yc,rc:x.s.rc}}))}
   /* growth: a good game nudges one stat the position uses */
   let grow=null;if(CAR.testRun){S.games.pop()}else if(M.rating>=6.5){const w=Object.assign({},CW[S.pos]);for(const k in CVAR[S.var])w[k]=(w[k]||0)+CVAR[S.var][k];const ks=Object.keys(w).filter(k=>S.stats[k]<95);
     let r=Math.random()*ks.reduce((a,k)=>a+w[k],0);for(const k of ks){r-=w[k];if(r<=0){const up=M.rating>=8?2:1;S.stats[k]=Math.min(95,S.stats[k]+up);grow={k,up};break}}}
@@ -219,12 +227,11 @@ function carResult(M,g,grow){CAR.match=false;carHud.hidden=true;carPause.hidden=
   const rc=g.r>=8?"#0f8a3a":g.r>=7?"#5aa02c":g.r>=6?"#c78a00":"#d33";
   carRoot.innerHTML=`<div class="cw" style="max-width:760px"><div class="cbox" style="text-align:center"><h2 style="font-family:Jua,sans-serif;font-size:34px">${g.res==="승"?"🏆 승리!":g.res==="패"?"😣 패배":"🤝 무승부"}</h2>
   <p class="sub" style="text-align:center">꾹꾹 FC <b style="font-size:26px;color:#2b1f4f">${M.score[0]} : ${M.score[1]}</b> ${carEsc(CAR.op.name)}</p>
-  <div>내 평점</div><div class="rate" style="color:${rc}">${g.r.toFixed(1)}</div>
-  <div class="kv"><div><b>${s.goal}</b><small>골</small></div><div><b>${s.ast}</b><small>도움</small></div><div><b>${s.shot}</b><small>슈팅</small></div><div><b>${acc}</b><small>패스 성공 (${s.passOk}/${s.pass})</small></div>
-  <div><b>${s.key}</b><small>키패스</small></div><div><b>${s.tkl}</b><small>태클·뺏기</small></div><div><b>${s.drb}</b><small>드리블 성공</small></div><div><b>${s.zoneN?Math.round(s.inZone/s.zoneN*100):0}%</b><small>전술 위치</small></div></div>
+  <div>내 평점${M.pstats&&M.pstats.find(x=>x.me&&x.potm)?' <i class="potm">MOTM</i>':""}</div><div class="rate" style="color:${rc}">${g.r.toFixed(1)}</div>
+  ${M.pstats?`<div data-st style="text-align:left"><h3 style="margin:14px 0 6px">선수 평점 <small style="font-weight:400;opacity:.7">· 누르면 세부 기록</small></h3>${cstTable(M.pstats,M.teams)}<div data-pdet>${cstDetail(M.pstats.find(x=>x.me)||M.pstats[0])}</div></div>`:`<div class="kv"><div><b>${s.goal}</b><small>골</small></div><div><b>${s.ast}</b><small>도움</small></div><div><b>${s.shot}</b><small>슈팅</small></div><div><b>${acc}</b><small>패스 성공 (${s.passOk}/${s.pass})</small></div></div>`}
   ${M.ev.length?`<div class="hist" style="justify-content:center">${M.ev.map(e=>`<span>${Math.floor(e.t/60)}:${String(Math.floor(e.t%60)).padStart(2,"0")} <i style="display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid #000;vertical-align:-1px;background:${M.teams[e.team].color}"></i> ${carEsc(e.by)}</span>`).join("")}</div>`:""}
   ${grow?`<div class="grow">📈 좋은 경기였어! <b>${CSTATS.find(x=>x[0]===grow.k)[1]} +${grow.up}</b> (OVR ${cOVR(S.stats,S.pos)})</div>`:(CAR.testRun?`<div class="grow" style="background:#efe9ff">🧪 엔진 테스트 경기 (전원 99) — 기록·성장 반영 안 함</div>`:`<div class="grow" style="background:#fff3e6">평점 6.5 이상이면 능력치가 올라</div>`)}
-  <div class="cta" style="justify-content:center"><button class="cbtn go" data-play>⚽ 한 경기 더</button><button class="cbtn sky" data-hub>🏟 커리어 화면</button><button class="cbtn" data-report>📊 경기 리포트</button></div></div></div>`}
+  <div class="cta" style="justify-content:center"><button class="cbtn go" data-play>⚽ 한 경기 더</button><button class="cbtn sky" data-hub>🏟 커리어 화면</button><button class="cbtn" data-report>📊 경기 리포트</button></div></div></div>`;if(M.pstats&&typeof cstWire==="function"){cstEnsureCSS();const box=carRoot.querySelector("[data-st]");cstWire(box,M.pstats);const mine=box.querySelector(".pr.me");if(mine)mine.classList.add("sel")}}
 
 /* ---------- open/close ---------- */
 function carShow(){CAR.on=true;carRoot.hidden=false;document.documentElement.classList.add("car-on");carRoot.scrollTop=0}
