@@ -131,6 +131,9 @@ function cmSeen(p,q,dt){const B=CM.ball,br=p.br,S=br.seen||(br.seen={});let m=S[
   const k=1-Math.exp(-dt*(vis?14:1.1+3.2*cIQx(p,"d")));m.x+=(q.x-m.x)*k;m.y+=(q.y-m.y)*k;m.t=CM.clock;return m}
 // how much of the goal mouth you can see from a spot (radians): the real measure of a chance, more than distance
 function cGoalAng(t,q){const gx=cGX(t),a1=Math.atan2(CFD.GY0-q.y,gx-q.x),a2=Math.atan2(CFD.GY1-q.y,gx-q.x);return Math.abs(Math.atan2(Math.sin(a1-a2),Math.cos(a1-a2)))}
+// where to run to meet a moving man: where he will be by the time I get there (a cut-off angle, not his heels).
+// reading it well is a defending skill: a poor reader leads him less and ends up chasing
+function cmCutoff(p,car){const vq=cmSpeed(p)*1.15,lead=.45+.55*cIQx(p,"d");let P={x:car.x,y:car.y};for(let i=0;i<4;i++){const t=Math.min(1.2,cDist(p,P)/vq)*lead;P={x:car.x+car.vx*t,y:car.y+car.vy*t}}return cIn(P.x,P.y)}
 function cmLiveAttack(){const M=CM,B=M.ball;if(B.held)return false;const tm=B.own?B.own.t:B.lastT;if(tm==null||tm<0)return false;if(B.own&&B.own.gk)return false;if(!B.own&&Math.hypot(B.vx,B.vy)<60&&B.z<5)return false;const u=cU(tm,B.x);if(u>=.58)return true;
   // a break still going forward with few of them back: a referee lets it run even from the middle
   const fv=(B.own?B.own.vx:B.vx)*cSg(tm),back=M.ps.filter(q=>q.t!==tm&&!q.gk&&!q.red&&cU(tm,q.x)>u).length;return u>=.3&&fv>110&&back<=3}
@@ -817,9 +820,9 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
       const tx=car.x+gx*(eng?20:50)-gy*sd*(eng?38:60),ty=car.y+gy*(eng?20:50)+gx*sd*(eng?38:60);br.mode="double";go(tx,ty,6,true,1);face(B.x,B.y);
       if(eng&&cDist(p,car)<100){if(!M.dbl||M.dbl.car!==car){M.dbl={car,tm:t,t0:M.clock,a:p0.id,b:p.id};cmLog("combo",{kind:"double",res:"try",p:p.id,with:p0.id,vs:car.id,tm:t,x:Math.round(car.x),y:Math.round(car.y)});if(typeof popup==="function")popup(p.x,p.y-90,"협력 수비","#6fb7ff")}
         if(cDist(p,car)<72&&M.clock>(br.tk||0)&&M_r()<dt*2.4){br.tk=M.clock+.7;cmTackleAuto(p)}}return}
-    if(rank===1&&cu<.4){const gl=cDist(car,G0)||1,gx=(G0.x-car.x)/gl,gy=(G0.y-car.y)/gl,sd=Math.sign((p.x-car.x)*-gy+(p.y-car.y)*gx)||1;go(car.x+gx*55-gy*sd*45,car.y+gy*55+gx*sd*45,8,true,1);face(B.x,B.y);{const p0=ord[0];if(p0&&cDist(p0,car)<95&&cDist(p,car)<110){br.mode="double";if(!M.dbl||M.dbl.car!==car){M.dbl={car,tm:t,t0:M.clock};cmLog("combo",{kind:"double",res:"try",p:p.id,with:p0.id,vs:car.id,tm:t,x:Math.round(car.x),y:Math.round(car.y)});if(typeof popup==="function")popup(p.x,p.y-90,"협력 수비","#6fb7ff")}}}if(cDist(p,car)<72&&M.clock>(br.tk||0)&&M_r()<dt*2.2){br.tk=M.clock+.7;cmTackleAuto(p)}return}
+    if(rank===1&&cu<.4){const gl=cDist(car,G0)||1,gx=(G0.x-car.x)/gl,gy=(G0.y-car.y)/gl,sd=Math.sign((p.x-car.x)*-gy+(p.y-car.y)*gx)||1,cq=cmCutoff(p,car);go(cq.x+gx*55-gy*sd*45,cq.y+gy*55+gx*sd*45,8,true,1);face(B.x,B.y);{const p0=ord[0];if(p0&&cDist(p0,car)<95&&cDist(p,car)<110){br.mode="double";if(!M.dbl||M.dbl.car!==car){M.dbl={car,tm:t,t0:M.clock};cmLog("combo",{kind:"double",res:"try",p:p.id,with:p0.id,vs:car.id,tm:t,x:Math.round(car.x),y:Math.round(car.y)});if(typeof popup==="function")popup(p.x,p.y-90,"협력 수비","#6fb7ff")}}}if(cDist(p,car)<72&&M.clock>(br.tk||0)&&M_r()<dt*2.2){br.tk=M.clock+.7;cmTackleAuto(p)}return}
     if(rank===1){const near=opp.filter(q=>q!==own).sort((a,c)=>cDist(a,car)-cDist(c,car))[0];if(near){go(car.x+(near.x-car.x)*.5,car.y+(near.y-car.y)*.5,10,true);face(B.x,B.y);return}}
-    const gl=cDist(car,G0)||1,gs={x:(G0.x-car.x)/gl,y:(G0.y-car.y)/gl},side={x:car.x+gs.x*50,y:car.y+gs.y*50},dd=cDist(p,car);
+    const gl=cDist(car,G0)||1,gs={x:(G0.x-car.x)/gl,y:(G0.y-car.y)/gl},cp=cDist(p,car)>90?cmCutoff(p,car):car,side={x:cp.x+gs.x*50,y:cp.y+gs.y*50},dd=cDist(p,car);
     // contain: a dribbler running at us gets a cushion and a backpedal (match his speed, show him wide), not a flat-footed lunge;
     // if he's already past me, recover goal-side instead of chasing his heels
     if(own&&rank===0){const cv=Math.hypot(car.vx,car.vy),toward=cv>1?(car.vx*gs.x+car.vy*gs.y)/cv:0,goalSide=((p.x-car.x)*gs.x+(p.y-car.y)*gs.y)>-10,inBox=gl<CFD.BOXD+60,cover=mates.some(q=>q!==p&&((q.x-car.x)*gs.x+(q.y-car.y)*gs.y)>0&&cDist(q,car)<170);
