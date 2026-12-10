@@ -45,13 +45,15 @@ const CTAC_KEYS={tempo:["템포",["느리게","보통","빠르게"]],pas:["빌�
   press:["압박",["내려서","중간","전방"]],line:["수비 라인",["낮게","중간","높게"]],width:["폭",["좁게","보통","넓게"]],mark:["수비 방식",["지역","대인"]],trans:["공 뺏은 직후",["재정비","보통","즉시 전진"]],combo:["2대1 패스 (주고 들어가기)",["적게","보통","자주"]],screen:["스크린 플레이",["안 함","픽앤롤","픽앤팝"]],dbl:["협력 수비",["1대1 맡기기","상황별","적극 협력"]],
   cpress:["공 잃은 직후",["바로 물러서기","보통","즉시 재압박"]],rest:["후방 잔류",["1명","2명","3명"]],compact:["수비 간격",["촘촘하게","보통","넓게"]],trap:["오프사이드 트랩",["안 함","함"]],
   gkplay:["골키퍼 운영",["골문 지키기","스위퍼 키퍼","빌드업 가담"]],state:["경기 운영",["점수 무관","리드 시 잠그기","지면 총공세","둘 다"]],foul:["전술적 파울",["안 함","역습 끊기"]],
-  pivot:["피보 플레이",["안 씀","피보에게 붙이기"]],overload:["측면 과부하",["안 함","공 쪽 몰기 후 전환"]],setp:["세트피스",["짧게 이어가기","섞어서","박스로 띄우기"]],rotate:["포지션 로테이션",["고정","로테이션"]]};
+  pivot:["피보 플레이",["안 씀","피보에게 붙이기"]],overload:["측면 과부하",["안 함","공 쪽 몰기 후 전환"]],setp:["세트피스",["짧게 이어가기","섞어서","박스로 띄우기"]],rotate:["포지션 로테이션",["고정","로테이션"]],thru:["스루 패스",["신중하게","보통","과감하게"]]};
 // per-player instructions (team spec .pi[slot]): cr = break forward in support when we win it back
-const CPI_KEYS={cr:"역습 지원 침투"};
+const CPI_KEYS={cr:["역습 지원 침투",["안 함","뜀"]],th:["스루 패스",["팀 따름","신중하게","보통","과감하게"]]};
+// a player's own instruction wins over the team's; th is stored as 0 = follow the team, 1..3 = 신중/보통/과감
+const cThru=p=>p.pth?p.pth-1:(CM.teams[p.t].tac.thru??1);
 // instructions a preset doesn't mention
-const CTAC_DEF={cpress:1,rest:1,compact:1,trap:0,gkplay:0,state:0,foul:0,pivot:0,overload:0,setp:1,rotate:0};
-const CPHIL={pulse:{n:"펄스 프레스",tempo:2,press:2,line:2,width:1,pas:1,chan:1,runs:2,cross:1,shoot:1,mark:0,trans:2,combo:1,screen:1,dbl:2,cpress:2,rest:1,compact:0,trap:1,gkplay:1,state:2,foul:1,pivot:0,overload:0,setp:1,rotate:0},carousel:{n:"회전목마",tempo:0,press:1,line:1,width:1,pas:0,chan:0,runs:1,cross:0,shoot:0,mark:0,trans:0,combo:2,screen:2,dbl:1,cpress:2,rest:1,compact:1,trap:0,gkplay:2,state:1,foul:0,pivot:0,overload:1,setp:0,rotate:1},
-  counter:{n:"카운터 레일",tempo:2,press:0,line:0,width:2,pas:2,chan:2,runs:2,cross:2,shoot:1,mark:0,trans:2,combo:0,screen:0,dbl:1,cpress:0,rest:2,compact:0,trap:0,gkplay:0,state:1,foul:1,pivot:0,overload:0,setp:2,rotate:0},pivo:{n:"피보 게임",tempo:1,press:1,line:1,width:2,pas:2,chan:0,runs:1,cross:1,shoot:1,mark:1,trans:1,combo:2,screen:2,dbl:0,cpress:1,rest:1,compact:1,trap:0,gkplay:0,state:0,foul:0,pivot:1,overload:0,setp:1,rotate:0}};
+const CTAC_DEF={cpress:1,rest:1,compact:1,trap:0,gkplay:0,state:0,foul:0,pivot:0,overload:0,setp:1,rotate:0,thru:1};
+const CPHIL={pulse:{n:"펄스 프레스",thru:2,tempo:2,press:2,line:2,width:1,pas:1,chan:1,runs:2,cross:1,shoot:1,mark:0,trans:2,combo:1,screen:1,dbl:2,cpress:2,rest:1,compact:0,trap:1,gkplay:1,state:2,foul:1,pivot:0,overload:0,setp:1,rotate:0},carousel:{n:"회전목마",thru:0,tempo:0,press:1,line:1,width:1,pas:0,chan:0,runs:1,cross:0,shoot:0,mark:0,trans:0,combo:2,screen:2,dbl:1,cpress:2,rest:1,compact:1,trap:0,gkplay:2,state:1,foul:0,pivot:0,overload:1,setp:0,rotate:1},
+  counter:{n:"카운터 레일",thru:2,tempo:2,press:0,line:0,width:2,pas:2,chan:2,runs:2,cross:2,shoot:1,mark:0,trans:2,combo:0,screen:0,dbl:1,cpress:0,rest:2,compact:0,trap:0,gkplay:0,state:1,foul:1,pivot:0,overload:0,setp:2,rotate:0},pivo:{n:"피보 게임",thru:1,tempo:1,press:1,line:1,width:2,pas:2,chan:0,runs:1,cross:1,shoot:1,mark:1,trans:1,combo:2,screen:2,dbl:0,cpress:1,rest:1,compact:1,trap:0,gkplay:0,state:0,foul:0,pivot:1,overload:0,setp:1,rotate:0}};
 // individual roles: where they stand, what they look for, how they defend
 // appetite for the killer ball in behind (Gerrard→Torres): playmakers gamble, destroyers don't
 const CRISK={metro:.95,over:.8,shadow:.65,cut:.55,build:.5,wall:.45,rail:.4,pulse:.3,hunt:.25,sweep:.1};
@@ -98,7 +100,7 @@ const cLook=(r,color)=>{const hat=r()<.7?1+Math.floor(r()*20):0,face=r()<.3?1+Ma
     T.gk=gk;M.ps.push(gk);
     (o.teams[t].shape||(t===0&&o.me&&o.me.pos==="am"?CSHAPE_AM:CSHAPE)).forEach((sl,i)=>{const mine=t===0&&o.me&&!M.me&&o.me.pos===sl.pos;const RS=o.teams[t].roster&&o.teams[t].roster.slots[i],vr=mine?o.me.var:RS?RS.var:CPOS[sl.pos].vars[Math.floor(rnd()*2)].k;
       const p={id:t*10+i+1,t,gk:false,pos:sl.pos,ab:sl.ab,var:vr,slot:i,bu:sl.u,bv:sl.v,x:0,y:0,vx:0,vy:0,dir:{x:cSg(t),y:0},st:mine?Object.assign({},o.me.stats):RS?Object.assign({},RS.st):o.teams[t].flat?cFlat(o.teams[t].flat):cGen(sl.pos,vr,lv+(rnd()-.5)*6,rnd),dist:0,
-        sta:1,s:"ok",until:0,human:!!mine,look:mine?o.me.look:cLook(rnd,o.teams[t].color),name:mine?o.me.name:RS?RS.name:names[(ni++)%names.length],br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false,cr:!!(o.teams[t].pi&&o.teams[t].pi[i]&&o.teams[t].pi[i].cr)};
+        sta:1,s:"ok",until:0,human:!!mine,look:mine?o.me.look:cLook(rnd,o.teams[t].color),name:mine?o.me.name:RS?RS.name:names[(ni++)%names.length],br:{},clCd:0,kickCd:0,skCd:0,tkCd:0,imm:0,offs:false,ix:0,iy:0,spr:false,cr:!!(o.teams[t].pi&&o.teams[t].pi[i]&&o.teams[t].pi[i].cr),pth:(o.teams[t].pi&&o.teams[t].pi[i]&&o.teams[t].pi[i].th)|0};
       if(mine)M.me=p;M.ps.push(p)})}
   CM=M;cmKickoff(0);return M}
 // where the loose ball really goes: same physics as cmBallStep (air drag, bounce, ground drag), cached per frame
@@ -623,7 +625,7 @@ function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};i
     const l=cDist(f,T);if(l<200)continue;const v0=l*1.02/(1-Math.exp(-1.02*tau));if(v0<450||v0>vmax)continue;if(l>1000&&M_r()>lp/110)continue;
     let dm=9;for(const o of M.ps){if(o.t===t)continue;const s=o.gk?380:cmSpeed(o)*1.2,inBox=Math.abs(T.x-cGX(t))<CFD.BOXD&&Math.abs(T.y-CFD.GC)<CFD.BOXH;if(o.gk&&!inBox)continue;dm=Math.min(dm,cOppTime(o,T,34)+(o.gk?0:cLag(o,T,s)*.6)-tau)}
     {const vt=v0*Math.exp(-1.02*tau)/1.02,ux=(T.x-f.x)/l,uy=(T.y-f.y)/l,SX=T.x+ux*vt,SY=T.y+uy*vt;if((SY<CFD.Y0||SY>CFD.Y1||(SX-cGX(t))*sg>0)&&(dm<.4||q.human))continue;if(q.human&&!p.human&&(SY<CFD.Y0+70||SY>CFD.Y1-70||tau>1.2||Math.abs(T.y-CFD.GC)>CFD.HH*.78))continue}
-    dm+=(M_r()-.5)*(1-cIQx(p,"a"))*.9;const killer=risk>.35&&qRun&&fu>.28&&fu<.68&&central&&cU(t,T.x)>dl2+.01&&(T.x-f.x)*sg>500;if(dm<(killer?.2-risk*.3:Math.abs(T.x-cGX(t))<CFD.BOXD+40&&Math.abs(T.y-CFD.GC)<CFD.BOXH+40?.36:.22))continue;let lane=cmSafe(t,f,T,v0),curl=0;const vq=cRamp((p.st.spa+p.st.vis)/2,50,92);if(killer&&lane>=12&&vq>0&&l>600){const base=Math.atan2(T.y-f.y,T.x-f.x),sd=Math.sign(CFD.GC-T.y)||1;for(const c of [1.2*sd*sg,-1.2*sd*sg]){const cp=cmCurveSafe(t,f,cmCurveAim(f,T,v0*1.03,c,tau),v0*1.03,c,tau);if(Math.hypot(cp.x-T.x,cp.y-T.y)<45&&cp.worst>-.04*risk+(1-vq)*.35){curl=c;break}}}
+    dm+=(M_r()-.5)*(1-cIQx(p,"a"))*.9;const killer=risk>.35&&qRun&&fu>.28&&fu<.68&&central&&cU(t,T.x)>dl2+.01&&(T.x-f.x)*sg>500;const thr=[.14,0,-.1][cThru(p)];if(dm<(killer?.2-risk*.3:Math.abs(T.x-cGX(t))<CFD.BOXD+40&&Math.abs(T.y-CFD.GC)<CFD.BOXH+40?.36:.22)+thr)continue;let lane=cmSafe(t,f,T,v0),curl=0;const vq=cRamp((p.st.spa+p.st.vis)/2,50,92);if(killer&&lane>=12&&vq>0&&l>600){const base=Math.atan2(T.y-f.y,T.x-f.x),sd=Math.sign(CFD.GC-T.y)||1;for(const c of [1.2*sd*sg,-1.2*sd*sg]){const cp=cmCurveSafe(t,f,cmCurveAim(f,T,v0*1.03,c,tau),v0*1.03,c,tau);if(Math.hypot(cp.x-T.x,cp.y-T.y)<45&&cp.worst>-.04*risk+(1-vq)*.35){curl=c;break}}}
     if(lane<12){if(l<300||M_r()>.38*Math.pow(vq,1.2))continue;const base=Math.atan2(T.y-f.y,T.x-f.x);let ok=false;
       for(const c of [1.2,-1.2]){const cp=cmCurveSafe(t,f,cmCurveAim(f,T,v0*1.03,c,tau),v0*1.03,c,tau);if(Math.hypot(cp.x-T.x,cp.y-T.y)<45&&cp.worst>.3){curl=c;lane=40;ok=true;break}}if(!ok)continue}
     const prog=(T.x-f.x)*sg/450,sc=.55+clamp(prog,0,1.6)*.65+Math.min(dm,.8)*.6+(run?.35:0)+(Math.abs(T.x-cGX(t))<CFD.BOXD+120?.3:0)-Math.abs(da)*.45+(wide&&q.pos==="wg"&&Math.hypot(q.vx,q.vy)>150?.2:0)+Math.min(byp(T),4)*.13*vis-(l>1000?.15:0)+(cU(t,f.x)<.58&&cU(t,T.x)>.72&&l>800&&run?.4*vis:0)+(killer?.25+.45*risk+(Math.abs(T.y-CFD.GC)<CFD.HH*.35&&q.pos==="fw"?.3:0)+(curl?.1:0):0)-Math.max(0,(360-v0*Math.exp(-1.02*tau))/360)*.8;
@@ -633,7 +635,7 @@ function cmThroughFor(p,q){const M=CM,t=p.t,sg=cSg(t),B=M.ball,f={x:B.x,y:B.y};i
     const l=cDist(f,L);if(l<500||l>1500)continue;const Tf=.8+l/1300;if(Tf>tau+.1)continue;const nb=byp(L);if(nb<2)continue;
     {const vxy=l*.223/(1-Math.exp(-.223*Tf)),roll=vxy*Math.exp(-.223*Tf)*.5/1.02,ux=(L.x-f.x)/l,uy=(L.y-f.y)/l,E={x:L.x+ux*roll,y:L.y+uy*roll};if(E.y<CFD.Y0+20||E.y>CFD.Y1-20||(E.x-cGX(t))*sg>-30)continue}
     let dm=9;for(const o of M.ps){if(o.t===t||o.red)continue;const inBox=Math.abs(L.x-cGX(t))<CFD.BOXD&&Math.abs(L.y-CFD.GC)<CFD.BOXH;if(o.gk&&!inBox)continue;const s=o.gk?380:cmSpeed(o)*1.2;dm=Math.min(dm,cOppTime(o,L,40)+(o.gk?0:cLag(o,L,s)*.6)-.05-tau)}
-    if(dm<.22)continue;const prog=(L.x-f.x)*sg/450,sc=.15+clamp(prog,0,1.8)*.65+Math.min(dm,.8)*.5+(run?.35:0)+Math.min(nb,4)*.15*vis+(Math.abs(L.x-cGX(t))<CFD.BOXD+120?.25:0)-Math.abs(da)*.4-(1-lp/100)*.8;
+    if(dm<.22+[.14,0,-.1][cThru(p)])continue;const prog=(L.x-f.x)*sg/450,sc=.15+clamp(prog,0,1.8)*.65+Math.min(dm,.8)*.5+(run?.35:0)+Math.min(nb,4)*.15*vis+(Math.abs(L.x-cGX(t))<CFD.BOXD+120?.25:0)-Math.abs(da)*.4-(1-lp/100)*.8;
     if(!best||sc>best.sc)best={x:L.x,y:L.y,k:"l",lob:1,sc,q}}}
   return best}
 function cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.ball.x,y:M.ball.y},prs=p.human||p.gk?0:cPressure(p)*(1.3-cS(p.st.com)),np2=p.human?0:M.ps.filter(o=>o.t!==t&&!o.gk&&!o.red&&cDist(o,p)<100).length>=2,iqA=cIQx(p,"a");let best=null;
@@ -659,7 +661,7 @@ function cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.b
       if(k==="l"){const crowd=M.ps.filter(o=>o.t!==t&&!o.red&&cDist(o,tg)<140).length;sc-=Math.max(0,crowd-1)*.3}
       if(np2){if(prog<.05&&open>110)sc+=.2+.3*iqA;else if(prog>.3)sc-=.3*(1.25-iqA)}
       if(!best||sc>best.sc)best={x:tg.x,y:tg.y,k,sc,q}}
-    if(!safe&&!q.gk){const th=cmThroughFor(p,q);if(th){if(T.pas===2)th.sc+=.2;th.sc+=(T.runs-1)*.25+(M.possTeam===t&&M.clock-(M.possT0||0)<3?(T.trans===2?.45:T.trans===0?-.3:0):0)+(q.br&&q.br.give&&q.br.give.mate===p.id&&M.clock<q.br.give.until?[.3,.6,.95][T.combo|0]:0);if(q.human)th.sc+=.08;if(!best||th.sc>best.sc)best=th}}}
+    if(!safe&&!q.gk){const th=cmThroughFor(p,q);if(th){if(T.pas===2)th.sc+=.2;th.sc+=[-.25,0,.2][cThru(p)];th.sc+=(T.runs-1)*.25+(M.possTeam===t&&M.clock-(M.possT0||0)<3?(T.trans===2?.45:T.trans===0?-.3:0):0)+(q.br&&q.br.give&&q.br.give.mate===p.id&&M.clock<q.br.give.until?[.3,.6,.95][T.combo|0]:0);if(q.human)th.sc+=.08;if(!best||th.sc>best.sc)best=th}}}
   return best}
 // ---------- combination play ----------
 // give-and-go: pass, then sprint past your marker for the return ball

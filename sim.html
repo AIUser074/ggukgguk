@@ -110,8 +110,8 @@ const $=id=>document.getElementById(id);
 const PH=Object.entries(CPHIL);for(const s of [$("phA"),$("phB")])s.innerHTML=PH.map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");$("phB").value="counter";tacUI("A");tacUI("B");
 const COLA="#ffd23f",COLB="#3d8bff";
 function tacUI(k){const ph=CPHIL[$("ph"+k).value];$("tg"+k).innerHTML=Object.entries(CTAC_KEYS).map(([key,[n,opts]])=>`<label>${n}</label><select data-k="${key}">${opts.map((o,i)=>`<option value="${i}" ${ph[key]===i?"selected":""}>${o}</option>`).join("")}</select>`).join("")}
-function piUI(k){$("pi"+k).innerHTML=`<label style="grid-column:1/-1;opacity:.8">선수별 지시 · ${CPI_KEYS.cr}</label>`+CSHAPE.map((sl,i)=>`<label>${i+1}. ${sl.ab||sl.pos.toUpperCase()}</label><select data-i="${i}"><option value="0">안 함</option><option value="1">뜀</option></select>`).join("")}
-function piOf(k){return [...$("pi"+k).querySelectorAll("select")].map(s=>({cr:+s.value}))}
+function piUI(k){const ks=Object.entries(CPI_KEYS);$("pi"+k).innerHTML=`<label style="grid-column:1/-1;opacity:.8">선수별 지시</label>`+CSHAPE.map((sl,i)=>ks.map(([key,[n,opts]])=>`<label>${i+1}. ${sl.ab||sl.pos.toUpperCase()} · ${n}</label><select data-i="${i}" data-k="${key}">${opts.map((o,j)=>`<option value="${j}">${o}</option>`).join("")}</select>`).join("")).join("")}
+function piOf(k){const o=CSHAPE.map(()=>({}));for(const s of $("pi"+k).querySelectorAll("select"))o[+s.dataset.i][s.dataset.k]=+s.value;return o}
 piUI("A");piUI("B");
 function tacOf(k){const o={};for(const sel of $("tg"+k).querySelectorAll("select"))o[sel.dataset.k]=+sel.value;return o}
 for(const k of ["A","B"])$("ph"+k).addEventListener("change",()=>tacUI(k));
