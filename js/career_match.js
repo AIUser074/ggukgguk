@@ -145,6 +145,8 @@ function cXG(p){const M=CM,B=M.ball,t=p.t,gx=cGX(t),d=Math.hypot(gx-B.x,CFD.GC-B
   const a1=Math.atan2(CFD.GY0-B.y,gx-B.x),a2=Math.atan2(CFD.GY1-B.y,gx-B.x),lo=Math.min(a1,a2)-.05,hi=Math.max(a1,a2)+.05;let blk=0,prs=0;
   for(const o of M.ps){if(o.t===t||o.red)continue;const od=Math.hypot(o.x-B.x,o.y-B.y);if(!o.gk&&od<60)prs++;if(o.gk)continue;const oa=Math.atan2(o.y-B.y,o.x-B.x);if((o.x-B.x)*cSg(t)>0&&oa>lo&&oa<hi&&od<d*40)blk++}
   xg*=Math.pow(.72,Math.min(blk,3))*(prs?.82:1);const K=M.teams[1-t].gk,kOff=Math.hypot(K.x-gx,K.y-CFD.GC);if(kOff>200&&!head)xg=xg+(1-xg)*clamp((kOff-200)/300,0,.75);
+  // through on goal: nobody left between him and the keeper — the one-on-one is the classic big chance
+  const left=M.ps.filter(o=>o.t!==t&&!o.gk&&!o.red&&(o.x-B.x)*cSg(t)>0).length;if(!left&&!head)xg=xg+(1-xg)*.38*clamp((17-d)/10,0,1);M._xgOne=!left;
   return Math.round(clamp(xg,.01,.97)*1000)/1000}
 function cmLiveAttack(){const M=CM,B=M.ball;if(B.held)return false;const tm=B.own?B.own.t:B.lastT;if(tm==null||tm<0)return false;if(B.own&&B.own.gk)return false;if(!B.own&&Math.hypot(B.vx,B.vy)<60&&B.z<5)return false;const u=cU(tm,B.x);if(u>=.58)return true;
   // a break still going forward with few of them back: a referee lets it run even from the middle
@@ -225,7 +227,7 @@ const M_r=()=>CM.rnd(),cmNorm=v=>{const l=Math.hypot(v.x,v.y)||1;return{x:v.x/l,
 // ---------- actions (shared by AI and me) ----------
 function cmSpeed(p){let v=(205+cS(p.st.pac)*50)*(.85+.15*Math.min(1,p.sta/.8));return v}
 function cmRelease(p,vx,vy,vz,kind){const M=CM,B=M.ball;B.bnc=0;B.kickId=(B.kickId||0)+1;B.plan=null;B.curl=0;B.sk=kind==="s";B.own=null;B.last=p;B.lastT=p.t;B.vx=vx;B.vy=vy;B.vz=vz||0;B.z=Math.max(B.z,vz>0?1:0);B.rk=kind==="s";
-  p.kLock=B.kickId;p.kLockT=M.clock+(kind==="x"?.28:.6);M.kick={by:p,kind,t:M.clock};if(M.rec){if(M.open)cmResolve("lost");const e=cmLog("kick",{k:kind,p:p.id,tm:p.t,x:Math.round(B.x),y:Math.round(B.y),v:Math.round(Math.hypot(vx,vy)),vz:Math.round(vz||0),rs:M.phase==="restart"?M.rs.type:null,to:B.to&&kind!=="s"?B.to.id:null});if(e&&kind==="s"){e.xg=cXG(p);e.hd=B.z>26?1:0;const K=M.teams[1-p.t].gk;e.kx=Math.round(K.x);e.ky=Math.round(K.y);e.kst=K.kst;e.ang=Math.round(Math.atan2(vy,vx)*100)/100}if(kind!=="x")M.open=e}
+  p.kLock=B.kickId;p.kLockT=M.clock+(kind==="x"?.28:.6);M.kick={by:p,kind,t:M.clock};if(M.rec){if(M.open)cmResolve("lost");const e=cmLog("kick",{k:kind,p:p.id,tm:p.t,x:Math.round(B.x),y:Math.round(B.y),v:Math.round(Math.hypot(vx,vy)),vz:Math.round(vz||0),rs:M.phase==="restart"?M.rs.type:null,to:B.to&&kind!=="s"?B.to.id:null});if(e&&kind==="s"){e.xg=cXG(p);e.hd=B.z>26?1:0;{const d=Math.hypot(cGX(p.t)-B.x,CFD.GC-B.y)/40;e.bc=e.xg>=.3||M._xgOne&&d<15&&!e.hd||M.phase==="restart"&&M.rs&&M.rs.type==="pk"?1:0}const K=M.teams[1-p.t].gk;e.kx=Math.round(K.x);e.ky=Math.round(K.y);e.kst=K.kst;e.ang=Math.round(Math.atan2(vy,vx)*100)/100}if(kind!=="x")M.open=e}
   if(M.phase==="restart"){const rt=M.rs.type;if(rt==="ko")M.koKick=M.clock;M.phase="play";M.rs=null;if(rt!=="ki"&&rt!=="ck"&&rt!=="gk"&&kind!=="s")cmMarkOffside(p)}
   else if(kind!=="s")cmMarkOffside(p);
   if(p===M.me&&kind!=="s"){M.stats.pass++;M.pend={by:p,t:M.clock}}
@@ -305,7 +307,7 @@ function cmTurnOut(p){const M=CM,B=M.ball;if(B.own!==p||M.clock<(p.turnCd||0))re
   p.turnCd=M.clock+1.6;let cx=0,cy=0;for(const o of pr){cx+=o.x;cy+=o.y}cx/=pr.length;cy/=pr.length;let d=cmNorm({x:p.x-cx,y:p.y-cy});const G=cmNorm({x:cGX(p.t)-p.x,y:CFD.GC-p.y});if(d.x*G.x+d.y*G.y<-.7)d=cmNorm({x:d.x+G.y*.6*Math.sign(d.y||1),y:d.y});
   const def=pr.reduce((s,o)=>s+cS(o.st.tac),0)/pr.length,ch=clamp(.12+cS(p.st.ctl)*.34+cS(p.st.str)*.16+cS(p.st.dri)*.22+cS(p.st.com)*.1-def*.3-(pr.length-1)*.1,.03,.9),ok=M_r()<ch;
   p.dir=d;p.vx=d.x*cmSpeed(p)*(ok?1.12:.85);p.vy=d.y*cmSpeed(p)*(ok?1.12:.85);p.dash=M.clock+.16;if(ok)for(const o of pr.sort((a,c)=>cDist(a,p)-cDist(c,p)).slice(0,2))cmBeaten(o,p,.32);
-  cmLog("turn",{p:p.id,tm:p.t,ok,n:pr.length,x:Math.round(p.x),y:Math.round(p.y)});if(ok&&p===M.me)popup(p.x,p.y-88,"탈압박!","#fff");return true}
+  cmLog("turn",{p:p.id,tm:p.t,ok,n:pr.length,x:Math.round(p.x),y:Math.round(p.y),vs:pr.sort((a,c)=>cDist(a,p)-cDist(c,p)).slice(0,2).map(o=>o.id)});if(ok&&p===M.me)popup(p.x,p.y-88,"탈압박!","#fff");return true}
 // when to go flat out: only the moments that decide something. Everything else is a jog into position.
 function cmSprintRule(p){const M=CM,B=M.ball,t=p.t,o=B.own,br=p.br,u=cU(t,p.x),bu=cU(t,B.x),fresh=M.clock-(M.possT0||0)<4;let urg=false;
   if(o===p){// carrying: open grass ahead → push it and run

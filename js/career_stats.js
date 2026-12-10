@@ -10,7 +10,7 @@ function cmMatchStats(M){
   for(const p of M.ps){P[p.id]=p;S[p.id]={min:Math.round(((p.redT??M.clock)/Math.max(1,M.clock))*100),
     touch:0,pass:0,passOk:0,prog:0,key:0,ast:0,xa:0,cross:0,crossOk:0,thru:0,thruOk:0,long:0,longOk:0,
     shot:0,onT:0,blkd:0,goal:0,xg:0,big:0,bigMiss:0,og:0,
-    drb:0,drbOk:0,lost:0,tk:0,tkOk:0,int:0,blk:0,clr:0,aer:0,aerOk:0,fouls:0,fouled:0,off:0,yc:0,rc:0,
+    drb:0,drbOk:0,lost:0,past:0,gdW:0,gdL:0,tk:0,tkOk:0,int:0,blk:0,clr:0,aer:0,aerOk:0,fouls:0,fouled:0,off:0,yc:0,rc:0,
     errShot:0,errGoal:0,save:0,xgFaced:0,ga:0,claim:0,sweep:0,
     dist:Math.round((p.dist||0)/40),sprint:Math.round((p.sdist||0)/40),top:+((p.vmax||0)/40*3.6).toFixed(1)}}
   const inPlay=(p,t)=>!p.redT||p.redT>t;
@@ -18,8 +18,8 @@ function cmMatchStats(M){
   const loss=(id,e)=>{const s=S[id];if(!s)return;s.lost++;const p=P[id];losses.push({id,t:e.t,tm:p.t,own:((e.x??p.x)-(p.t===0?CFD.X0:CFD.X1))*sg(p.t)<(CFD.X1-CFD.X0)/2,used:0})};
   for(const e of L){const s=S[e.p];
     if(e.type==="kick"){
-      if(e.k==="s"){if(!s)continue;s.shot++;s.touch++;const xg=e.xg||.05;s.xg+=xg;if(xg>=.35)s.big++;
-        const on=e.res==="goal"||e.res==="save"||e.res==="catch";if(on)s.onT++;if(e.res==="block")s.blkd++;if(xg>=.35&&e.res!=="goal")s.bigMiss++;
+      if(e.k==="s"){if(!s)continue;s.shot++;s.touch++;const xg=e.xg||.05;s.xg+=xg;const bc=e.bc!=null?e.bc:xg>=.3;if(bc)s.big++;
+        const on=e.res==="goal"||e.res==="save"||e.res==="catch";if(on)s.onT++;if(e.res==="block")s.blkd++;if(bc&&e.res!=="goal")s.bigMiss++;
         if((e.res==="save"||e.res==="catch")&&S[e.rp]){S[e.rp].save++;S[e.rp].xgFaced+=xg}
         if(e.res==="goal"){const K=M.teams[1-e.tm].gk;if(K&&S[K.id])S[K.id].xgFaced+=xg}
         const lp=lastPass[e.tm];if(lp&&lp.res==="ok"&&lp.rp===e.p&&e.t-lp.t<5&&S[lp.p]&&lp.p!==e.p){S[lp.p].key++;S[lp.p].xa+=xg;if(e.res==="goal")S[lp.p].ast++}
@@ -41,10 +41,10 @@ function cmMatchStats(M){
       for(const p of M.ps)if(p.t!==e.tm&&inPlay(p,e.t))S[p.id].ga++;continue}
     if(!s)continue;
     switch(e.type){
-      case"skill":s.drb++;s.touch++;if(e.ok)s.drbOk++;else loss(e.p,e);break;
-      case"turn":s.drb++;s.touch++;if(e.ok)s.drbOk++;break;
-      case"tackle":case"slide":if(e.res==="whiff"||e.res==="miss"||e.res==="pending")break;s.tk++;if(e.res==="won"||e.res==="ball"){s.tkOk++;if(e.vs!=null&&S[e.vs])loss(e.vs,e)}break;
-      case"poke":s.tk++;if(e.ok){s.tkOk++;if(S[e.vs])loss(e.vs,e)}break;
+      case"skill":s.drb++;s.touch++;{const v=S[e.vs];if(e.ok){s.drbOk++;if(v&&e.kind!=="knock"){s.gdW++;v.past++;v.gdL++}}else{loss(e.p,e);s.gdL++;if(v)v.gdW++}}break;
+      case"turn":s.drb++;s.touch++;if(e.ok){s.drbOk++;s.gdW++;for(const id of e.vs||[])if(S[id]){S[id].past++;S[id].gdL++}}else s.gdL++;break;
+      case"tackle":case"slide":if(e.res==="whiff"||e.res==="miss"||e.res==="pending")break;s.tk++;{const v=S[e.vs];if(e.res==="won"||e.res==="ball"){s.tkOk++;s.gdW++;if(v){loss(e.vs,e);v.gdL++}}else if(e.res!=="foul"){s.gdL++;if(v){v.gdW++}}}break;
+      case"poke":s.tk++;if(e.ok){s.tkOk++;s.gdW++;if(S[e.vs]){loss(e.vs,e);S[e.vs].gdL++}}break;
       case"block":s.blk++;break;
       case"clear":s.clr++;s.touch++;if(e.how==="sweep")s.sweep++;break;
       case"aerial":s.aer++;s.aerOk++;for(const v of e.vs||[])if(S[v]){S[v].aer++}break;
@@ -59,13 +59,14 @@ function cmMatchStats(M){
     r+=s.onT*.06-(s.shot-s.onT-s.blkd)*.04-s.bigMiss*.22;
     const pf=s.pass-s.passOk;r+=s.passOk*.012-pf*.035+s.prog*.04+s.crossOk*.08+s.thruOk*.08+s.longOk*.02;
     r+=s.drbOk*.1-(s.drb-s.drbOk)*.05-Math.max(0,s.lost-pf-(s.drb-s.drbOk))*.05;
+    r+=-s.past*(g==="DF"?.15:.1)+(s.gdW-s.gdL)*.03;
     r+=s.tkOk*.13-(s.tk-s.tkOk)*.04+s.int*.13+s.blk*.12+s.clr*(g==="DF"?.06:.04)+s.aerOk*.06-(s.aer-s.aerOk)*.03;
     r+=s.fouled*.03-s.fouls*.06-s.yc*.25-s.rc*1.4-s.off*.04-s.errShot*.35-s.errGoal*.85-s.og*.8;
     if(g==="GK"){r+=.25+s.save*.25+(s.xgFaced-s.ga)*.6+s.claim*.05+s.sweep*.06+(s.ga===0?.5:0)}
-    else if(g==="DF"){r+=.1-s.ga*.12;if(s.ga===0)r+=.3}else if(g==="MF"&&p.ab==="DM"){r-=s.ga*.07;if(s.ga===0)r+=.15}
+    else if(g==="DF"){r+=.25-s.ga*.12;if(s.ga===0)r+=.3}else if(g==="MF"&&p.ab==="DM"){r-=s.ga*.07;if(s.ga===0)r+=.15}
     r+=res*.2;if(!p.gk&&!p.red)r+=clamp((s.dist/Math.max(1,avgD[p.t])-1)*.6,-.15,.15);
     // like the rating sites, the scale gets harder to climb near the top and softer to fall near the bottom
-    if(r>7)r=7+(r-7)*.62;else if(r<6)r=6-(6-r)*.75;
+    if(r>7)r=7+(r-7)*.62;else if(r<6)r=6-(6-r)*.85;
     s.xg=+s.xg.toFixed(2);s.xa=+s.xa.toFixed(2);s.xgFaced=+s.xgFaced.toFixed(2);
     out.push({id:p.id,t:p.t,name:p.name,pos:p.gk?"gk":p.pos,ab:p.gk?"GK":p.ab||CPOS[p.pos].ab,me:p===M.me,r:Math.round(clamp(r,3,10)*10)/10,s})}
   const best=out.slice().sort((a,b)=>b.r-a.r)[0];if(best)best.potm=1;
@@ -83,7 +84,7 @@ function cstDetail(x){const s=x.s,pc=(a,b)=>b?Math.round(a/b*100)+"%":"-",row=(k
   <div class="dgrid">${sec("공격",[row("골",s.goal),row("도움",s.ast),row("슈팅 (유효)",`${s.shot} (${s.onT})`),row("기대 득점 xG",s.xg.toFixed(2)),row("빅찬스 / 놓침",`${s.big} / ${s.bigMiss}`),row("키패스",s.key),row("기대 도움 xA",s.xa.toFixed(2)),row("오프사이드",s.off)])}
   ${sec("패스",[row("패스 성공",`${s.passOk}/${s.pass} (${pc(s.passOk,s.pass)})`),row("전진 패스",s.prog),row("스루 패스",`${s.thruOk}/${s.thru}`),row("롱패스",`${s.longOk}/${s.long}`),row("크로스",`${s.crossOk}/${s.cross}`)])}
   ${sec("볼 운반",[row("드리블 성공",`${s.drbOk}/${s.drb}`),row("소유권 잃음",s.lost),row("파울 얻음",s.fouled)])}
-  ${sec("수비",[row("태클 성공",`${s.tkOk}/${s.tk}`),row("가로채기",s.int),row("블록",s.blk),row("걷어내기",s.clr),row("공중볼 승리",`${s.aerOk}/${s.aer}`),row("파울",s.fouls),row("실점으로 이어진 실수",s.errGoal),row("슈팅으로 이어진 실수",s.errShot)])}
+  ${sec("수비",[row("태클 성공",`${s.tkOk}/${s.tk}`),row("드리블 돌파 허용",s.past),row("지상 경합 승/패",`${s.gdW} / ${s.gdL}`),row("가로채기",s.int),row("블록",s.blk),row("걷어내기",s.clr),row("공중볼 승리",`${s.aerOk}/${s.aer}`),row("파울",s.fouls),row("실점으로 이어진 실수",s.errGoal),row("슈팅으로 이어진 실수",s.errShot)])}
   ${x.pos==="gk"?sec("골키퍼",[row("선방",s.save),row("실점",s.ga),row("상대 유효슛 xG",s.xgFaced.toFixed(2)),row("실점 방어 (xG−실점)",(s.xgFaced-s.ga).toFixed(2)),row("공중볼 처리",s.claim),row("스위핑",s.sweep)]):""}
   ${sec("활동량",[row("뛴 거리",s.dist+"m"),row("전력질주 거리",s.sprint+"m"),row("최고 속도",s.top+"km/h")])}</div></div>`}
 const CST_CSS=`.prt{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left}.prc{min-width:0}.prh{font-weight:700;margin:4px 0 6px;display:flex;align-items:center;gap:6px}.prh i{width:12px;height:12px;border-radius:50%;border:2px solid #000;display:inline-block}
