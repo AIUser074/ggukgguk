@@ -513,12 +513,22 @@ function cmBallStep(dt){const M=CM,B=M.ball,o=B.own;
 // whoever reaches a ground ball takes it; against a carrier it's a poke the shield can stop
 // a struck shot is too quick to control, but a body in its path still stops it: it hits him and ricochets.
 // a defender squared up to the shooter fills more of the lane (leg out, body turned into it)
+// a ball struck at a man: does he get anything on it, and if he does, does he kill it or does it come off him?
+// off = how far from the middle of him it passes (0 centre .. 1 edge of his reach), tr = time it took to get to him (no time = no reaction),
+// f = his facing toward where it came from (1 square on .. -1 back to it), z = height (a bouncing ball is harder)
+function cmTouchP(p,sp,off,tr,f,z){let pt=.97-.42*Math.pow(off,1.5),pen=1;if(tr<.35)pen*=.55+tr*1.3;pen*=f<-.3?.7:f<.3?.88:1;if(z>8)pen*=.85;pt*=1-(1-pen)*(.3+.7*off);// the middle of him gets hit whether he reacts or not; reaching for it is what takes time and the right stance
+  pt=clamp(pt*(.9+cS(p.st.int)*.12),.08,.99);
+  const pc=clamp(1.25-sp/1100,.06,.97)*(f>.3?1:.82)*(.85+cS(p.st.ctl)*.2)*(1-off*.3);return [pt,pc]}
+// it came off him: a glance off the edge carries on, slower and bent; one off the middle of him bounces back the way it came
+function cmDeflect(p,sp,ux,uy,off){const B=CM.ball,M=CM,edge=off>.5&&M_r()<.75,a=edge?Math.atan2(uy,ux)+(M_r()-.5)*1.8:Math.atan2(-uy,-ux)+(M_r()-.5)*2.6,v=sp*(edge?.45+M_r()*.3:.18+M_r()*.3);
+  B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;B.vz=M_r()<.3?100+M_r()*200:0;B.rk=false;B.sk=false;B.plan=null;B.curl=0;B.to=null;B.last=p;B.lastT=p.t;p.mk=B.kickId;p.mkT=CM.clock;M.kick={by:p,kind:"x",t:M.clock}}
 function cmBodyBlock(){const M=CM,B=M.ball;if(!B.rk||B.own||B.held||B.z>50)return false;const sp=Math.hypot(B.vx,B.vy),sh=M.kick&&M.kick.by;if(sp<=950||!sh||M.clock-M.kick.t<.03)return false;
   const dt=1/60,px=B.x-B.vx*dt,py=B.y-B.vy*dt,sx=B.x-px,sy=B.y-py,L2=sx*sx+sy*sy||1,ux=B.vx/sp,uy=B.vy/sp;
   for(const p of M.ps){if(p===sh||p.gk||p.red||p.s==="down"||p.s==="tumble")continue;const u=clamp(((p.x-px)*sx+(p.y-py)*sy)/L2,0,1),d=Math.hypot(p.x-(px+sx*u),p.y-(py+sy*u));
     const sq=p.t!==sh.t&&-(p.dir.x*ux+p.dir.y*uy)>.3,R=CFD.R+CFD.BR-3+(sq?3+cS(p.st.int)*6:0);if(d>R)continue;
-    if(M_r()<(d>R-6?.35:.1))continue;// clipped the edge of him / through the legs
-    const v=sp*(.18+M_r()*.3),a=Math.atan2(-uy,-ux)+(M_r()-.5)*2.6;B.vx=Math.cos(a)*v;B.vy=Math.sin(a)*v;B.vz=M_r()<.35?120+M_r()*220:0;B.rk=false;B.sk=false;B.plan=null;B.curl=0;B.to=null;B.last=p;B.lastT=p.t;
+    if(p.mk===B.kickId&&CM.clock-(p.mkT||0)<.35)continue;const off=clamp(d/R,0,1),[pt]=cmTouchP(p,sp,off,M.clock-M.kick.t,-(p.dir.x*ux+p.dir.y*uy),B.z);
+    if(M_r()>pt){p.mk=B.kickId;p.mkT=CM.clock;if(off<.4)popup(p.x,p.y-84,"다리 사이로!","#ffd54f");if(M.rec)cmLog("slip",{p:p.id,tm:p.t,k:"s",x:Math.round(B.x),y:Math.round(B.y)});continue}// past him: through the legs / off the edge without touching
+    cmDeflect(p,sp,ux,uy,off);
     if(M.open)cmResolve(p.t===sh.t?"deflect":"block",p);{const gx=cOX(p.t),yl=B.y+uy*((gx-B.x)/(ux||1e-6)),gl=p.t!==sh.t&&Math.abs(B.x-gx)<110&&(gx-B.x)*ux>0&&yl>CFD.GY0&&yl<CFD.GY1?1:0;cmLog("block",{p:p.id,tm:p.t,x:Math.round(B.x),y:Math.round(B.y),gl})}popup(p.x,p.y-84,"막았다!","#fff");return true}
   return false}
 function cmClaims(){const M=CM,B=M.ball;if(cmBodyBlock())return;if(B.held||B.z>24)return;const o=B.own;
@@ -536,6 +546,10 @@ function cmClaims(){const M=CM,B=M.ball;if(cmBodyBlock())return;if(B.held||B.z>2
     if(!o){if(B.rk&&Math.hypot(B.vx,B.vy)>950)continue;if(M.kick&&M.kick.by.t!==p.t&&M.kick.kind!=="x"&&M.clock-M.kick.t<.07)continue;
       if(p.offs){p.offs=false;cmLog("offside",{p:p.id,tm:p.t,x:Math.round(p.x),y:Math.round(p.y)});M.msg={text:"오프사이드!",t:M.clock};if(typeof sfx==="function")sfx("whistle",.6);cmRestart("fk",p.t===0?1:0,clamp(p.x,CFD.X0+40,CFD.X1-40),clamp(p.y,CFD.Y0+20,CFD.Y1-20),null);return}
       const spd=Math.hypot(B.vx,B.vy);
+      if(M.kick&&M.kick.kind!=="x"&&M.kick.by!==p&&(M.kick.by.t!==p.t||M.kick.kind==="s")&&spd>140&&B.to!==p){if(p.mk===B.kickId&&CM.clock-(p.mkT||0)<.35)continue;
+        const ux=B.vx/spd,uy=B.vy/spd,off=clamp(Math.abs((p.x-B.x)*uy-(p.y-B.y)*ux)/(CFD.R+CFD.BR+6),0,1),[pt,pc]=cmTouchP(p,spd,off,M.clock-M.kick.t,-(p.dir.x*ux+p.dir.y*uy),B.z);
+        if(M_r()>pt){p.mk=B.kickId;p.mkT=CM.clock;if(off<.4)popup(p.x,p.y-84,"다리 사이로!","#ffd54f");if(M.rec)cmLog("slip",{p:p.id,tm:p.t,k:M.kick.kind,x:Math.round(B.x),y:Math.round(B.y)});continue}
+        if(M_r()>pc){const k0=M.kick.kind;cmDeflect(p,spd,ux,uy,off);p.clCd=M.clock+.2;if(M.open)cmResolve(k0==="s"?(p.t===M.open.tm?"deflect":"block"):"defl",p);popup(p.x,p.y-84,"굴절","#ccc");if(M.rec)cmLog("deflect",{p:p.id,tm:p.t,k:k0,x:Math.round(B.x),y:Math.round(B.y)});return}}
       // one-touch: I pressed just before it arrived
       if(p.human&&p.queue&&M.clock-p.queue.t<.2){const q=p.queue;p.queue=null;B.own=p;cmTouch(p);cmHumanAct(p,q.a,q.hold||0,true);return}
       const mthr=470+cS(p.st.ctl)*380,mate=M.kick&&M.kick.by.t===p.t&&M.kick.by!==p&&(M.kick.kind==="g"||M.kick.kind==="t")&&M.clock-M.kick.t<3,tight=M.ps.some(o=>o.t!==p.t&&!o.gk&&!o.red&&cDist(o,p)<70);if((spd>mthr&&M_r()<(spd-mthr)/800*(1.15-cS(p.st.ctl)))||(mate&&!p.human&&M_r()<((1-cS(p.st.ctl))*.07+(tight?.07:0))*clamp(spd/550,.4,1.6))){cmLog("miscontrol",{p:p.id,tm:p.t,x:Math.round(p.x),y:Math.round(p.y),v:Math.round(spd)});B.vx*=-.35+(M_r()-.5)*.6;B.vy*=(M_r()-.5)*.8;B.last=p;B.lastT=p.t;p.clCd=M.clock+.3;if(p===M.me)popup(p.x,p.y-80,"터치 실수","#ccc");continue}
