@@ -1,0 +1,11 @@
+// formation only: neutral tactics in every formation against neutral 2-2-2, 40 matches each (same seeds), points + what changes
+const FN=Object.keys(CSHAPES),FB_N=40,N1=()=>Object.assign({},CTAC_DEF,{tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1});
+function perMatch(idx){const fi=Math.floor(idx/FB_N),i=idx%FB_N,A={name:"F",color:"#fff",phil:"pulse",tac:N1(),shape:CSHAPES[FN[fi]],lv:75,flat:75},B={name:"N",color:"#000",phil:"pulse",tac:N1(),shape:CSHAPES["2-2-2"],lv:75,flat:75},sw=i%2;
+  const m=runMatch({seed:1200+i*17,rec:true,me:null,teams:sw?[B,A]:[A,B]});const a=sw?1:0,o=1-a;const r={fi,pts:m.score[a]>m.score[o]?3:m.score[a]===m.score[o]?1:0,gf:m.score[a],ga:m.score[o],xg:0,oxg:0,sh:0,osh:0,own:0,tot:0,boxA:0,nA:0,behD:0,nD:0,rgH:0};
+  for(const e of m.log){if(e.type==="kick"&&e.k==="s"){if(e.tm===a){r.sh++;r.xg+=e.xg||0}else{r.osh++;r.oxg+=e.xg||0}}if(e.type==="recov"&&e.tm===a&&cU(a,e.x)>.5)r.rgH++}
+  const I=[];m.ps.forEach((p,j)=>{if(p.t===a&&!p.gk)I.push(j)});const gxO=cGX(a);
+  for(const row of m.smp){if(!row[5])continue;const ow=row[4]>=0?Math.floor(row[4]/10):-1;if(ow<0)continue;r.tot++;if(ow===a){r.own++;if(cU(a,row[1])>.6){r.nA++;r.boxA+=I.filter(j=>Math.abs(row[6+2*j]-gxO)<CFD.BOXD+60&&Math.abs(row[7+2*j]-CFD.GC)<CFD.BOXH).length}}
+    else{if(cU(a,row[1])<.5){r.nD++;r.behD+=I.filter(j=>cU(a,row[6+2*j])<cU(a,row[1])).length}}}
+  r.poss=r.own/Math.max(1,r.tot);r.boxA=r.nA?r.boxA/r.nA:0;r.behD=r.nD?r.behD/r.nD:0;return r}
+function reduce(R){return FN.map((f,fi)=>{const a=R.filter(r=>r.fi===fi),n=a.length;if(!n)return "";const m=k=>a.reduce((s,r)=>s+r[k],0)/n;
+  return `${f.padEnd(14)} 승점/경기 ${m("pts").toFixed(2)} 득 ${m("gf").toFixed(2)} 실 ${m("ga").toFixed(2)} | xG ${m("xg").toFixed(2)}:${m("oxg").toFixed(2)} 슛 ${m("sh").toFixed(1)}:${m("osh").toFixed(1)} | 점유 ${(m("poss")*100).toFixed(0)}% | 공격 시 박스 안 ${m("boxA").toFixed(2)}명 | 수비 시 공보다 뒤 ${m("behD").toFixed(2)}명 | 상대진영 탈환 ${m("rgH").toFixed(1)}`}).filter(Boolean).join("\n")}
