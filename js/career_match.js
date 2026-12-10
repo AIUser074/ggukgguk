@@ -654,7 +654,7 @@ function cmCrossPlan(p){const M=CM,t=p.t,sg=cSg(t),gx=cGX(t),B=M.ball;let best=n
     if(!best||sc>best.sc)best={x:tg.x,y:tg.y,q,sc}}
   return best}
 function cmCross(p,tx,ty,q){const B=CM.ball;B.to=q||null;const dx=tx-B.x,dy=ty-B.y,l=Math.hypot(dx,dy)||1,st=p.st.lpa,err=(.03+(1-cS(st))*.17)*(1+cPressure(p)*1.2)*(1+cFat(p)*.35)*(.7+l/1400)*(M_r()+M_r()-1),a=Math.atan2(dy,dx)+err;
-  const ct=CM.teams[p.t].tac.crt??1,T=(.5+l/2400)*[.72,1,1.12][ct],kf=.223,vxy=l*kf/(1-Math.exp(-kf*T))*(1+(M_r()-.5)*.12*(1-st/100));cmRelease(p,Math.cos(a)*vxy,Math.sin(a)*vxy,750*T*1.18*[.38,1,1.08][ct],"c");popup(p.x,p.y-90,"크로스!","#fff")}
+  let ct=CM.teams[p.t].tac.crt??1;if(ct===1){const dh=Math.max(0,...CM.ps.filter(o=>o.t!==p.t&&!o.gk&&!o.red&&Math.hypot(o.x-tx,o.y-ty)<170).map(o=>o.st.hea));ct=q&&q.st.hea+5>=dh?2:0}const T=(.5+l/2400)*[.72,1,1.12][ct],kf=.223,vxy=l*kf/(1-Math.exp(-kf*T))*(1+(M_r()-.5)*.12*(1-st/100));cmRelease(p,Math.cos(a)*vxy,Math.sin(a)*vxy,750*T*1.18*[.38,1,1.08][ct],"c");popup(p.x,p.y-90,"크로스!","#fff")}
 // a cross reaching someone: attackers finish first time (header/volley), defenders clear
 function cmAerial(){const M=CM,B=M.ball,K=M.kick;if(!K)return;const lob=K.kind==="l";if((K.kind!=="c"&&!lob)||B.own||B.held||M.clock-K.t<.2||B.z>115)return;if(B.z<4&&M.clock-K.t>.9){M.kick={by:K.by,kind:lob?"l_done":"c_done",t:K.t};return}
   if(lob&&(B.z<26||!M.ps.some(o=>o.t!==K.by.t&&!o.gk&&!o.red&&cDist(o,B)<62)))return;// an uncontested long ball is just controlled
