@@ -14,6 +14,14 @@ export default {
       const r = await env.LOGS.get(env.LOGS.idFromName("main")).fetch("https://log/read" + url.search);
       return new Response(r.body, { status: r.status, headers: cors });
     }
+    if (url.pathname === "/mark") {
+      // the owner marks the network they're on as "me" in the play log. Only a salted hash of that one IP is kept; nobody else's IP is stored
+      const cors = { "access-control-allow-origin": "*", "content-type": "application/json; charset=utf-8" };
+      if (!env.LOG_KEY || url.searchParams.get("key") !== env.LOG_KEY) return new Response('{"error":"forbidden"}', { status: 403, headers: cors });
+      const h = await sha((req.headers.get("cf-connecting-ip") || "") + "|kk-me|" + env.LOG_KEY);
+      await env.LOGS.get(env.LOGS.idFromName("main")).fetch("https://log/owner", { method: "POST", body: JSON.stringify({ h }) });
+      return new Response('{"ok":true}', { headers: cors });
+    }
     if (url.pathname === "/rooms") {
       const r = await env.LIST.get(env.LIST.idFromName("list")).fetch("https://list/get");
       return new Response(r.body, { headers: { "access-control-allow-origin": "*", "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -23,6 +31,7 @@ export default {
     if (req.headers.get("Upgrade") !== "websocket") return new Response("expected websocket", { status: 426 });
     const stub = env.ROOMS.get(env.ROOMS.idFromName(m[1]));
     const h = new Headers(req.headers); h.set("x-room", m[1]);
+    h.set("x-me", await sha((req.headers.get("cf-connecting-ip") || "") + "|kk-me|" + (env.LOG_KEY || "")));
     return stub.fetch(new Request(req, { headers: h }));
   }
 };
@@ -60,8 +69,10 @@ export class Room extends DurableObject {
     const cfg = await this.cfgGet();
     if (live >= Math.min(cfg.max || MAX_PEERS, MAX_PEERS)) return deny("full");
     if (cfg.lock) { const h = await this.ctx.storage.get("pw"); if (h && (await sha(this.room + "|" + pw)) !== h) return deny(pw ? "wrong" : "need"); }
+    let me = q.get("me") === "1";
+    if (!me) { const hh = req.headers.get("x-me"); if (hh) me = (await this.owners()).includes(hh); }
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ id, p: null, t0: Date.now(), room: this.room });
+    server.serializeAttachment({ id, p: null, t0: Date.now(), room: this.room, me });
     const peers = [];
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === server) continue;
@@ -72,6 +83,10 @@ export class Room extends DurableObject {
     this.broadcast(JSON.stringify({ t: "cfg", cfg: this.pub(cfg) }), server);
     this.report(true).catch(() => {});
     return new Response(null, { status: 101, webSocket: client });
+  }
+  async owners() {
+    if (this.ownC && Date.now() - this.ownC.t < 60000) return this.ownC.l;
+    try { const r = await this.env.LOGS.get(this.env.LOGS.idFromName("main")).fetch("https://log/owners"); const l = await r.json(); this.ownC = { t: Date.now(), l }; return l; } catch (e) { return []; }
   }
   // the owner is whoever has been in longest (the maker, then the next in line if they leave)
   owner(except) {
@@ -158,6 +173,7 @@ export class Room extends DurableObject {
   log(a, kind, data) {
     try {
       const stub = this.env.LOGS.get(this.env.LOGS.idFromName("main"));
+      if (a.me && data && typeof data === "object") data.me = 1;
       const body = JSON.stringify({ ts: Date.now(), room: a.room || this.room || "?", who: a.id, kind, data });
       this.ctx.waitUntil(stub.fetch("https://log/add", { method: "POST", body }).catch(() => {}));
     } catch (e) {}
@@ -195,6 +211,7 @@ export class LogStore extends DurableObject {
     super(ctx, env);
     this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS log (ts INTEGER, room TEXT, who TEXT, kind TEXT, data TEXT)");
     this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS log_ts ON log (ts)");
+    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS owner (h TEXT PRIMARY KEY, ts INTEGER)");
   }
   async fetch(req) {
     const url = new URL(req.url), sql = this.ctx.storage.sql;
@@ -204,6 +221,8 @@ export class LogStore extends DurableObject {
       if (Math.random() < 0.02) sql.exec("DELETE FROM log WHERE ts < ?", Date.now() - KEEP_MS);
       return new Response("ok");
     }
+    if (url.pathname === "/owner" && req.method === "POST") { const d = await req.json(); if (d && d.h) sql.exec("INSERT OR REPLACE INTO owner VALUES (?, ?)", String(d.h).slice(0, 64), Date.now()); return new Response("ok"); }
+    if (url.pathname === "/owners") return new Response(JSON.stringify([...sql.exec("SELECT h FROM owner")].map(r => r.h)));
     if (url.pathname === "/read") {
       const since = +(url.searchParams.get("since") || 0), limit = Math.min(20000, +(url.searchParams.get("limit") || 5000));
       const rows = [...sql.exec("SELECT ts, room, who, kind, data FROM log WHERE ts >= ? ORDER BY ts LIMIT ?", since, limit)].map(r => ({ ...r, data: JSON.parse(r.data) }));
