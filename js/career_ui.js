@@ -213,7 +213,7 @@ function carStart(){const S=CAR.save,ok=CAR_TEAMS.filter(t=>cColDist(t.color,CAR
   cmNew({seed:(Math.random()*1e9)|0,rec:true,me:{name:S.name,look:S.look,pos:S.pos,var:S.var,stats:st99},teams:[{name:"꾹꾹 FC",color:CAR_HOME,phil:"pulse",lv,flat:T?99:0},{name:op.name,color:op.color,phil:op.phil,lv:lv+(Math.random()-.5)*4,flat:T?99:0}]});
   fx.length=0;for(const k in CK.hold)CK.hold[k]=0;CK.up=CK.down=CK.left=CK.right=CK.spr=false;CK.jx=CK.jy=CK.jm=0;
   if(typeof keys!=="undefined")for(const k in keys)keys[k]=false;
-  CAR.match=true;CAR.paused=false;CAR.acc=0;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");
+  CAR.match=true;CAR.paused=false;CAR.acc=1/240;carRoot.hidden=true;cancelAnimationFrame(CAR.avRaf);carHud.hidden=false;CAR_TOUCH=document.documentElement.classList.contains("touch");
   if(typeof sfx==="function")sfx("whistle",.7);try{cv.focus()}catch(e){}}
 function careerOnEnd(M){try{localStorage.setItem("kk-car-last",JSON.stringify({clock:M.clock,score:M.score,log:M.log,smp:M.smp,ps:M.ps.map(p=>({id:p.id,t:p.t,gk:p.gk,pos:p.pos,var:p.var,bv:p.bv||0,name:p.name,dist:Math.round(p.dist||0),me:p===M.me})),teams:M.teams.map(T=>({name:T.name,color:T.color,phil:T.phil})),pstats:M.pstats||null}))}catch(e){}
   const S=CAR.save,s=M.stats,gf=M.score[0],ga=M.score[1],res=gf>ga?"승":gf<ga?"패":"무";
@@ -242,7 +242,9 @@ carPause.addEventListener("click",e=>{if(e.target.closest("[data-r]"))carSetPaus
 carHud.querySelector("[data-x]").addEventListener("click",()=>carSetPause(true));
 
 /* ---------- loop hooks ---------- */
-{const _u=update;update=function(dt,now){if(!CAR.match)return _u(dt,now);try{_u(dt,now)}catch(e){}if(!CAR.paused&&CM){CAR.acc=Math.min((CAR.acc||0)+dt,.1);while(CAR.acc>=1/60){cmStep(1/60);CAR.acc-=1/60}}}}
+{const _u=update;update=function(dt,now){if(!CAR.match)return _u(dt,now);try{_u(dt,now)}catch(e){}if(!CAR.paused&&CM){/* fixed 60 Hz steps. A frame time within a hair of a whole (or half) step is snapped to it, and the accumulator starts a quarter step in:
+  otherwise, with the remainder sitting right on the threshold, ordinary frame jitter alternates 0 and 2 steps a frame and the match judders */
+  const S=1/60,n=Math.round(dt/(S/2));let d=dt;if(n>=1&&Math.abs(dt-n*S/2)<.0015)d=n*S/2;CAR.acc=Math.min((CAR.acc??S/4)+d,.1);while(CAR.acc>=S-1e-9){cmStep(S);CAR.acc-=S}}}}
 {const _r=render;render=function(t,now){if(!CAR.match||!CM)return _r(t,now);ctx.setTransform(RS,0,0,RS,0,0);ctx.save();if(now<shakeUntil)ctx.translate((Math.random()-.5)*10,(Math.random()-.5)*10);cmRender(t);ctx.restore()}}
 
 /* ---------- keys ---------- */
