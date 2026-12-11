@@ -1,0 +1,20 @@
+const {chromium,devices}=require('playwright');const BASE=process.env.BASE||'http://localhost:8766/',S=process.env.SRV??"?server=ws://127.0.0.1:8799",API=process.env.API||'http://127.0.0.1:8799';
+(async()=>{const b=await chromium.launch();const mk=async(n,o)=>{const c=await b.newContext(o||{viewport:{width:1200,height:900}});const p=await c.newPage();p.on('pageerror',e=>console.log("ERR",n,e.message));await p.addInitScript(()=>{localStorage.setItem('kk-tut','1')});return p};
+const A=await mk("A");await A.goto(BASE+S);await A.waitForTimeout(1500);await A.click('#joinBox .btn.primary');await A.waitForTimeout(800);await A.screenshot({path:'/tmp/am_rooms.png'});await A.click('.rs-make');await A.waitForTimeout(300);
+await A.screenshot({path:'/tmp/am_title_form.png'});
+await A.fill('input[aria-label="방 이름"]','축구할사람');for(let i=0;i<5;i++)await A.click('[aria-label="한 명 줄이기"]');await A.fill('.rform input[type=password]','11');await A.click('.rform .btn.primary');await A.waitForTimeout(2500);
+const code=await A.evaluate(()=>ROOM);console.log("A",code,await A.evaluate(()=>JSON.stringify(window.kkRoomCfg)),"chip:",await A.textContent('#roomCode'));
+const joinPw=async(P,pw)=>{await P.goto(BASE+S);await P.waitForTimeout(1200);await P.click('#joinBox .btn.primary');await P.waitForTimeout(2500);await P.click('.room-row');await P.waitForTimeout(300);const i=(await P.$$('.rooms .row input[type=password]'))[0];await i.fill(pw);await i.press('Enter');await P.waitForTimeout(2500)};
+const B=await mk("B");await B.goto(BASE+S);await B.waitForTimeout(1200);await B.click('#joinBox .btn.primary');await B.waitForTimeout(2500);console.log("B 목록:",(await B.$$eval('.room-row',r=>r.map(x=>x.innerText.replace(/\n/g," / ")))).join(" | "));await B.screenshot({path:'/tmp/am_list.png'});
+await joinPw(B,'11');console.log("B 입장",await B.evaluate(()=>({entered,connected})));
+const C=await mk("C");await joinPw(C,'11');console.log("C 입장",await C.evaluate(()=>({entered,connected})));
+const D=await mk("D");await D.goto(BASE+S+'#'+code);await D.waitForTimeout(1200);await D.fill('input[placeholder="비밀번호 (걸린 방이면)"]','11').catch(()=>{});await D.click('#joinBox .btn.primary');await D.waitForTimeout(3000);console.log("D (4번째):",await D.textContent('.warn').catch(()=>"-"),await D.evaluate(()=>entered));
+// owner panel
+await A.evaluate(()=>pOpen("room"));await A.waitForTimeout(700);await A.screenshot({path:'/tmp/am_panel_owner.png'});
+await A.fill('.rset input[aria-label="방 이름"]','농구방');await A.click('.rset .rf-step .btn:last-child');await A.click('.rset > .btn');await A.waitForTimeout(1200);
+console.log("B가 본 방:",await B.evaluate(()=>JSON.stringify(window.kkRoomCfg)),"chip:",await B.textContent('#roomCode'));
+await B.evaluate(()=>pOpen("room"));await B.waitForTimeout(700);await B.screenshot({path:'/tmp/am_panel_guest.png'});
+const r=await (await fetch(API+'/rooms')).json();console.log("목록 API:",JSON.stringify(r));
+const M=await mk("M",{...devices['iPhone 13']});await M.goto(BASE+S);await M.waitForTimeout(1200);await M.click('#joinBox .btn.primary');await M.waitForTimeout(2500);await M.screenshot({path:'/tmp/am_rooms_mob.png'});await M.click('.rs-make');await M.waitForTimeout(300);await M.screenshot({path:'/tmp/am_make_mob.png'});
+await A.close();await M.close();await B.waitForTimeout(1500);console.log("A 나간 뒤 B 방장?",await B.evaluate(()=>window.kkRoomCfg.owner===myPeer));
+await b.close()})();

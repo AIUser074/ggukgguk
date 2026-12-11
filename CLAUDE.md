@@ -1,0 +1,59 @@
+# 꾹꾹 대기실 — 작업 안내
+
+친구들(지금은 주로 초등학생들)이 링크로 들어와 노는 2D 멀티플레이 미니게임 대기실. 라이브: https://aiuser074.github.io/ggukgguk/
+
+7대7 축구 커리어는 2026-12-11에 별도 저장소 **말랑 FC**(AIUser074/mallang-fc, https://aiuser074.github.io/mallang-fc/)로 옮겼다. 이 저장소에는 축구 커리어 코드가 없다.
+
+## 사용자와 일하는 방식
+- 답은 항상 한국어 반말. 끝에 역질문 붙이지 말 것.
+- 고친 건 직접 실행·확인(스크린샷, 테스트)한 다음에 보고. 작업 중에는 지금 뭘 하는지 중간중간 짧게 보고.
+- 테스트·시뮬은 시작할 때 예상 시간, 중간에 진행 막대(▓▓░░ 40%)로 보고.
+- 디자인은 "AI 티 안 나게", PC와 모바일 둘 다 확인.
+
+## 구조
+- `index.html` — 페이지 전체. 스크립트는 `?v=N`으로 캐시를 깬다(배포 때 bump.sh가 올림). 끝에 새 버전 감지 스크립트(`BUILD`).
+- `net.js` — 방 통신. 기본은 자체 릴레이(`wss://ggukgguk-relay.jungmin4425.workers.dev`), 없으면 공개 MQTT. `?server=ws://...`로 바꿀 수 있음.
+- `js/` — `config`(모드 목록 MODES 등) · `core`(방·호스트·판 진행 G) · `play`(조작) · `draw`(캐릭터 그리기) · `ui`(시작 화면·방 화면·패널) · `uix`(디자인 v2, 방 메뉴 탭) · `bots`/`botai`/`botmind`(봇) · 모드별 파일들 · `cosmetics`(꾸미기) · `audio`/`sfxdata`/`music` · `mobile` · `main`(프레임 루프).
+- `relay/` — Cloudflare Worker (`src/index.js`, `wrangler.toml`).
+  - `Room`(방마다 Durable Object): 위치·이벤트 중계, 방 설정(이름·최대 인원 2~24·비밀번호 해시), 방장(가장 오래 있던 사람)만 설정 변경, 방이 비면 설정 초기화. 기본방 `main`은 이름·비번 변경 불가.
+  - `RoomList`: 열린 방 목록(`GET /rooms`). 45초 소식 없는 방은 빠짐.
+  - `LogStore`: 놀이 기록(입장·퇴장·채팅·판 시작/끝) 30일 보관. `GET /logs?key=LOG_KEY&since=ms&limit=n`.
+  - `GET /mark?key=...` — 그 네트워크를 '나'로 등록(IP의 솔트 해시만 저장). 접속 URL에 `?me=1`이면 '나'.
+  - 접속: `/room/<code>?pw=&new=1&name=&max=&me=1` (new=1은 빈 방일 때만 설정 적용).
+- `logs.html` — 기록 보는 페이지(키 필요). 모드별 완주율·평균 길이, 날짜별, 타임라인, JSON 받기, '나' 표시·제외, 내 닉네임 목록.
+
+## 개인정보 원칙 (아이들이 씀)
+- 다른 사람 IP는 저장하지 않는다. 기록은 30일, 시작 화면에 저장 안내 문구가 있다.
+- 방 이름은 16자, 욕설 필터(서버 `clean()`).
+
+## 배포
+1. `sh tools/bump.sh` (index.html의 ?v=, BUILD, version.txt를 +1)
+2. 커밋 메시지 끝에:
+   ```
+   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+   ```
+   (세션 링크 줄은 그 세션 것으로)
+3. `git -c push.negotiate=true push -q origin HEAD:main`
+4. `curl -s https://aiuser074.github.io/ggukgguk/version.txt`가 로컬 version.txt와 같아질 때까지 확인.
+- GitHub Pages는 최대 10분 캐시. 사용자가 "적용 안 됨"이라 하면 먼저 강력 새로고침(Cmd+Shift+R) 안내.
+
+### 릴레이 배포
+- Cloudflare 토큰이 필요하다. **사용자에게 그때그때 받고, 파일·메모리에 저장하거나 다시 출력하지 말 것.**
+- `cd relay && CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=... npx --yes wrangler@3 deploy`
+- 새 Durable Object 클래스는 무료 플랜이라 `new_sqlite_classes` 마이그레이션으로만 추가 가능.
+- 배포하면 그 순간 접속자는 잠깐 끊겼다 자동 재접속.
+- `LOG_KEY`는 Worker 시크릿(`wrangler secret put LOG_KEY`). 사용자가 알고 있다.
+- Cloudflare 접속 통계(시간대별 동시 접속 등)는 GraphQL API로 볼 수 있다(토큰 필요, `durableObjectsPeriodicGroups`). 통계의 접속 수는 '연결 수'라 탭·방 이동이 중복으로 세진다.
+
+## 테스트
+- `bash tools/test/serve.sh` — 로컬 서버(8766)
+- 로컬 릴레이: `cd relay && echo LOG_KEY=localtest > .dev.vars && npx --yes wrangler@3 dev --local --port 8799`
+- `node tools/test/smoke.js` — 방 입장 스모크(PC·모바일, 에러 0 확인)
+- `node tools/test/rooms_e2e.js` — 방 만들기·목록·비번 틀림/맞음·링크 입장·인원 초과·방장 설정 변경·방장 승계 (로컬 릴레이 필요). 라이브로 돌릴 땐 `BASE=https://aiuser074.github.io/ggukgguk/ SRV= API=https://ggukgguk-relay.jungmin4425.workers.dev`
+- Playwright·Chromium은 클라우드 세션에 설치돼 있음(`require('playwright')`).
+
+## 기록 분석할 때
+- 사용자 닉네임: `민` (그 외엔 logs.html에 '나'로 등록한 접속).
+- 테스트로 생긴 방(무시): `zzlogtest`, `zzlogtest2`, `zzping`, `0z7sl`, `o1uq2` 등 2026-12-11 14:40~15:20 사이의 테스트 접속.
+- 이번 주 Cloudflare 통계(12/4~12/11): 평일 학교 시간(10시·13시)에 몰림, 주말 거의 없음, 12/4가 최대(한 방 12명 동시).
+- 할 일: 며칠 쌓이면 모드별 인기·완주율·이탈 시점·채팅 속 요청을 정리해 업데이트 후보 뽑기.
