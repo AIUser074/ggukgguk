@@ -3,7 +3,7 @@
 // Everything about one match lives in CM (no lobby state, no network): a fixed-step sim the career screen
 // drives, 14 players (2 AI keepers), a referee (kick-ins, corners, goal kicks, offside in the final third,
 // fouls), team AI that reads shape + instructions, and my player on FIFA-style keys.
-const CFD={X0:120,X1:2320,Y0:120,Y1:1420,GH:260,GD:70,BR:11,R:13,S:.76,WW:2440,WH:1540,BOXD:300,BOXH:330,DUR:240};
+const CFD={X0:120,X1:2320,Y0:120,Y1:1600,GH:260,GD:70,BR:11,R:13,S:.76,WW:2440,WH:1720,BOXD:300,BOXH:330,DUR:240};
 CFD.L=CFD.X1-CFD.X0;CFD.GC=(CFD.Y0+CFD.Y1)/2;CFD.GY0=CFD.GC-CFD.GH/2;CFD.GY1=CFD.GC+CFD.GH/2;CFD.MX=(CFD.X0+CFD.X1)/2;CFD.HH=(CFD.Y1-CFD.Y0)/2;
 
 // ---------- positions, stats ----------
