@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>꾹꾹 대기실 기록</title>
+<style>
+:root{--bg:#f6f2ea;--card:#fffaf2;--ink:#2b1f4f;--mut:#7a6f8f;--line:#e4dccd;--acc:#6b4cff}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif}
+.w{max-width:980px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:22px;margin:4px 0 14px}h2{font-size:16px;margin:22px 0 8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+input,select,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+button{background:var(--acc);color:#fff;border-color:var(--acc);cursor:pointer}button.g{background:#fff;color:var(--ink);border-color:var(--line)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}.kpi b{display:block;font-size:22px}.kpi small{color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:600;color:var(--mut);font-size:12px}th.n{text-align:right}
+td.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.scroll{max-height:520px;overflow:auto;border-radius:12px}
+.msg{color:#b00}
+</style></head><body><div class="w">
+<h1>꾹꾹 대기실 기록</h1>
+<div class="bar">
+  <input id="key" type="password" placeholder="LOG_KEY" style="width:180px" autocomplete="off">
+  <select id="days"><option value="1">오늘</option><option value="3">3일</option><option value="7" selected>7일</option><option value="30">30일</option></select>
+  <select id="room"><option value="">모든 방</option></select>
+  <button id="load">불러오기</button><button class="g" id="dl" disabled>JSON 받기</button>
+  <span id="st" class="mut"></span>
+</div>
+<div id="out"></div>
+</div>
+<script>
+const SERVER=(new URLSearchParams(location.search).get("server")||"https://ggukgguk-relay.jungmin4425.workers.dev").replace(/^ws/,"http");
+const MODE={soccer:"축구",race:"빨리 오르기",bomb:"폭탄 돌리기",hoops:"농구",sumo:"스모",dodge:"피하기",crown:"왕관 뺏기",bus:"버스",chicken:"치킨",hide:"숨바꼭질",zombie:"좀비",lobby:"대기실"};
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let rows=[];try{$("key").value=localStorage.getItem("kk-logkey")||""}catch(e){}
+const fmtT=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+const day=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()}`};
+$("load").onclick=async()=>{const key=$("key").value.trim();if(!key){$("st").textContent="키를 넣어줘";return}try{localStorage.setItem("kk-logkey",key)}catch(e){}
+  $("st").textContent="불러오는 중…";const since=Date.now()-(+$("days").value)*864e5;
+  try{const r=await fetch(`${SERVER}/logs?key=${encodeURIComponent(key)}&since=${since}&limit=20000`);if(!r.ok){$("st").textContent=r.status===403?"키가 틀렸어":"서버 오류 "+r.status;return}
+    rows=await r.json();$("dl").disabled=!rows.length;const rooms=[...new Set(rows.map(x=>x.room))];$("room").innerHTML='<option value="">모든 방</option>'+rooms.map(x=>`<option>${esc(x)}</option>`).join("");$("st").textContent=`${rows.length}줄`;render()}
+  catch(e){$("st").textContent="연결 실패: "+e.message}};
+$("room").onchange=render;
+$("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,1)],{type:"application/json"}));a.download="ggukgguk-log.json";a.click()};
+function render(){const rf=$("room").value,R=rows.filter(x=>!rf||x.room===rf),J=R.filter(x=>x.kind==="join"),L=R.filter(x=>x.kind==="leave"),S=R.filter(x=>x.kind==="start"),E=R.filter(x=>x.kind==="end"),C=R.filter(x=>x.kind==="chat");
+  const names=new Set(J.map(x=>x.data.n).filter(Boolean)),mins=L.reduce((s,x)=>s+(x.data.sec||0),0)/60,peak=Math.max(0,...J.map(x=>x.data.in||0));
+  // modes: started vs finished, average length, how many players
+  const M={};for(const x of S){const k=x.data.m;(M[k]||(M[k]={s:0,e:0,sec:0,pl:0}));M[k].s++;M[k].pl+=x.data.players||0}
+  for(const x of E){const k=x.data.m;(M[k]||(M[k]={s:0,e:0,sec:0,pl:0}));M[k].e++;M[k].sec+=x.data.sec||0}
+  const mrows=Object.entries(M).sort((a,b)=>b[1].s-a[1].s).map(([k,v])=>`<tr><td>${esc(MODE[k]||k)}</td><td class="n">${v.s}</td><td class="n">${v.e}</td><td class="n">${v.s?Math.round(v.e/v.s*100)+"%":"-"}</td><td class="n">${v.e?Math.round(v.sec/v.e)+"초":"-"}</td><td class="n">${v.s?(v.pl/v.s).toFixed(1):"-"}</td></tr>`).join("");
+  // per day
+  const D={};for(const x of R){const k=day(x.ts);(D[k]||(D[k]={j:0,n:new Set(),g:0,c:0}));if(x.kind==="join"){D[k].j++;D[k].n.add(x.data.n)}if(x.kind==="start")D[k].g++;if(x.kind==="chat")D[k].c++}
+  const drows=Object.entries(D).map(([k,v])=>`<tr><td>${k}</td><td class="n">${v.j}</td><td class="n">${v.n.size}</td><td class="n">${v.g}</td><td class="n">${v.c}</td></tr>`).join("");
+  // session lengths
+  const sl=L.map(x=>x.data.sec||0).sort((a,b)=>a-b),med=sl.length?sl[sl.length>>1]:0;
+  const feed=R.slice().reverse().filter(x=>x.kind!=="join"&&x.kind!=="leave"||true).slice(0,800).map(x=>{const d=x.data||{};const what=x.kind==="chat"?`<b>${esc(d.n)}</b>: ${esc(d.text)}`:x.kind==="join"?`<span class="mut">→ ${esc(d.n)} 들어옴 (${d.in}명)</span>`:x.kind==="leave"?`<span class="mut">← ${esc(d.n)} 나감 (${Math.round((d.sec||0)/60)}분 있었음)</span>`:x.kind==="start"?`▶ <b>${esc(MODE[d.m]||d.m)}</b> 시작 (${d.players??"?"}명)`:x.kind==="end"?`■ ${esc(MODE[d.m]||d.m)} 끝 ${d.sec!=null?d.sec+"초":""} — ${esc(d.title)} ${(d.res||[]).slice(0,3).map(r=>esc(r.n)+(r.v?" "+esc(r.v):"")).join(", ")}`:esc(x.kind);return `<tr><td class="mut" style="white-space:nowrap">${fmtT(x.ts)}</td><td class="mut">${esc(x.room)}</td><td>${what}</td></tr>`}).join("");
+  $("out").innerHTML=`<div class="kpi"><div><b>${J.length}</b><small>입장</small></div><div><b>${names.size}</b><small>서로 다른 닉네임</small></div><div><b>${Math.round(mins)}분</b><small>총 플레이 시간</small></div><div><b>${Math.round(med/60)}분</b><small>한 번 들어와서 머문 시간 (중간값)</small></div><div><b>${peak}</b><small>최대 동시 접속</small></div><div><b>${S.length}</b><small>시작한 판</small></div><div><b>${C.length}</b><small>채팅</small></div></div>
+  <h2>모드별</h2><table><tr><th>모드</th><th class="n">시작</th><th class="n">끝까지</th><th class="n">완주율</th><th class="n">평균 길이</th><th class="n">평균 인원</th></tr>${mrows||'<tr><td colspan=6 class="mut">기록 없음</td></tr>'}</table>
+  <h2>날짜별</h2><table><tr><th>날짜</th><th class="n">입장</th><th class="n">닉네임 수</th><th class="n">판</th><th class="n">채팅</th></tr>${drows}</table>
+  <h2>타임라인 (최근 800줄)</h2><div class="scroll"><table>${feed}</table></div>`}
+</script></body></html>
