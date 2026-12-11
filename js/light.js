@@ -10,37 +10,68 @@ function rankEnd(sc,fmt,icon){const ids=[...new Set([...allPeers(),...Object.key
 const scr=(x,y)=>({x:x-camX,y:y-camY});
 
 // ================= 🔨 두더지 밟기 (top-down) =================
-const ML_LEN=30,ML_HOLES=(()=>{const L=[];for(let r=0;r<3;r++)for(let c=0;c<4;c++)L.push({x:W/2+(c-1.5)*240,y:230+r*165});return L})();
+Object.assign(XOPT,{mlt:30});G.opt=Object.assign({},XOPT,G.opt);
+const mlLen=()=>[20,30,45,60].includes(G.opt.mlt)?G.opt.mlt:30,ML_HOLES=(()=>{const L=[];for(let r=0;r<3;r++)for(let c=0;c<4;c++)L.push({x:W/2+(c-1.5)*240,y:230+r*165});return L})();
 const ML_PTS={n:1,gold:3,bomb:-2};
-function mlPlan(){if(xtL.mlp&&xtL.mlpd===G.sd)return xtL.mlp;const R=rng((G.sd||1)*41+3),L=[],busy=new Array(12).fill(0);let t=1.2,k=0;
+function mlPlan(){const ML_LEN=G.ml&&G.ml.len||mlLen();if(xtL.mlp&&xtL.mlpd===G.sd+"/"+ML_LEN)return xtL.mlp;const R=rng((G.sd||1)*41+3),L=[],busy=new Array(12).fill(0);let t=1.2,k=0;
   while(t<ML_LEN-.7){const late=t>ML_LEN-10,gap=late?.3:Math.max(.42,.72-t*.01),d=late?.95:Math.max(1.05,1.4-t*.012);
     let h=-1;for(let tr=0;tr<14;tr++){const c=Math.floor(R()*12);if(busy[c]<=t){h=c;break}}
     if(h>=0){const u=R();L.push({k:k++,h,t,d,ty:u<.12?"gold":u<.27?"bomb":"n"});busy[h]=t+d+.35}
     t+=gap*(.7+R()*.6)}
-  xtL.mlp=L;xtL.mlpd=G.sd;return L}
+  xtL.mlp=L;xtL.mlpd=G.sd+"/"+ML_LEN;return L}
 const mlUp=(m,e)=>e>=m.t&&e<m.t+m.d;
-function drawMole(x,y,u,ty,hit,t){ // u: 0 hidden … 1 fully up
-  if(u<=0)return;ctx.save();ctx.beginPath();ctx.rect(x-60,y-120,120,120);ctx.clip();
-  const by=y+8-46*u,col=ty==="gold"?"#ffcf3d":ty==="bomb"?"#3a3450":"#a0703a",dk=ty==="gold"?"#c89a20":ty==="bomb"?"#1e1a2e":"#6e4a22";
-  ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(x,by,30,34,0,0,7);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.ellipse(x,by,27,31,0,0,7);ctx.fill();
-  ctx.fillStyle=dk;ctx.beginPath();ctx.ellipse(x,by+12,18,14,0,0,7);ctx.fill();
-  if(hit){ctx.strokeStyle="#000";ctx.lineWidth=3;for(const s of [-1,1]){ctx.beginPath();ctx.moveTo(x+s*12-5,by-12);ctx.lineTo(x+s*12+5,by-4);ctx.moveTo(x+s*12+5,by-12);ctx.lineTo(x+s*12-5,by-4);ctx.stroke()}}
-  else{ctx.fillStyle="#000";for(const s of [-1,1]){ctx.beginPath();ctx.arc(x+s*11,by-8,4,0,7);ctx.fill()}ctx.fillStyle="#fff";for(const s of [-1,1]){ctx.beginPath();ctx.arc(x+s*11+1,by-9,1.5,0,7);ctx.fill()}}
-  ctx.fillStyle="#ff8aa0";ctx.beginPath();ctx.ellipse(x,by+2,6,4.5,0,0,7);ctx.fill();
-  if(ty==="gold"){ctx.fillStyle="#000";ctx.beginPath();ctx.moveTo(x-16,by-24);ctx.lineTo(x-16,by-42);ctx.lineTo(x-8,by-32);ctx.lineTo(x,by-44);ctx.lineTo(x+8,by-32);ctx.lineTo(x+16,by-42);ctx.lineTo(x+16,by-24);ctx.fill();
-    ctx.fillStyle="#fff2a0";ctx.beginPath();ctx.moveTo(x-13,by-26);ctx.lineTo(x-13,by-37);ctx.lineTo(x-7,by-29);ctx.lineTo(x,by-39);ctx.lineTo(x+7,by-29);ctx.lineTo(x+13,by-37);ctx.lineTo(x+13,by-26);ctx.fill()}
-  if(ty==="bomb"){ctx.strokeStyle="#000";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x+14,by-26);ctx.quadraticCurveTo(x+26,by-44,x+20,by-50);ctx.stroke();
-    ctx.fillStyle=Math.floor(t*12)%2?"#ffcf3d":"#ff5a3a";ctx.beginPath();ctx.arc(x+20,by-52,5,0,7);ctx.fill();
-    ctx.fillStyle="#ff5a6e";ctx.beginPath();ctx.moveTo(x-10,by-30);ctx.lineTo(x+10,by-30);ctx.lineTo(x,by-20);ctx.fill()}
-  ctx.restore()}
-addMode("mole",{name:"두더지 밟기",icon:"🔨",desc:"두더지 밟아서 점수 · 30초 (탑다운)",min:1,opts:[],
+function mlHole(x,y){ // dirt mound + hole (behind the mole)
+  ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(x,y+10,66,26,0,0,7);ctx.fill();
+  ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(x,y+2,62,27,0,0,7);ctx.fill();
+  ctx.fillStyle="#b98a52";ctx.beginPath();ctx.ellipse(x,y+1,59,24,0,0,7);ctx.fill();
+  ctx.fillStyle="#d4a96c";ctx.beginPath();ctx.ellipse(x-6,y-4,50,16,0,Math.PI,2*Math.PI);ctx.fill();
+  ctx.fillStyle="#8a6038";for(const [dx,dy,r] of [[-44,8,4],[40,10,3.5],[-30,14,3],[48,-2,3],[-50,-4,2.5],[22,16,3]]){ctx.beginPath();ctx.arc(x+dx,y+dy,r,0,7);ctx.fill()}
+  ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(x,y+2,40,15,0,0,7);ctx.fill();
+  const g=ctx.createRadialGradient(x,y+5,4,x,y+2,38);g.addColorStop(0,"#0a0402");g.addColorStop(1,"#3a2412");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,y+2,37,12.5,0,0,7);ctx.fill()}
+function mlLip(x,y){ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(x,y+2,40,15,0,0,Math.PI);ctx.fill();ctx.fillStyle="#b98a52";ctx.beginPath();ctx.ellipse(x,y+3,37,12,0,0,Math.PI);ctx.fill();
+  ctx.fillStyle="#d4a96c";ctx.beginPath();ctx.ellipse(x,y+9,30,5,0,0,Math.PI);ctx.fill()}
+function drawMole(x,y,u,ty,hitAge,t){ // u: 0 hidden … 1 fully up; hitAge: seconds since stomped (or -1)
+  if(u<=0)return;const hit=hitAge>=0,sq=hit?Math.max(.5,1-hitAge*6):1,wx=hit?1+(1-sq)*.6:1;
+  const fur=ty==="gold"?"#f0b628":ty==="bomb"?"#5a4a6a":"#8a5a3c",fur2=ty==="gold"?"#ffe27a":ty==="bomb"?"#7a6a8a":"#a8744e",face=ty==="gold"?"#fff0b0":ty==="bomb"?"#a898b8":"#e0b58a";
+  ctx.save();ctx.beginPath();ctx.rect(x-70,y-140,140,144);ctx.clip();
+  const by=y+34-52*u;ctx.translate(x,by);ctx.scale(wx,sq);
+  // body
+  ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(0,0,31,38,0,0,7);ctx.fill();
+  const g=ctx.createLinearGradient(-28,-36,24,30);g.addColorStop(0,fur2);g.addColorStop(1,fur);ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(0,0,28,35,0,0,7);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.22)";ctx.beginPath();ctx.ellipse(-12,-20,7,11,-.5,0,7);ctx.fill();
+  // face patch
+  ctx.fillStyle=face;ctx.beginPath();ctx.ellipse(0,4,20,17,0,0,7);ctx.fill();
+  // eyes
+  if(hit){ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.lineCap="round";for(const sx of [-11,11]){ctx.beginPath();ctx.moveTo(sx-4,-14);ctx.lineTo(sx+4,-6);ctx.moveTo(sx+4,-14);ctx.lineTo(sx-4,-6);ctx.stroke()}}
+  else{for(const sx of [-11,11]){ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(sx,-10,4,5,0,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(sx+1.5,-12,1.6,0,7);ctx.fill()}
+    if(ty==="bomb"){ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(-17,-20);ctx.lineTo(-6,-16);ctx.moveTo(17,-20);ctx.lineTo(6,-16);ctx.stroke()}}
+  // cheeks
+  ctx.fillStyle="rgba(255,120,150,.45)";ctx.beginPath();ctx.ellipse(-17,2,5,3.5,0,0,7);ctx.ellipse(17,2,5,3.5,0,0,7);ctx.fill();
+  // nose + teeth
+  ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(0,-1,9,7,0,0,7);ctx.fill();ctx.fillStyle="#ff7a9a";ctx.beginPath();ctx.ellipse(0,-1,7,5.2,0,0,7);ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.ellipse(-2.5,-3,2.2,1.4,0,0,7);ctx.fill();
+  if(!hit){ctx.fillStyle="#000";ctx.fillRect(-4.5,6,9,7);ctx.fillStyle="#fff";ctx.fillRect(-3.5,6,3,5.5);ctx.fillRect(.5,6,3,5.5)}
+  else{ctx.strokeStyle="#000";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-6,9);ctx.quadraticCurveTo(-3,6,0,9);ctx.quadraticCurveTo(3,12,6,9);ctx.stroke()}
+  // whiskers
+  ctx.strokeStyle="rgba(0,0,0,.55)";ctx.lineWidth=1.5;for(const sd of [-1,1])for(const dy of [-2,3]){ctx.beginPath();ctx.moveTo(sd*9,dy);ctx.lineTo(sd*24,dy+(dy<0?-3:3));ctx.stroke()}
+  // paws on the rim
+  for(const sx of [-19,19]){const py=15;ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(sx,py,10,7,0,0,7);ctx.fill();ctx.fillStyle="#f0a8b0";ctx.beginPath();ctx.ellipse(sx,py,8,5.2,0,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(0,0,0,.5)";ctx.lineWidth=1.2;for(const cx of [-3,0,3]){ctx.beginPath();ctx.moveTo(sx+cx,py-3);ctx.lineTo(sx+cx,py+1);ctx.stroke()}}
+  if(ty==="bomb"&&!hit){const bx=27,byy=6;ctx.fillStyle="#000";ctx.beginPath();ctx.arc(bx,byy,14,0,7);ctx.fill();ctx.fillStyle="#2a2438";ctx.beginPath();ctx.arc(bx,byy,11.5,0,7);ctx.fill();
+    ctx.fillStyle="rgba(255,255,255,.4)";ctx.beginPath();ctx.arc(bx-4,byy-4,3,0,7);ctx.fill();ctx.fillStyle="#000";ctx.fillRect(bx-4,byy-17,8,6);ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(bx,byy-16);ctx.quadraticCurveTo(bx+6,byy-26,bx+12,byy-26);ctx.stroke();
+    const fl=Math.floor(t*14)%2;ctx.fillStyle=fl?"#ffcf3d":"#ff6a2a";ctx.beginPath();ctx.arc(bx+13,byy-27,fl?5:4,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(bx+13,byy-27,1.8,0,7);ctx.fill()}
+  ctx.restore();
+  if(ty==="gold"&&!hit&&u>.6){ctx.fillStyle="#fff6c0";for(let i=0;i<3;i++){const a=t*3+i*2.1,r=40+Math.sin(t*5+i)*4,sx=x+Math.cos(a)*r,sy=by-Math.abs(Math.sin(a))*30-10,z=3+Math.sin(t*9+i)*1.5;
+    ctx.beginPath();ctx.moveTo(sx,sy-z*2);ctx.lineTo(sx+z*.6,sy-z*.6);ctx.lineTo(sx+z*2,sy);ctx.lineTo(sx+z*.6,sy+z*.6);ctx.lineTo(sx,sy+z*2);ctx.lineTo(sx-z*.6,sy+z*.6);ctx.lineTo(sx-z*2,sy);ctx.lineTo(sx-z*.6,sy-z*.6);ctx.fill()}}
+  if(hit&&hitAge<.6){const hy=by-38*sq;for(let i=0;i<3;i++){const a=t*8+i*2.09;ctx.textAlign="center";outlined(ctx,"★",x+Math.cos(a)*22,hy+Math.sin(a)*6,"#ffcf3d",14,FONT_D,3)}}}
+addMode("mole",{name:"두더지 밟기",icon:"🔨",desc:"두더지 밟아서 점수 (탑다운)",min:1,opts:[{k:"mlt",label:"시간",vals:[20,30,45,60],fmt:v=>v+"초"}],
   keys:["🔨 ",{k:"jump"}," 밟기 · 금 +3 · 💣 −2"]},{key:"ml",td:true,
   cfg:{spd:.95},
   make(){return{id:"mole",w:W,h:H,void:"#1a2a14",floor(){floorTiles(0,0,W,H,80,"#5a9a42","#54933e");
     ctx.fillStyle="rgba(0,0,0,.08)";for(let i=0;i<40;i++){const x=(i*173)%W,y=(i*97)%H;ctx.fillRect(x,y,4,10)}
     ctx.strokeStyle="#000";ctx.lineWidth=8;ctx.strokeRect(4,4,W-8,H-8);ctx.strokeStyle="#8a6a3a";ctx.lineWidth=4;ctx.strokeRect(4,4,W-8,H-8)}}},
   arena(){return tdMap()},
-  start(){G.ml={end:G.st+ML_LEN*1000,sc:{},hit:{},st:{},lg:[]}},
+  start(){const L=mlLen();G.ml={len:L,end:G.st+L*1000,sc:{},hit:{},st:{},lg:[]}},
   host(){const s=G.ml;if(!s||Date.now()<G.st)return;if(Date.now()>=s.end)rankEnd(s.sc,v=>v+"점","🔨")},
   on(topic,from,d){const s=G.ml;if(topic!=="mole"||!s)return;const now=Date.now(),e=(now-G.st)/1000,m=mlPlan()[d.k|0];
     if(!m||s.hit[m.k]||e<m.t-.1||e>m.t+m.d+.6||now>=s.end||now<(s.st[from]||0))return;
@@ -49,25 +80,29 @@ addMode("mole",{name:"두더지 밟기",icon:"🔨",desc:"두더지 밟아서 �
     s.lg.push({k:m.k,by:from,at:now});if(s.lg.length>8)s.lg.shift()},
   lock(){const s=G.ml;return!!(s&&Date.now()<(s.st[myPeer]||0))},
   round(){const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer)),a=i/Math.max(1,ps.length)*Math.PI*2;
-    placeMe({x:W/2+Math.cos(a)*120-PW/2,y:H/2+Math.sin(a)*90-PH+8});xtL.air=0;xtL.seen={}},
+    placeMe({x:W/2+Math.cos(a)*120-PW/2,y:H/2+Math.sin(a)*90-PH+8});xtL.air=0;xtL.seen={};xtL.lh={}},
   tick(dt,now){const s=G.ml;if(!s)return;
     for(const l of s.lg){if(xtL.seen&&xtL.seen[l.at+"/"+l.k])continue;(xtL.seen||(xtL.seen={}))[l.at+"/"+l.k]=1;const m=mlPlan()[l.k],h=m&&ML_HOLES[m.h];if(!h)continue;
-      const p=ML_PTS[m.ty];popup(h.x,h.y-70,(p>0?"+":"")+p,p<0?"#ff5a6e":m.ty==="gold"?"#ffcf3d":"#fff");stars(h.x,h.y-30);
-      if(m.ty==="bomb"){boom(h.x,h.y-20);lsfx("boom",.5)}else lsfx(l.by===myPeer?"coin":"stomp",.5)}
+      const p=ML_PTS[m.ty],mine=l.by===myPeer;popup(h.x,h.y-96,(p>0?"+":"")+p,p<0?"#ff5a6e":m.ty==="gold"?"#ffcf3d":mine?"#5ef0c0":"#fff");stars(h.x,h.y-30);
+      if(!mine){if(m.ty==="bomb")boom(h.x,h.y-20);lsfx(m.ty==="bomb"?"boom":"stomp",.4)}else if(m.ty!=="bomb")lsfx("coin",.5)}
     if(!playing()||Date.now()>=s.end)return;
-    const air=(me.z||0)>4;
-    if(xtL.air&&!air){const f=feet(me.x,me.y),e=eSec();
-      for(const m of mlPlan()){if(m.t>e+.1)break;if(s.hit[m.k]||e>m.t+m.d+.35||e<m.t)continue;const h=ML_HOLES[m.h];
-        if(Math.hypot(f.x-h.x,(f.y-h.y)*1.3)<52){toHost("mole",{k:m.k});popup(f.x,f.y-60,"꾹!","#fff");break}}}
-    xtL.air=air},
-  deco(t){const s=G.ml||{hit:{}},e=G.ph==="play"?eSec():-1,plan=G.ph==="play"?mlPlan():[];
-    for(const h of ML_HOLES){ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(h.x,h.y,48,21,0,0,7);ctx.fill();ctx.fillStyle="#3a2410";ctx.beginPath();ctx.ellipse(h.x,h.y,44,18,0,0,7);ctx.fill();
-      ctx.fillStyle="#1a0e04";ctx.beginPath();ctx.ellipse(h.x,h.y+3,36,12,0,0,7);ctx.fill()}
-    for(const m of plan){if(m.t>e+.2)break;if(e>m.t+m.d+.4)continue;const h=ML_HOLES[m.h],hit=!!s.hit[m.k];
-      let u;if(hit)u=Math.max(0,.6-(e-m.t)*0);else if(e<m.t)u=0;else{const a=e-m.t,b=m.t+m.d-e;u=Math.min(1,a/.12,b/.14)}
-      if(hit){const lg=(s.lg||[]).find(l=>l.k===m.k),age=lg?(Date.now()-lg.at)/1000:1;u=Math.max(0,.55-age*1.2)}
-      drawMole(h.x,h.y,u,m.ty,hit,t);
-      ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(h.x,h.y+6,48,12,0,0,Math.PI);ctx.fill();ctx.fillStyle="#6a4a22";ctx.beginPath();ctx.ellipse(h.x,h.y+4,44,9,0,0,Math.PI);ctx.fill()}},
+    const z=me.z||0;if(z>26)xtL.air=1;
+    if(xtL.air&&z<18&&(me.vz||0)<=0){xtL.air=0;const f=feet(me.x,me.y),e=eSec();let hitM=null;
+      for(const m of mlPlan()){if(m.t>e+.12)break;if(s.hit[m.k]||(xtL.lh||{})[m.k]||e>m.t+m.d+.45||e<m.t-.05)continue;const h=ML_HOLES[m.h],dx=f.x-h.x,dy=f.y-h.y;
+        if(Math.abs(dx)<66&&dy>-55&&dy<42){hitM=m;break}}
+      if(hitM){const h=ML_HOLES[hitM.h];(xtL.lh||(xtL.lh={}))[hitM.k]=Date.now();toHost("mole",{k:hitM.k});
+        me.vz=hitM.ty==="bomb"?640:560;me.z=Math.max(z,2);xtL.air=1;
+        if(!BOT){hitStopUntil=Math.max(hitStopUntil,performance.now()+70);shakeUntil=Math.max(shakeUntil,performance.now()+(hitM.ty==="bomb"?260:110))}
+        impact(h.x,h.y-26);popup(h.x,h.y-60,hitM.ty==="bomb"?"펑!":"꾹!",hitM.ty==="bomb"?"#ff5a6e":hitM.ty==="gold"?"#ffcf3d":"#fff");
+        if(hitM.ty==="bomb")boom(h.x,h.y-20);lsfx(hitM.ty==="bomb"?"boom":"stomp",.8)}}
+    if(z<=0)xtL.air=0},
+  deco(t){const s=G.ml||{hit:{},lg:[]},e=G.ph==="play"?eSec():-1,plan=G.ph==="play"?mlPlan():[],lh=xtL.lh||{};
+    for(const h of ML_HOLES)mlHole(h.x,h.y);
+    const up={};for(const m of plan){if(m.t>e+.2)break;if(e>m.t+m.d+.6)continue;const h=ML_HOLES[m.h];
+      const at=lh[m.k]||(s.hit[m.k]?((s.lg||[]).find(l=>l.k===m.k)||{at:Date.now()-1000}).at:0),hitAge=at?(Date.now()-at)/1000:-1;
+      let u;if(hitAge>=0)u=Math.max(0,1-Math.max(0,hitAge-.25)*3);else if(e<m.t)u=0;else{const a=e-m.t,b=m.t+m.d-e;u=Math.min(1,a/.1,Math.max(0,b)/.14)}
+      if(u>0)up[m.h]={m,u,hitAge}}
+    for(let i=0;i<ML_HOLES.length;i++){const h=ML_HOLES[i],q=up[i];if(q)drawMole(h.x,h.y,q.u,q.m.ty,q.hitAge,t);mlLip(h.x,h.y)}},
   overlay(){const s=G.ml;if(!s)return;timerText(s.end);board(s.sc,v=>v+"점",70);const left=s.end-Date.now();
     if(left<10000&&left>0){ctx.textAlign="center";outlined(ctx,"⚡ 2배속",W/2,78,Math.floor(Date.now()/200)%2?"#ffcf3d":"#fff",26,FONT_D,6)}
     if(Date.now()<(s.st[myPeer]||0)){ctx.textAlign="center";outlined(ctx,"💫 기절",W/2,H/2-80,"#ff5a6e",40,FONT_D,8)}
@@ -79,7 +114,7 @@ if(typeof botAI==="function")botAI("mole",(b,k)=>{const s=G.ml;if(!s)return;cons
     const sc=ML_PTS[m.ty]*2-d/160+(ai.mt===m.k?.6:0)-(near<d-50?2.5:0);if(sc>bs){bs=sc;best=m}}
   if(!best){tdSteer(b,W/2,H/2+30,{near:60});ai.lbl="대기";return}
   ai.mt=best.k;ai.lbl="두더지";const h=ML_HOLES[best.h],d=Math.hypot(h.x-f.x,h.y-f.y);tdSteer(b,h.x,h.y,{near:6});
-  if(d<38&&(me.z||0)<=0&&e>=best.t)aiPress(b,"jump",{delay:k.motor*.5});
+  if(d<70&&(me.z||0)<=0&&e>=best.t-.1&&best.t+best.d-e>.35)aiPress(b,"jump",{delay:k.motor*.4});
   for(const p of aliveIds()){const g=fOf(p);if(g&&Math.hypot(g.x-f.x,g.y-f.y)<62&&Math.hypot(g.x-h.x,g.y-h.y)<70&&Math.random()<lastDt*(1+k.s*2))aiPress(b,"shove")}},{td:true});
 
 // ================= 🧊 얼음땡 (platformer) =================
