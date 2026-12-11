@@ -278,7 +278,7 @@ function cmReadPass(p,pdir,tx,ty){const M=CM,B=M.ball,dx=tx-B.x,dy=ty-B.y,L=Math
 // pass to a point: ground pass arrives soft, through ball runs on, lob flies over
 // how hard a player can strike a ground pass and still keep it on line: a technique thing (the long-pass stat counts more the longer it is)
 const cPassStat=(p,l)=>{const w=clamp((l-480)/520,0,1);return p.st.spa*(1-w)+p.st.lpa*w},cPassVmax=(p,l,thru)=>p.human?1150:(thru?700:650)+cS(cPassStat(p,l))*(thru?550:470);
-function cmPassTo(p,tx,ty,k,to,v0,lob,curl){const B=CM.ball;if(CM.possTeam===p.t&&(k==="g"||k==="t"))cmRotPass(p,to);B.to=to||null;const dx=tx-B.x,dy=ty-B.y,l=Math.hypot(dx,dy)||1,wl=k==="l"?1:clamp((l-480)/520,0,1),st=p.st.spa*(1-wl)+p.st.lpa*wl;
+function cmPassTo(p,tx,ty,k,to,v0,lob,curl){const B=CM.ball;if(CM.possTeam===p.t&&(k==="g"||k==="t"))cmRotPass(p,to,tx);B.to=to||null;const dx=tx-B.x,dy=ty-B.y,l=Math.hypot(dx,dy)||1,wl=k==="l"?1:clamp((l-480)/520,0,1),st=p.st.spa*(1-wl)+p.st.lpa*wl;
   const press=cPressure(p),sq=cS(st),err=(.014+(1-sq)*.15+.014*press)*(1+press*(2-sq*.9))*(1+cFat(p)*.35)*(M_r()+M_r()-1),a=Math.atan2(dy,dx)+err;
   if(k==="l"){const df=.6+l/1100,T=lob?.8+l/1300:.55+l/1600,kf=.223,vxy=l*kf/(1-Math.exp(-kf*T))*(1+(M_r()-.5)*(.1+.42*(1-sq))*df*(1+press*.5)),al=a+(M_r()+M_r()-1)*(.02+(1-sq)*.12)*df*(1+press*1.1)*(1+cFat(p)*.3);cmRelease(p,Math.cos(al)*vxy,Math.sin(al)*vxy,750*T,"l")}
   else{const v=(v0?Math.min(v0,p.human?9999:cPassVmax(p,l,true)):Math.min(clamp(l*(k==="t"?CFK+.43:CFK+.68),560,1150),Math.max(560,cPassVmax(p,l,k==="t"))))*(1+(M_r()-.5)*(.04+.18*(1-sq))*(1+press*.9));let a2=a;if(curl){const e=1-l*CFK/v,tau=e>.02?-Math.log(e)/CFK:1.5;a2=cmCurveAim({x:B.x,y:B.y},{x:tx,y:ty},v,curl,tau)+(a-Math.atan2(dy,dx))}const pdir={x:p.dir.x,y:p.dir.y};cmRelease(p,Math.cos(a2)*v,Math.sin(a2)*v,0,k);cmReadPass(p,pdir,tx,ty);if(curl){B.curl=curl;if(CM.rec){const e=CM.log[CM.log.length-1];if(e&&e.type==="kick")e.curl=1}}}
@@ -440,7 +440,11 @@ function cmTacState(){const M=CM;for(const T of M.teams){if(!T.tac0)T.tac0=T.tac
 // futsal rotation: pass and go. The passer bursts into the next slot up on his side, the man there drops into the one he left,
 // so somebody is always arriving up top and their markers keep having to pass men on. Nothing on a timer any more
 function cmRotTick(){}
-function cmRotPass(a,q){const M=CM,t=a.t,T=M.teams[t];if(!T.tac.rotate||a.gk||a.human||M.clock<(T.rotT||0))return;const RS=cmRest(t);if(RS.has(a)||cPI(a,"fr",1)===0)return;
+function cmRotPass(a,q,tx){const M=CM,t=a.t,T=M.teams[t];if(!T.tac.rotate||a.gk||a.human||M.clock<(T.rotT||0))return;const RS=cmRest(t);if(RS.has(a)||cPI(a,"fr",1)===0)return;
+  // one turn at a time: the next one starts once everyone from the last has got where he was going
+  if(cmField(t).some(z=>z.rot&&M.clock<z.rot.until))return;
+  // it is the man who plays it forward or square and then goes: a front man laying it back is the wall, not the start of a rotation
+  if(tx!=null&&(tx-a.x)*cSg(t)<-40)return;if((a.au??a.bu)>=.7)return;
   // their half only: turning three men over in our own half (tried, even only against a high press) leaves the shape tangled when we lose it
   if(cU(t,a.x)<.45)return;
   const pv=T.tac.pivot?cmPivot(t):null;// with a pivot it is 3-1: he stays the fixed point and the others turn around him
@@ -449,13 +453,15 @@ function cmRotPass(a,q){const M=CM,t=a.t,T=M.teams[t];if(!T.tac.rotate||a.gk||a.
   // A (the passer) goes into the next slot up on his side, or into an empty front; B, who was there, moves on to C's slot; C drops into A's.
   // one pass turns three men round a slot each, the next pass turns the next three: the whole team circulates and every slot stays filled
   let b=C.filter(z=>eu(z)>ua+.12).sort((x,y)=>dist(x,ua,va)-dist(y,ua,va))[0],ub;if(b)ub=eu(b);else{const ff=cmFrontFill(t);b=C.filter(z=>ff.has(z)||Math.abs(eu(z)-ua)<.1).sort((x,y)=>dist(x,ua,va)-dist(y,ua,va))[0];if(!b)return;ub=.76}
-  const vb=ev(b),c=C.filter(z=>z!==b).sort((x,y)=>dist(x,ua,va)-dist(y,ua,va))[0],until=M.clock+4;
+  const vb=ev(b),c=C.filter(z=>z!==b).sort((x,y)=>dist(x,ua,va)-dist(y,ua,va))[0],until=M.clock+3.2;
   if(c&&dist(c,ua,va)<.9){const uc=eu(c),vc=ev(c);a.rot={bu:ub,bv:vb,until,up:1};b.rot={bu:uc,bv:vc,until};c.rot={bu:ua,bv:va,until};c.br.spotT=0}else{a.rot={bu:ub,bv:vb,until,up:1};b.rot={bu:ua,bv:va,until}}
-  a.br.spotT=0;b.br.spotT=0;T.rotT=M.clock+1.5;
+  a.br.spotT=0;b.br.spotT=0;T.rotT=M.clock+.6;if(q)q.br.rotNext={a,until:M.clock+2.8};/* rehearsed: the man it goes to is already looking for the runner */
   // his run: straight up his side, or diagonally into the middle behind them if that is where the grass is
   const sy=clamp(CFD.GC+vb*CFD.HH,CFD.Y0+90,CFD.Y1-90),su=Math.min(.8,ub+.02),dx=cX(t,Math.min(.82,ub+.06)),dy=CFD.GC+vb*CFD.HH*.25;
   const free=(x,y)=>Math.min(...M.ps.filter(o=>o.t!==t&&!o.red).map(o=>Math.hypot(o.x-x,o.y-y)));const diag=free(dx,dy)>free(cX(t,su),sy)+40&&free(dx,dy)>150;
-  a.br.run=diag?{x:dx,y:dy,until:M.clock+1.8}:{x:cX(t,su),y:sy,until:M.clock+1.8};if(M.rec)cmLog("rotate",{tm:t,a:a.id,b:b.id,c:c?c.id:-1,diag:diag?1:0,own:cU(t,a.x)<.45?1:0})}
+  a.br.run=diag?{x:dx,y:dy,until:M.clock+2.6}:{x:cX(t,su),y:sy,until:M.clock+2.6};
+  // the other two go all the way to their new spots too (B makes room, C fills behind) instead of drifting about near them
+  const go2=(z,r)=>{z.br.run={x:cX(t,r.bu),y:clamp(CFD.GC+r.bv*CFD.HH,CFD.Y0+90,CFD.Y1-90),until:M.clock+2.6}};go2(b,b.rot);if(c&&c.rot&&c.rot.until===until)go2(c,c.rot);if(M.rec)cmLog("rotate",{tm:t,a:a.id,b:b.id,c:c?c.id:-1,diag:diag?1:0,own:cU(t,a.x)<.45?1:0})}
 function cmStep(dt){const M=CM;if(!M||M.phase==="end")return;M.t+=dt;if(M.phase==="play"||M.phase==="restart")cmTacState();if(M.phase==="play")cmRotTick();
   if(M.phase==="goal"){if(M.clock-M.goalT>2.4){if(M.clock>=CFD.DUR){cmEnd();return}cmKickoff(M.goalTeam===0?1:0)}M.clock+=dt;cmMove(dt);cmBallStep(dt);return}
   if(M.phase==="half"){if(M.t-M.halfT>2.2){M.half=2;M.graceT=null;cmKickoff(1)}return}
@@ -800,7 +806,7 @@ function _cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.
       if(k==="l"&&(cDist(f,tg)<480||cmLongEdge(t,q,tg)+(M_r()-.5)*(1-cIQx(p,"a"))*1.1<0))continue;if(k==="l"&&!p.gk&&!(PS===2&&cU(t,p.x)<.55&&cU(t,q.x)>.55&&open>=150)&&!(T.press===0&&M.possTeam===t&&M.clock-(M.possT0||0)<3&&cU(t,p.x)<.5&&cU(t,q.x)>.5&&open>=140))continue;if((k==="t"||k==="l")&&prog<.25&&!(k==="l"&&Math.abs(q.x-cGX(t))<CFD.BOXD+60))continue;if(safe&&k==="t")continue;
       const box=Math.abs(tg.x-cGX(t))<CFD.BOXD+40&&Math.abs(tg.y-CFD.GC)<CFD.BOXH;
       const qs=Math.hypot(q.vx,q.vy),rcv=qs>150?((q.vx*(tg.x-f.x)+q.vy*(tg.y-f.y))/(qs*(l||1))):1,rcvPen=k==='l'?0:clamp((qs-150)/250,0,1)*(1-rcv)*.18*(1.2-cS(q.st.ctl)*.5);
-      let sc=-rcvPen-risky*.55*(cU(t,f.x)<.5?1.6:1)+.2+Math.min(Math.max(open,0),260)/260*.55+Math.min(lane,120)/120*.45+prog*(k==="g"?.6:.65)-(l>650?.25:0)+call+(k==="t"?run:0)-(k==="t"?(run?.3:.7):0)-(k==="l"?(box?.45:.75):0)+(k==="l"&&box?.35*(q.st.hea/70):0)-(cU(t,f.x)>.72&&(tg.x-f.x)*sg<-480?.9:0);
+      let sc=-rcvPen-risky*.55*(cU(t,f.x)<.5?1.6:1)+.2+Math.min(Math.max(open,0),260)/260*.55+Math.min(lane,120)/120*.45+prog*(k==="g"?.6:.65)-(l>650?.25:0)+call+(k==="t"?run:0)+(p.br.rotNext&&p.br.rotNext.a===q&&M.clock<p.br.rotNext.until?.5:0)-(k==="t"?(run?.3:.7):0)-(k==="l"?(box?.45:.75):0)+(k==="l"&&box?.35*(q.st.hea/70):0)-(cU(t,f.x)>.72&&(tg.x-f.x)*sg<-480?.9:0);
       if(p.br.from===q.id&&M.clock-(p.br.got??-9)<1.5&&!(q.br&&q.br.give&&q.br.give.mate===p.id&&q.vx*sg>80)){const mv=Math.hypot(q.x-(p.br.fx??q.x),q.y-(p.br.fy??q.y));sc-=clamp(.45-mv/250,0,.45)}
       {const qa=(q.st.dri+q.st.sho+q.st.pac+q.st.vis)/4,ta=TQ(t);sc+=clamp((qa-ta)/25,-.3,.35)*(cU(t,tg.x)>.45?1:.4)}// get it to your best player
       sc+=cFeed(q)*(cU(t,tg.x)>.4?1:.5);
@@ -825,7 +831,7 @@ function _cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.
       if(k==="l"){const crowd=M.ps.filter(o=>o.t!==t&&!o.red&&cDist(o,tg)<140).length;sc-=Math.max(0,crowd-1)*.3}
       if(np2){if(prog<.05&&open>110)sc+=.2+.3*iqA;else if(prog>.3)sc-=.3*(1.25-iqA)}
       if(!best||sc>best.sc)best={x:tg.x,y:tg.y,k,sc,q,dg:{ln:Math.round(lane-mis),op:Math.round(open-mis*.8),pg:+prog.toFixed(2)}}}
-    if(!safe&&!q.gk){const th=cmThroughFor(p,q);if(th){if(PS===2)th.sc+=.2;th.sc+=[-.25,0,.2][cThru(p)];th.sc+=(cPI(q,"ru",T.runs)-1)*.25+(M.possTeam===t&&M.clock-(M.possT0||0)<3?(T.trans===2?(cU(t,th.x)<.55&&M.clock-(M.possT0||0)<2&&!M.ps.some(o=>o.t!==t&&!o.gk&&!o.red&&cDist(o,p)<140)?-.1:.45):T.trans===0?-.3:0):0)+(q.br&&q.br.give&&q.br.give.mate===p.id&&M.clock<q.br.give.until?[.3,.6,.95][T.combo|0]:0);if(q.human)th.sc+=.08;th.sc+=cFeed(q);if(!best||th.sc>best.sc)best=th}}}
+    if(!safe&&!q.gk){const th=cmThroughFor(p,q);if(th){if(PS===2)th.sc+=.2;th.sc+=[-.25,0,.2][cThru(p)];th.sc+=(p.br.rotNext&&p.br.rotNext.a===q&&M.clock<p.br.rotNext.until?.5:0)+(cPI(q,"ru",T.runs)-1)*.25+(M.possTeam===t&&M.clock-(M.possT0||0)<3?(T.trans===2?(cU(t,th.x)<.55&&M.clock-(M.possT0||0)<2&&!M.ps.some(o=>o.t!==t&&!o.gk&&!o.red&&cDist(o,p)<140)?-.1:.45):T.trans===0?-.3:0):0)+(q.br&&q.br.give&&q.br.give.mate===p.id&&M.clock<q.br.give.until?[.3,.6,.95][T.combo|0]:0);if(q.human)th.sc+=.08;th.sc+=cFeed(q);if(!best||th.sc>best.sc)best=th}}}
   return best}
 // ---------- combination play ----------
 // give-and-go: pass, then sprint past your marker for the return ball
