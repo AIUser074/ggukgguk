@@ -309,7 +309,7 @@ function lavaArena(){if(xtL.la&&xtL.las===G.sd)return xtL.la;const c=genRace((G.
     plat(p,x,y,t){if(!p.top)return false;ctx.fillStyle="#000";roundRect(ctx,x-2,y-2,p.w+4,p.h+6,8);ctx.fill();ctx.fillStyle="#ffcf3d";roundRect(ctx,x,y,p.w,p.h,7);ctx.fill();
       ctx.textAlign="center";outlined(ctx,"꼭대기",x+p.w/2,y-14,"#ffcf3d",22,FONT_D,5);return true}};xtL.las=G.sd;return xtL.la}
 const lavaY=()=>{const t=Math.max(0,(nowMs()-G.st)/1000-4);return LV_H+40-(24*t+1.5*t*t)};
-addMode("lava",{name:"차오르는 용암",icon:"🌋",desc:"차오르는 용암 피해 위로 (플랫포머)",min:1,elim:true,opts:[],keys:["🌋 위로 올라가! 용암에 닿으면 탈락"]},{key:"lv",
+addMode("lava",{name:"차오르는 용암",icon:"🌋",desc:"차오르는 용암 피해 위로 (플랫포머)",min:1,elim:true,opts:[],keys:["🌋 위로 · 용암 닿으면 탈락"]},{key:"lv",
   arena(){return lavaArena()},
   start(){G.lv={s:1}},
   host(){const now=nowMs();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🌋");else if(now-G.st>80000)elimOver(alive,"🌋")},

@@ -27,7 +27,7 @@ addMode("tail",{name:"꼬리잡기",icon:"🦊",desc:"꼬리 뺏고 끝까지 �
   deco(t){const s=G.tl;if(!s)return;for(const p in s.h)drawTail(p,t,Date.now()<(s.cd[p]||0))},
   overlay(){const s=G.tl;if(!s)return;timerText(s.end);const sc={};for(const p of allPeers())sc[p]=s.t[p]||0;board(sc,v=>(v/1000).toFixed(1)+"초",70);
     const prot=Date.now()<(s.cd[myPeer]||0);
-    hint(s.h[myPeer]?(prot?"🦊 잠깐 무적! 도망가":"🦊 꼬리 지키기"):"🦊 꼬리 단 사람과 부딪히면 뺏기",s.h[myPeer]?"#ff8a2a":undefined)}
+    hint(s.h[myPeer]?(prot?"🦊 무적 · 도망":"🦊 꼬리 지키기"):"🦊 꼬리 단 사람과 부딪히면 뺏기",s.h[myPeer]?"#ff8a2a":undefined)}
 });
 
 // ================= 🪢 줄넘기 (sweeping bars: jump the low one, stay down for the high one) =================

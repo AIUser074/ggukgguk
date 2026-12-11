@@ -16,6 +16,8 @@
 - PWA: `manifest.json`(가로·전체화면), `sw.js`(페이지·version.txt는 항상 네트워크, `?v=` 파일·이모지·아이콘은 캐시), `js/pwa.js`(시작 화면 '앱으로 설치' 버튼, 앱 실행 시 가로 잠금), `icons/`(drawChar로 그린 캐릭터).
 - `net.js` — 방 통신. 기본은 자체 릴레이(`wss://ggukgguk-relay.jungmin4425.workers.dev`), 없으면 공개 MQTT. `?server=ws://...`로 바꿀 수 있음.
 - `js/` — `config`(모드 목록 MODES 등) · `core`(방·호스트·판 진행 G) · `play`(조작) · `draw`(캐릭터 그리기) · `ui`(시작 화면·방 화면·패널) · `uix`(디자인 v2, 방 메뉴 탭) · `bots`/`botai`/`botmind`(봇) · 모드별 파일들 · `cosmetics`(꾸미기) · `audio`/`sfxdata`/`music` · `mobile` · `main`(프레임 루프).
+  - `light.js` — 가벼운 파티 게임(파티 로테이션 포함): 두더지 밟기(mole) · 얼음땡(frz) · 찰칵(snap) · 풍선 지키기(bal) · 꾹꾹 컬링(curl) · 색깔 기억 발판(memo, 탑다운).
+  - `medium.js` — 중간 게임: 꾹꾹 기차(train) · 광산 레이스(mine) · 다가오는 벽(wall) · 재난 생존(disas) · 팀 릴레이(relay) · 피구(dball).
 - `relay/` — Cloudflare Worker (`src/index.js`, `wrangler.toml`).
   - `Room`(방마다 Durable Object): 위치·이벤트 중계, 방 설정(이름·최대 인원 2~24·비밀번호 해시), 방장(가장 오래 있던 사람)만 설정 변경, 방이 비면 설정 초기화. 기본방 `main`은 이름·비번 변경 불가.
   - `RoomList`: 열린 방 목록(`GET /rooms`). 45초 소식 없는 방은 빠짐.
@@ -51,6 +53,7 @@
 - `bash tools/test/serve.sh` — 로컬 서버(8766)
 - 로컬 릴레이: `cd relay && echo LOG_KEY=localtest > .dev.vars && npx --yes wrangler@3 dev --local --port 8799`
 - `node tools/test/smoke.js` — 방 입장 스모크(PC·모바일, 에러 0 확인)
+- `MODES=mole,frz BOTS=3 node tools/test/modes_auto.js` — 봇이랑 한 판씩 끝까지 자동 플레이(끝나는지·에러·결과, 스크린샷 /tmp/shots/auto_<모드>.png). 로컬 릴레이 필요. 새 게임 넣으면 꼭 돌릴 것.
 - `node tools/test/rooms_e2e.js` — 방 만들기·목록·비번 틀림/맞음·링크 입장·인원 초과·방장 설정 변경·방장 승계 (로컬 릴레이 필요). 라이브로 돌릴 땐 `BASE=https://aiuser074.github.io/ggukgguk/ SRV= API=https://ggukgguk-relay.jungmin4425.workers.dev`
 - Playwright·Chromium은 클라우드 세션에 설치돼 있음(`require('playwright')`).
 
