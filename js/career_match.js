@@ -840,7 +840,8 @@ function _cmBestPass(p,safe){const M=CM,t=p.t,sg=cSg(t),T=M.teams[t].tac,f={x:M.
       if(k==="l"&&(cDist(f,tg)<480||cmLongEdge(t,q,tg)+(M_r()-.5)*(1-cIQx(p,"a"))*1.1<0))continue;if(k==="l"&&!p.gk&&!(PS===2&&cU(t,p.x)<.55&&cU(t,q.x)>.55&&open>=150)&&!(T.press===0&&M.possTeam===t&&M.clock-(M.possT0||0)<3&&cU(t,p.x)<.5&&cU(t,q.x)>.5&&open>=140))continue;if((k==="t"||k==="l")&&prog<.25&&!(k==="l"&&Math.abs(q.x-cGX(t))<CFD.BOXD+60))continue;if(safe&&k==="t")continue;
       const box=Math.abs(tg.x-cGX(t))<CFD.BOXD+40&&Math.abs(tg.y-CFD.GC)<CFD.BOXH;
       const qs=Math.hypot(q.vx,q.vy),rcv=qs>150?((q.vx*(tg.x-f.x)+q.vy*(tg.y-f.y))/(qs*(l||1))):1,rcvPen=k==='l'?0:clamp((qs-150)/250,0,1)*(1-rcv)*.18*(1.2-cS(q.st.ctl)*.5);
-      let sc=-rcvPen-risky*.55*(cU(t,f.x)<.5?1.6:1)+.2+Math.min(Math.max(open,0),260)/260*.55+Math.min(lane,120)/120*.45+prog*(k==="g"?.6:.65)-(l>650?.25:0)+call+(k==="t"?run:0)+(p.br.rotNext&&p.br.rotNext.a===q&&M.clock<p.br.rotNext.until?.5:0)-(k==="t"?(run?.3:.7):0)-(k==="l"?(box?.45:.75):0)+(k==="l"&&box?.35*(q.st.hea/70):0)-(cU(t,f.x)>.72&&(tg.x-f.x)*sg<-480?.9:0);
+      const xgT=k==="g"&&box&&cU(t,tg.x)>.82?(()=>{const d=Math.hypot(cGX(t)-tg.x,CFD.GC-tg.y)/40,an=cGoalAng(t,tg);return 1/(1+Math.exp(-(-2.55+2.8*an-.07*d)))*clamp(open/70,.25,1)})():0;/* a pass into the box is worth the chance it gives the man receiving it */
+      let sc=xgT*2.2-rcvPen-risky*.55*(cU(t,f.x)<.5?1.6:1)+.2+Math.min(Math.max(open,0),260)/260*.55+Math.min(lane,120)/120*.45+prog*(k==="g"?.6:.65)-(l>650?.25:0)+call+(k==="t"?run:0)+(p.br.rotNext&&p.br.rotNext.a===q&&M.clock<p.br.rotNext.until?.5:0)-(k==="t"?(run?.3:.7):0)-(k==="l"?(box?.45:.75):0)+(k==="l"&&box?.35*(q.st.hea/70):0)-(cU(t,f.x)>.72&&(tg.x-f.x)*sg<-480?.9:0);
       if(p.br.from===q.id&&M.clock-(p.br.got??-9)<1.5&&!(q.br&&q.br.give&&q.br.give.mate===p.id&&q.vx*sg>80)){const mv=Math.hypot(q.x-(p.br.fx??q.x),q.y-(p.br.fy??q.y));sc-=clamp(.45-mv/250,0,.45)}
       {const qa=(q.st.dri+q.st.sho+q.st.pac+q.st.vis)/4,ta=TQ(t);sc+=clamp((qa-ta)/25,-.3,.35)*(cU(t,tg.x)>.45?1:.4)}// get it to your best player
       sc+=cFeed(q)*(cU(t,tg.x)>.4?1:.5);
@@ -991,6 +992,16 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     const car=own||B;
     if(br.run&&(M.clock>br.run.until||(own?own.t!==t:!(M.kick&&M.kick.by.t===t&&M.clock-M.kick.t<1.6)))){br.run=null;br.runCd=M.clock+1.5}
     const koS=M.koKick!=null?M.clock-M.koKick:9;
+    // attack the box: a team-mate on the ball wide near their byline means bodies in the box — one to the near post, one to the cut-back
+    // spot (arriving, not standing there), one to the far post, and one waiting on the edge for the second ball
+    if(own&&own.t===t&&own!==p&&!own.gk&&M.phase==="play"){const gx=cGX(t),ax=Math.abs(own.x-gx),ay=Math.abs(own.y-CFD.GC);
+      if(ax<CFD.BOXD+320&&ay>CFD.GH*.55){const BX=M.boxC||(M.boxC={}),key=M.clock+"|"+t;let A=BX[t];
+        if(!A||A.k!==key){const sd=Math.sign(own.y-CFD.GC)||1,sg2=cSg(t),RS=cmRest(t),n=clamp(2+[-1,0,1][T.runs??1]+(ax<CFD.BOXD+60?1:0),1,4),
+            S=[{x:gx-sg2*60,y:CFD.GC+sd*CFD.GH*.3},{x:gx-sg2*230,y:CFD.GC+sd*CFD.GH*.05},{x:gx-sg2*90,y:CFD.GC-sd*CFD.GH*.55},{x:gx-sg2*(CFD.BOXD+90),y:CFD.GC-sd*50}].slice(0,n),
+            C=mates.filter(q=>q!==own&&!q.red&&!q.gk&&!RS.has(q)&&!q.human&&cU(t,q.x)>.5),as={};
+          for(const sp of S){let bq=null,bd=1e9;for(const q of C){if(as[q.id])continue;const d=cDist(q,sp);if(d<bd){bd=d;bq=q}}if(bq)as[bq.id]=sp}
+          A=BX[t]={k:key,as}}
+        const sp=A.as[p.id];if(sp){br.mode="box";const lead=cDist(p,sp)>140;go(sp.x,sp.y,10,lead,1);face(own.x,own.y);return}}}
     // counter support: the nearest man behind the ball breaks past it into the other channel, so the carrier isn't alone when he gets there
     // counter: the moment we win it in our half with "즉시 전진", the two furthest-forward men break for the grass behind their line at once
     if(!br.run&&koS>5&&own&&own.t===t&&own!==p&&!own.gk&&(T.trans|0)===2&&M.possTeam===t&&M.clock-(M.possT0||0)<1.2&&cU(t,own.x)<.6&&!cmRest(t).has(p)&&!cmIsOff(p)){
