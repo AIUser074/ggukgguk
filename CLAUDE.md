@@ -9,9 +9,11 @@
 - 고친 건 직접 실행·확인(스크린샷, 테스트)한 다음에 보고. 작업 중에는 지금 뭘 하는지 중간중간 짧게 보고.
 - 테스트·시뮬은 시작할 때 예상 시간, 중간에 진행 막대(▓▓░░ 40%)로 보고.
 - 디자인은 "AI 티 안 나게", PC와 모바일 둘 다 확인.
+- **UI 문구는 짧은 명사형**(예: `승리 조건: 3점`, `인원 초과`, `탈락 · 관전 중`). 반말·존댓말 문장, 긴 설명 금지. 효과 외침(꽈당!·슛!)과 봇 채팅 대사는 예외.
 
 ## 구조
 - `index.html` — 페이지 전체. 스크립트는 `?v=N`으로 캐시를 깬다(배포 때 bump.sh가 올림). 끝에 새 버전 감지 스크립트(`BUILD`).
+- PWA: `manifest.json`(가로·전체화면), `sw.js`(페이지·version.txt는 항상 네트워크, `?v=` 파일·이모지·아이콘은 캐시), `js/pwa.js`(시작 화면 '앱으로 설치' 버튼, 앱 실행 시 가로 잠금), `icons/`(drawChar로 그린 캐릭터).
 - `net.js` — 방 통신. 기본은 자체 릴레이(`wss://ggukgguk-relay.jungmin4425.workers.dev`), 없으면 공개 MQTT. `?server=ws://...`로 바꿀 수 있음.
 - `js/` — `config`(모드 목록 MODES 등) · `core`(방·호스트·판 진행 G) · `play`(조작) · `draw`(캐릭터 그리기) · `ui`(시작 화면·방 화면·패널) · `uix`(디자인 v2, 방 메뉴 탭) · `bots`/`botai`/`botmind`(봇) · 모드별 파일들 · `cosmetics`(꾸미기) · `audio`/`sfxdata`/`music` · `mobile` · `main`(프레임 루프).
 - `relay/` — Cloudflare Worker (`src/index.js`, `wrangler.toml`).
