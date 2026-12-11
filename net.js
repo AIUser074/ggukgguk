@@ -24,16 +24,21 @@ window.createNetRoom = function(code){
     // ---- own relay over a plain WebSocket ----
     let ws=null,retry=500,denied=false;
     // a password room: the password typed on the title screen rides along (and re-locks the room if we come back to it empty)
-    let pw="";try{const k=sessionStorage.getItem("kk-pw");if(k){const o=JSON.parse(k);if(o&&o.room===code)pw=String(o.pw||"")}}catch(e){}
+    let pw="",mk=null;try{const k=sessionStorage.getItem("kk-pw");if(k){const o=JSON.parse(k);if(o&&o.room===code)pw=String(o.pw||"")}
+      const n=sessionStorage.getItem("kk-new");if(n){const o=JSON.parse(n);if(o&&o.room===code){mk=o;pw=String(o.pw||"")}}}catch(e){}
+    // the room's settings (name, head count, 🔒, who owns it) come with "hi" and again whenever they change
+    const setCfg=c=>{if(!c)return;window.kkRoomCfg=c;try{window.dispatchEvent(new CustomEvent("kkcfg",{detail:c}))}catch(e){}};
     const open=()=>{
       if(denied)return;
-      const qp=pw?"?pw="+encodeURIComponent(pw)+"&new=1":"";
+      const qs2=new URLSearchParams();if(pw)qs2.set("pw",pw);if(mk){qs2.set("new","1");if(mk.name)qs2.set("name",mk.name);if(mk.max)qs2.set("max",mk.max)}else if(pw)qs2.set("new","1");
+      const qp=qs2.toString()?"?"+qs2:"";
       try{ws=new WebSocket(server.replace(/\/$/,"")+"/room/"+encodeURIComponent(code)+qp)}catch(e){setTimeout(open,retry);return}
       ws.onmessage=ev=>{
         let d;try{d=JSON.parse(ev.data)}catch(e){return}
         if(!d)return;
         if(d.t==="denied"){denied=true;try{ws.close()}catch(e){}if(typeof window.kkDenied==="function")window.kkDenied(d.why);return}
-        if(d.t==="hi"){uid=String(d.id);table.clear();for(const [id,p] of d.peers||[])table.set(String(id),{p,t:Date.now()});retry=500;dirty=true;setConn(true);firePeers()}
+        if(d.t==="cfg"){setCfg(d.cfg);return}
+        if(d.t==="hi"){setCfg(d.cfg);uid=String(d.id);table.clear();for(const [id,p] of d.peers||[])table.set(String(id),{p,t:Date.now()});retry=500;dirty=true;setConn(true);firePeers()}
         else if(d.t==="p")gotPresence(String(d.id),d.p);
         else if(d.t==="x")gotLeave(String(d.id));
         else if(d.t==="e")dispatch(String(d.topic),d.data,String(d.from||""));
@@ -46,6 +51,7 @@ window.createNetRoom = function(code){
     const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
     sendPresence=p=>tx({t:"p",p});
     sendEvent=(topic,data)=>tx({t:"e",topic,data});
+    window.kkSendCfg=c=>{tx({t:"cfg",cfg:c});if(c&&typeof c.pw==="string"){pw=c.pw;try{sessionStorage.setItem("kk-pw",JSON.stringify({room:code,pw}))}catch(e){}}};
     setInterval(()=>tx({t:"ping",ts:performance.now()}),2000);
     // the relay keeps everyone's latest presence, so no heartbeat is needed: silence just means standing still
     // fewer updates per second the fuller the room: every message is billed by the relay

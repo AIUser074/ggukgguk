@@ -30,22 +30,36 @@ export default {
 const MAX_MSG = 4096, MAX_PEERS = 24;
 
 export class Room extends DurableObject {
+  // room settings, Among Us style: the one who makes it names it, caps the head count and may lock it with a password.
+  // They live while anyone is in; when the room empties it forgets them (the code can be reused as a fresh room).
+  async cfgGet() {
+    if (this.cfg) return this.cfg;
+    const c = await this.ctx.storage.get("cfg");
+    this.cfg = c || { name: this.room === "main" ? "기본방" : "", max: MAX_PEERS, lock: false };
+    return this.cfg;
+  }
   async fetch(req) {
-    if (this.ctx.getWebSockets().length >= MAX_PEERS) return new Response("room full", { status: 429 });
     const pair = new WebSocketPair();
     const [client, server] = Object.values(pair);
     const id = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
     this.room = req.headers.get("x-room") || this.room || "?";
-    // password rooms: the first one in may set a password (?pw=..&new=1); later arrivals need it. It goes when the room empties.
-    const q = new URL(req.url).searchParams, pw = (q.get("pw") || "").slice(0, 32), live = this.ctx.getWebSockets().length;
-    let hash = live ? await this.ctx.storage.get("pw") : null;
-    if (!live && hash !== undefined) { await this.ctx.storage.delete("pw"); hash = null; }
-    if (!live && pw && q.get("new") === "1" && this.room !== "main") { hash = await sha(this.room + "|" + pw); await this.ctx.storage.put("pw", hash); }
-    if (hash && (await sha(this.room + "|" + pw)) !== hash) {
-      server.accept(); server.send(JSON.stringify({ t: "denied", why: pw ? "wrong" : "need" })); server.close(4003, "password");
-      return new Response(null, { status: 101, webSocket: client });
+    const q = new URL(req.url).searchParams, pw = (q.get("pw") || "").slice(0, 32);
+    const live = this.ctx.getWebSockets().filter(w => w.readyState === 1).length;
+    const deny = why => { server.accept(); server.send(JSON.stringify({ t: "denied", why })); server.close(4003, why); return new Response(null, { status: 101, webSocket: client }); };
+    if (!live) {
+      // first one in: a fresh room. ?new=1 carries the maker's settings
+      await this.ctx.storage.delete(["pw", "cfg"]); this.cfg = null;
+      const c = { name: this.room === "main" ? "기본방" : "", max: MAX_PEERS, lock: false };
+      if (q.get("new") === "1" && this.room !== "main") {
+        c.name = clean(q.get("name") || "");
+        c.max = clampN(+q.get("max") || MAX_PEERS, 2, MAX_PEERS);
+        if (pw) { await this.ctx.storage.put("pw", await sha(this.room + "|" + pw)); c.lock = true; }
+      }
+      this.cfg = c; await this.ctx.storage.put("cfg", c);
     }
-    this.locked = !!hash;
+    const cfg = await this.cfgGet();
+    if (live >= Math.min(cfg.max || MAX_PEERS, MAX_PEERS)) return deny("full");
+    if (cfg.lock) { const h = await this.ctx.storage.get("pw"); if (h && (await sha(this.room + "|" + pw)) !== h) return deny(pw ? "wrong" : "need"); }
     this.ctx.acceptWebSocket(server);
     server.serializeAttachment({ id, p: null, t0: Date.now(), room: this.room });
     const peers = [];
@@ -54,10 +68,18 @@ export class Room extends DurableObject {
       const a = ws.deserializeAttachment();
       if (a && a.p) peers.push([a.id, a.p]);
     }
-    server.send(JSON.stringify({ t: "hi", id, peers }));
+    server.send(JSON.stringify({ t: "hi", id, peers, cfg: this.pub(cfg) }));
+    this.broadcast(JSON.stringify({ t: "cfg", cfg: this.pub(cfg) }), server);
     this.report(true).catch(() => {});
     return new Response(null, { status: 101, webSocket: client });
   }
+  // the owner is whoever has been in longest (the maker, then the next in line if they leave)
+  owner(except) {
+    let o = null;
+    for (const w of this.ctx.getWebSockets()) { if (w === except || w.readyState !== 1) continue; const a = w.deserializeAttachment(); if (a && (!o || a.t0 < o.t0)) o = a; }
+    return o ? o.id : null;
+  }
+  pub(cfg, except) { return { name: cfg.name || "", max: cfg.max || MAX_PEERS, lock: !!cfg.lock, owner: this.owner(except), code: this.room }; }
   broadcast(msg, except) {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === except) continue;
@@ -78,6 +100,18 @@ export class Room extends DurableObject {
       this.broadcast(JSON.stringify({ t: "p", id: a.id, p: d.p }), ws);
       return;
     }
+    if (d.t === "cfg" && d.cfg && typeof d.cfg === "object") {
+      // only the owner changes the room: name, head count (never below who's in), password ("" = open)
+      if (a.id !== this.owner() || this.room === "main") return;
+      const cfg = await this.cfgGet(), c = d.cfg, live = this.ctx.getWebSockets().filter(w => w.readyState === 1).length;
+      if (typeof c.name === "string") cfg.name = clean(c.name);
+      if (c.max != null) cfg.max = clampN(+c.max || MAX_PEERS, Math.max(2, live), MAX_PEERS);
+      if (typeof c.pw === "string") { const pw = c.pw.slice(0, 32); if (pw) { await this.ctx.storage.put("pw", await sha(this.room + "|" + pw)); cfg.lock = true } else { await this.ctx.storage.delete("pw"); cfg.lock = false } }
+      this.cfg = cfg; await this.ctx.storage.put("cfg", cfg);
+      this.broadcast(JSON.stringify({ t: "cfg", cfg: this.pub(cfg) }));
+      this.report(true).catch(() => {});
+      return;
+    }
     if (d.t === "e" && typeof d.topic === "string") {
       this.broadcast(JSON.stringify({ t: "e", topic: d.topic.slice(0, 32), data: d.data, from: a.id }));
     }
@@ -92,7 +126,8 @@ export class Room extends DurableObject {
       if (a.p && a.p.n && !a.gone) { a.gone = 1; this.log(a, "leave", { n: name(a.p.n), sec: Math.round((Date.now() - (a.t0 || Date.now())) / 1000), left: this.ctx.getWebSockets().length - 1 }); }
     }
     const n = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === 1).length;
-    if (!n) { this.locked = false; this.ctx.waitUntil(this.ctx.storage.delete("pw").catch(() => {})); }
+    if (!n) { this.cfg = null; this.ctx.waitUntil(this.ctx.storage.delete(["pw", "cfg"]).catch(() => {})); }
+    else this.cfgGet().then(cfg => this.broadcast(JSON.stringify({ t: "cfg", cfg: this.pub(cfg, ws) }), ws)).catch(() => {});
     this.report(true, n).catch(() => {});
   }
   // tell the room list how this room is doing (at most every 8 s unless something changed)
@@ -100,9 +135,9 @@ export class Room extends DurableObject {
     const now = Date.now();
     if (!force && now - (this.lastRep || 0) < 8000) return;
     this.lastRep = now;
-    if (this.locked === undefined) this.locked = !!(await this.ctx.storage.get("pw"));
     const n = nOverride ?? this.ctx.getWebSockets().filter(w => w.readyState === 1).length;
-    const body = JSON.stringify({ room: this.room || "?", n, mode: this.mode || null, ph: this.ph || null, host: this.host || null, lock: !!this.locked, ts: now });
+    const cfg = n ? await this.cfgGet() : {};
+    const body = JSON.stringify({ room: this.room || "?", n, name: cfg.name || "", max: cfg.max || MAX_PEERS, mode: this.mode || null, ph: this.ph || null, host: this.host || null, lock: !!cfg.lock, ts: now });
     try { this.ctx.waitUntil(this.env.LIST.get(this.env.LIST.idFromName("list")).fetch("https://list/put", { method: "POST", body }).catch(() => {})); } catch (e) {}
   }
   // what goes in the log is read off the presence everyone already sends: names, chat bubbles (e/et), and the host's game state (G)
@@ -129,6 +164,10 @@ export class Room extends DurableObject {
   }
 }
 const name = n => String(n ?? "").slice(0, 16);
+const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+// room names are shown to everyone (kids): strip control characters, cap the length, blank out swear words
+const BAD = ["씨발","시발","ㅅㅂ","ㅆㅂ","씹","병신","ㅂㅅ","좆","존나","졸라","개새","새끼","니애미","느금","애미","에미","섹스","야동","fuck","shit","bitch","sex"];
+const clean = t => { let s = String(t ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 16); for (const w of BAD) s = s.replace(new RegExp(w, "gi"), "*".repeat(w.length)); return s; };
 async function sha(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 
 // the open-room list: rooms report in; anything quiet for 45 s or empty drops off
@@ -143,7 +182,7 @@ export class RoomList extends DurableObject {
     }
     if (url.pathname === "/get") {
       const now = Date.now(), out = [];
-      for (const [k, v] of this.rooms) { if (now - v.ts > 45000 || !(v.n > 0)) { this.rooms.delete(k); continue } out.push({ room: v.room, n: v.n, mode: v.mode, ph: v.ph, host: v.host, lock: v.lock }); }
+      for (const [k, v] of this.rooms) { if (now - v.ts > 45000 || !(v.n > 0)) { this.rooms.delete(k); continue } out.push({ room: v.room, name: v.name || "", n: v.n, max: v.max || 24, mode: v.mode, ph: v.ph, host: v.host, lock: v.lock }); }
       out.sort((a, b) => b.n - a.n);
       return new Response(JSON.stringify(out.slice(0, 40)));
     }

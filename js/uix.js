@@ -144,13 +144,26 @@ renderPanel=function(){_rpUX();const body=$("panelBody");if($("panel").hidden||b
   const RM=el("div",{class:"proom"});
   if(room){const btns=[...room.querySelectorAll(".row>button")],codeRow=room.querySelector(".row[hidden]")||room.querySelectorAll(".row")[1];
     const [bNew,bOther,bLeave]=btns;
-    RM.append(el("div",{class:"rcard"},el("small",{text:"지금 있는 방"}),el("b",{text:ROOM}),
+    const C=roomCfg(),mine=C.owner&&C.owner===myPeer&&ROOM!=="main",hn=humans();
+    RM.append(el("div",{class:"rcard"},el("small",{text:"지금 있는 방"}),el("b",{text:(C.lock?"🔒 ":"")+roomTitle()}),
+      el("div",{class:"rmeta"},el("span",{text:`#${ROOM}`}),el("span",{text:`👥 ${hn}/${C.max||24}명`}),el("span",{text:C.lock?"🔒 비밀번호 방":"🔓 누구나"}),mine?el("span",{class:"rown",text:"👑 내가 방장"}):null),
       el("button",{class:"btn big primary",onclick:()=>{copyLink();const t=RM.querySelector(".rcard .btn");t.textContent="✅ 복사됐어! 친구한테 보내";setTimeout(()=>{t.textContent="🔗 초대 링크 복사"},1800)}},"🔗 초대 링크 복사")));
+    // the owner can rename the room, change the head count (not below who's here) and set / clear the password
+    if(mine){let mx=C.max||24;const nm=el("input",{class:"code-in",value:C.name||"",maxlength:16,placeholder:"방 이름","aria-label":"방 이름"}),cnt=el("b",{class:"rf-n",text:mx+"명"}),
+        st=d=>{mx=Math.max(Math.max(2,hn),Math.min(24,mx+d));cnt.textContent=mx+"명"},pw=el("input",{class:"code-in",type:"password",maxlength:32,placeholder:C.lock?"새 비밀번호 (그대로 두려면 비워)":"비밀번호 (비우면 누구나)","aria-label":"비밀번호"}),
+        open=el("label",{class:"rf-chk"},el("input",{type:"checkbox"}),el("span",{text:"비밀번호 풀기"}));
+      for(const i of [nm,pw])i.addEventListener("keydown",e=>e.stopPropagation());
+      const save=el("button",{class:"btn",onclick:()=>{const c={name:nm.value.trim(),max:mx};if(open.querySelector("input").checked)c.pw="";else if(pw.value.trim())c.pw=pw.value.trim();if(window.kkSendCfg)window.kkSendCfg(c);save.textContent="✅ 저장됐어";setTimeout(()=>{save.textContent="저장"},1500)}},"저장");
+      RM.append(el("div",{class:"rform rset"},el("h4",{text:"⚙ 방 설정"}),el("label",{class:"rf-l"},el("span",{text:"방 이름"}),nm),
+        el("div",{class:"rf-l"},el("span",{text:"인원"}),el("div",{class:"rf-step"},el("button",{class:"btn sm",onclick:()=>st(-1)},"−"),cnt,el("button",{class:"btn sm",onclick:()=>st(1)},"＋"))),
+        el("label",{class:"rf-l"},el("span",{text:"🔒 비밀번호"}),pw),C.lock?open:null,save))}
+    else if(ROOM!=="main")RM.append(el("p",{class:"muted",style:"text-align:center",text:"방 설정은 방장만 바꿀 수 있어"}));
     const grid=el("div",{class:"rgrid"});
-    if(bNew){bNew.className="btn big rnew";bNew.innerHTML="<span>＋</span>새 방 만들기";grid.append(bNew)}
+    if(bNew){/* a fresh button: the old one's click made a random room straight away */const f=roomForm(c=>gotoRoom(c),{compact:true});f.hidden=true;f.classList.add("rnewf");
+      const nb=el("button",{class:"btn big rnew",onclick:()=>{f.hidden=!f.hidden;if(!f.hidden)f.querySelector("input").focus()}});nb.innerHTML="<span>＋</span>새 방 만들기";bNew.remove();grid.append(nb);RM.__nf=f}
     if(bOther){bOther.className="btn big rother";bOther.innerHTML="<span>#</span>코드로 다른 방";grid.append(bOther)}
     if(bLeave){bLeave.className="btn big danger rleave";bLeave.innerHTML="<span>🚪</span>방 나가기";grid.append(bLeave)}
-    RM.append(grid);if(codeRow){codeRow.classList.add("rcode");RM.append(codeRow)}
+    RM.append(grid);if(RM.__nf)RM.append(RM.__nf);if(codeRow){codeRow.classList.add("rcode");RM.append(codeRow)}
     room.hidden=true;RM.append(room)} /* the emptied section stays in the body so bots.js doesn't add it again */
   body.append(el("div",{class:"pcols"+(L.children.length?"":" one")},L,R),P,RM);
   // header tabs (built once, counts refreshed every render)
