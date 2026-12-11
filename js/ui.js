@@ -140,6 +140,7 @@ function buildTitle(){
   if(code&&needPw!==code)fetch(KK_HTTP()+"/rooms",{cache:"no-store"}).then(r=>r.json()).then(R=>{const r=R.find(x=>x.room===code);if(r&&r.lock)linkRow.hidden=false}).catch(()=>{});
   j.append(el("button",{class:"btn big primary",onclick:()=>code?goRoom(code,linkPw.value):showRooms()},code?`▶ ${code} 방 들어가기`:"▶ 시작"),linkRow);
   if(code)j.append(el("div",{class:"row center"},el("button",{class:"btn ghost",onclick:()=>{history.replaceState(null,"",location.pathname+location.search);buildTitle()}},"다른 방 고르기")));
+  if(typeof installBtn==="function")j.append(el("div",{class:"row center install-row"},installBtn()));
   j.append(el("p",{class:"privacy-note",style:"margin:10px 0 0;font-size:12px;opacity:.7;text-align:center",text:"게임을 더 재밌게 고치려고 채팅과 놀이 기록(닉네임·한 판 결과)을 30일 동안 저장해요"}));
 }
 const titlePw=ph=>el("input",{class:"code-in",type:"password",placeholder:ph||"비밀번호",maxlength:32,autocomplete:"off","aria-label":"비밀번호"});

@@ -2,6 +2,7 @@
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1b1530"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="꾹꾹">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/favicon.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>꾹꾹 대기실</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Black+Han+Sans&display=swap">
@@ -267,10 +268,12 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
   .touch.in .status{flex-direction:column;gap:2px;font-size:11px;text-align:center}
 }
 @media (max-width:640px){.tools{margin-left:0}.krow{grid-template-columns:1fr 80px 80px}}
+.install-row:has(.install-btn[hidden]){display:none}.install-wrap{display:flex;flex-direction:column;align-items:center;gap:6px}.install-hint{margin:0;font-size:13px;color:#5a4a8a;text-align:center}.install-hint b{color:#6b4ff0;font-weight:400}
+@media (max-height:520px){.title-card{position:relative}.install-row{position:absolute;top:10px;right:12px;margin:0;z-index:2}.install-wrap{align-items:flex-end}.install-btn{font-size:12px;padding:3px 10px}.install-hint{max-width:230px;text-align:right;background:#fff;border:2px solid #000;border-radius:10px;padding:6px 8px;font-size:12px}}.install-row{margin-top:8px}.install-btn{font-size:14px;padding:5px 14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="net.js?v=229"></script>
+<script src="net.js?v=230"></script>
 </head><body>
 <div class="wrap">
   <header class="bar">
@@ -314,47 +317,48 @@ input[type=range]{flex:1;min-width:160px;accent-color:var(--accent)}
 <div class="modal" id="settings" hidden><div class="sheet" role="dialog" aria-label="설정"><header><h2>⚙ 설정</h2><button class="x" data-close aria-label="닫기">✕</button></header>
   <nav class="tabs" role="tablist"><button data-tab="char" role="tab">🙂 캐릭터</button><button data-tab="keys" role="tab">⌨ 조작키</button><button data-tab="etc" role="tab">⋯ 기타</button></nav>
   <div class="sheet-body" id="setBody"></div></div></div>
-<script src="js/emoji.js?v=229"></script>
-<script src="js/censor.js?v=229"></script>
-<script src="js/config.js?v=229"></script>
-<script src="js/core.js?v=229"></script>
-<script src="js/play.js?v=229"></script>
-<script src="js/draw.js?v=229"></script>
-<script src="js/maps.js?v=229"></script>
-<script src="js/ui.js?v=229"></script>
-<script src="js/oxq.js?v=229"></script>
-<script src="js/modes.js?v=229"></script>
-<script src="js/social.js?v=229"></script>
-<script src="js/party.js?v=229"></script>
-<script src="js/sfxdata.js?v=229"></script>
-<script src="js/audio.js?v=229"></script>
-<script src="js/topdown.js?v=229"></script>
-<script src="js/mapgen.js?v=229"></script>
-<script src="js/bots.js?v=229"></script>
-<script src="js/modes2.js?v=229"></script>
-<script src="js/squid.js?v=229"></script>
-<script src="js/duel.js?v=229"></script>
-<script src="js/royale.js?v=229"></script>
-<script src="js/roles.js?v=229"></script>
-<script src="js/cosmetics.js?v=229"></script>
-<script src="js/treasure.js?v=229"></script>
-<script src="js/timecap.js?v=229"></script>
-<script src="js/botai.js?v=229"></script>
-<script src="js/bus.js?v=229"></script>
-<script src="js/obby.js?v=229"></script>
-<script src="js/obby2.js?v=229"></script>
-<script src="js/chicken.js?v=229"></script>
-<script src="js/kart.js?v=229"></script>
-<script src="js/music.js?v=229"></script>
-<script src="js/botmind.js?v=229"></script>
-<script src="js/btnlbl.js?v=229"></script>
-<script src="js/tsoccer.js?v=229"></script>
-<script src="js/mobile.js?v=229"></script>
-<script src="js/main.js?v=229"></script>
-<script src="js/uix.js?v=229"></script>
+<script src="js/emoji.js?v=230"></script>
+<script src="js/censor.js?v=230"></script>
+<script src="js/config.js?v=230"></script>
+<script src="js/core.js?v=230"></script>
+<script src="js/play.js?v=230"></script>
+<script src="js/draw.js?v=230"></script>
+<script src="js/maps.js?v=230"></script>
+<script src="js/ui.js?v=230"></script>
+<script src="js/oxq.js?v=230"></script>
+<script src="js/modes.js?v=230"></script>
+<script src="js/social.js?v=230"></script>
+<script src="js/party.js?v=230"></script>
+<script src="js/sfxdata.js?v=230"></script>
+<script src="js/audio.js?v=230"></script>
+<script src="js/topdown.js?v=230"></script>
+<script src="js/mapgen.js?v=230"></script>
+<script src="js/bots.js?v=230"></script>
+<script src="js/modes2.js?v=230"></script>
+<script src="js/squid.js?v=230"></script>
+<script src="js/duel.js?v=230"></script>
+<script src="js/royale.js?v=230"></script>
+<script src="js/roles.js?v=230"></script>
+<script src="js/cosmetics.js?v=230"></script>
+<script src="js/treasure.js?v=230"></script>
+<script src="js/timecap.js?v=230"></script>
+<script src="js/botai.js?v=230"></script>
+<script src="js/bus.js?v=230"></script>
+<script src="js/obby.js?v=230"></script>
+<script src="js/obby2.js?v=230"></script>
+<script src="js/chicken.js?v=230"></script>
+<script src="js/kart.js?v=230"></script>
+<script src="js/music.js?v=230"></script>
+<script src="js/botmind.js?v=230"></script>
+<script src="js/btnlbl.js?v=230"></script>
+<script src="js/tsoccer.js?v=230"></script>
+<script src="js/pwa.js?v=230"></script>
+<script src="js/mobile.js?v=230"></script>
+<script src="js/main.js?v=230"></script>
+<script src="js/uix.js?v=230"></script>
 <script>
 // new build on the server? reload by itself in the lobby, or say so during a game (the browser can keep the old page ~10 min)
-(function(){const BUILD=229;let told=false;async function chk(){try{const r=await fetch("version.txt?t="+Date.now(),{cache:"no-store"});const v=parseInt(await r.text(),10);if(!(v>BUILD))return;
+(function(){const BUILD=230;let told=false;async function chk(){try{const r=await fetch("version.txt?t="+Date.now(),{cache:"no-store"});const v=parseInt(await r.text(),10);if(!(v>BUILD))return;
   if(typeof G!=="undefined"&&G.ph!=="play"&&G.ph!=="end"){location.reload();return}if(!told&&typeof toast==="function"){told=true;toast("🔄 새 버전이 나왔어! 이 판 끝나면 새로고침 해줘")}}catch(e){}}
   setTimeout(chk,4000);setInterval(chk,60000)})();
 </script>
