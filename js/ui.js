@@ -117,6 +117,7 @@ function buildTitle(){
     el("button",{class:"btn ghost",onclick:()=>go(Math.random().toString(36).slice(2,7))},"＋ 새 방"),
     el("button",{class:"btn ghost",onclick:()=>{codeRow.hidden=false;inp.focus()}},"# 코드로 입장"),
     code?el("button",{class:"btn ghost",onclick:()=>{history.replaceState(null,"",location.pathname+location.search);buildTitle()}},"⌂ 기본방"):null),codeRow);
+  j.append(el("p",{class:"privacy-note",style:"margin:10px 0 0;font-size:12px;opacity:.7;text-align:center",text:"게임을 더 재밌게 고치려고 채팅과 놀이 기록(닉네임·한 판 결과)을 30일 동안 저장해요"}));
 }
 function enterRoom(code){
   ROOM=code;history.replaceState(null,"","#"+code);
