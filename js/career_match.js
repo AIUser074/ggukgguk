@@ -992,14 +992,20 @@ function cmBrain(p,dt){const M=CM,B=M.ball,t=p.t,sg=cSg(t),T=M.teams[t].tac,br=p
     const car=own||B;
     if(br.run&&(M.clock>br.run.until||(own?own.t!==t:!(M.kick&&M.kick.by.t===t&&M.clock-M.kick.t<1.6)))){br.run=null;br.runCd=M.clock+1.5}
     const koS=M.koKick!=null?M.clock-M.koKick:9;
-    // attack the box: a team-mate on the ball wide near their byline means bodies in the box — one to the near post, one to the cut-back
-    // spot (arriving, not standing there), one to the far post, and one waiting on the edge for the second ball
+    // attack the box: a team-mate on the ball wide near their byline — who goes in is each man's own call: his role's appetite for the box,
+    // his run instruction and the team's, whether he can get there in time, how tired he is, the score; the rest-defence men never go.
+    // Those who go fill the near post, the cut-back spot and the far post (in that order); one more on the edge picks up the second ball
     if(own&&own.t===t&&own!==p&&!own.gk&&M.phase==="play"){const gx=cGX(t),ax=Math.abs(own.x-gx),ay=Math.abs(own.y-CFD.GC);
       if(ax<CFD.BOXD+320&&ay>CFD.GH*.55){const BX=M.boxC||(M.boxC={}),key=M.clock+"|"+t;let A=BX[t];
-        if(!A||A.k!==key){const sd=Math.sign(own.y-CFD.GC)||1,sg2=cSg(t),RS=cmRest(t),n=clamp(2+[-1,0,1][T.runs??1]+(ax<CFD.BOXD+60?1:0),1,4),
-            S=[{x:gx-sg2*60,y:CFD.GC+sd*CFD.GH*.3},{x:gx-sg2*230,y:CFD.GC+sd*CFD.GH*.05},{x:gx-sg2*90,y:CFD.GC-sd*CFD.GH*.55},{x:gx-sg2*(CFD.BOXD+90),y:CFD.GC-sd*50}].slice(0,n),
-            C=mates.filter(q=>q!==own&&!q.red&&!q.gk&&!RS.has(q)&&!q.human&&cU(t,q.x)>.5),as={};
-          for(const sp of S){let bq=null,bd=1e9;for(const q of C){if(as[q.id])continue;const d=cDist(q,sp);if(d<bd){bd=d;bq=q}}if(bq)as[bq.id]=sp}
+        if(!A||A.k!==key){const sd=Math.sign(own.y-CFD.GC)||1,sg2=cSg(t),RS=cmRest(t),gd=M.score[t]-M.score[1-t],late=clamp((M.clock-CFD.DUR*.6)/(CFD.DUR*.4),0,1),
+            S=[{x:gx-sg2*60,y:CFD.GC+sd*CFD.GH*.3},{x:gx-sg2*230,y:CFD.GC+sd*CFD.GH*.05},{x:gx-sg2*90,y:CFD.GC-sd*CFD.GH*.55}],E={x:gx-sg2*(CFD.BOXD+90),y:CFD.GC-sd*50},go2=[],edge=[];
+          for(const q of mates){if(q===own||q.red||q.gk||q.human||RS.has(q)||cU(t,q.x)<.45)continue;
+            const Rl=cRole(q),base={fw:.95,am:.75,wg:.6,cm:.35}[q.pos]??.1,ru=[0,-.3,0,.3][(q.pi&&q.pi.ru)|0],far=Math.sign(q.y-CFD.GC)===-sd&&q.pos==="wg"?.25:0,
+              eta=Math.min(...S.map(z=>cDist(q,z)))/cmSpeed(q),hs=((q.id*7919+Math.floor((M.possT0||0)*10))%97)/97-.5,
+              a=base+Rl.box*.3+[-.2,0,.2][T.runs??1]+ru+far+(gd<0?.25*late:gd>0?-.2*late:0)-cFat(q)*.5-Math.max(0,eta-1.5)*.35+hs*.3;
+            if(a>.6)go2.push([q,a]);else if(a>.3)edge.push([q,a])}
+          const as={};for(const sp of S){let bq=null,bd=1e9;for(const [q] of go2){if(as[q.id])continue;const d=cDist(q,sp);if(d<bd){bd=d;bq=q}}if(bq)as[bq.id]=sp}
+          if(ax<CFD.BOXD+60){const e=edge.concat(go2.filter(([q])=>!as[q.id])).sort((x,y)=>cDist(x[0],E)-cDist(y[0],E))[0];if(e)as[e[0].id]=E}
           A=BX[t]={k:key,as}}
         const sp=A.as[p.id];if(sp){br.mode="box";const lead=cDist(p,sp)>140;go(sp.x,sp.y,10,lead,1);face(own.x,own.y);return}}}
     // counter support: the nearest man behind the ball breaks past it into the other channel, so the carrier isn't alone when he gets there
