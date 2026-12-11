@@ -5,7 +5,7 @@ XKEYS.push("tr");XTOPICS.push("trp","trd");
 const TR_POP=650;
 const trHeld=p=>{const s=G.tr;return!!(s&&s.it.some(c=>c.hd===p))};
 function trSpot(){const L=curMap().filter(p=>!p.broken&&p.w>=80&&p.y<H);const p=L[Math.floor(Math.random()*L.length)]||{x:W/2-50,y:400,w:100};return{x:(p.cx??p.x)+20+Math.random()*(p.w-40),y:p.y-46}}
-addMode("trs",{name:"왕관 쟁탈",icon:"👑",desc:"왕관 오래 쓰기! 밟히거나 맞거나 던져지면 왕관이 튕겨 나가",min:2,maps:true,
+addMode("trs",{name:"왕관 쟁탈",icon:"👑",desc:"왕관 오래 쓰기 · 맞으면 떨어짐",min:2,maps:true,
   opts:[{k:"goal",label:"목표 시간",vals:[15,20,30],fmt:v=>v+"초"}],keys:["👑 왕관 줍기 · 쓴 사람을 밟거나 ",{k:"shove"}," 때리거나 ",{k:"grab"}," 던지면 왕관이 튕겨 나가"]},{key:"tr",
   start(){const n=allPeers().length,k=n<=4?1:n<=8?2:3,it=[];for(let i=0;i<k;i++){const q=trSpot();it.push({i,hd:null,x:q.x,y:q.y,cd:0,nb:null,nbT:0,pop:null})}
     G.tr={it,sc:{},end:G.st+60000,ev:null}},
@@ -22,7 +22,7 @@ addMode("trs",{name:"왕관 쟁탈",icon:"👑",desc:"왕관 오래 쓰기! 밟�
   round(){placeMe(spawnPoint())},
   tick(dt,now){const s=G.tr;if(!s)return;
     if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.t);
-      if(s.ev.k==="d"){if(q){popup(q.x+PW/2,q.y-30,"왕관이 튕겨 나갔다!","#ffcf3d");stars(q.x+PW/2,q.y)}if(typeof sfx==="function")sfx("stomp",.5);if(s.ev.t===myPeer)toast("😱 왕관 뺏겼어! 다시 주워")}
+      if(s.ev.k==="d"){if(q){popup(q.x+PW/2,q.y-30,"왕관 떨어짐","#ffcf3d");stars(q.x+PW/2,q.y)}if(typeof sfx==="function")sfx("stomp",.5);if(s.ev.t===myPeer)toast("😱 왕관 뺏김")}
       else{if(q)popup(q.x+PW/2,q.y-30,"👑 획득!","#ffcf3d");if(typeof sfx==="function")sfx(s.ev.t===myPeer?"power":"coin",.5)}}
     if(!playing()||isOut(myPeer)||trHeld(myPeer)||me.s!=="ok"||now-xtReq<250)return;const t=Date.now();
     for(const c of s.it){if(c.hd||t<c.cd||(c.nb===myPeer&&t<c.nbT))continue;if(Math.abs(me.x+PW/2-c.x)<PW/2+20&&Math.abs(me.y+PH/2-c.y)<PH/2+26){xtReq=now;toHost("trp",{i:c.i});break}}},
@@ -32,7 +32,7 @@ addMode("trs",{name:"왕관 쟁탈",icon:"👑",desc:"왕관 오래 쓰기! 밟�
       else{ctx.fillStyle="rgba(255,207,61,.25)";ctx.beginPath();ctx.arc(x,y,30+Math.sin(t*5)*4,0,7);ctx.fill()}
       drawCrownShape(ctx,x,y,1.5)}},
   overlay(){const s=G.tr;if(!s)return;timerText(s.end);const sc={};for(const p of allPeers())sc[p]=s.sc[p]||0;board(sc,v=>(v/1000).toFixed(1)+"초",70);
-    hint(trHeld(myPeer)?"👑 도망쳐! 밟히거나 맞으면 튕겨 나가":["👑 왕관 주워! 쓴 사람은 밟기 · ",{k:"shove"}," · ",{k:"grab"}," 던지기로 떨어뜨려"],trHeld(myPeer)?"#ffcf3d":undefined)}
+    hint(trHeld(myPeer)?"👑 맞으면 왕관 떨어짐":["👑 왕관 주워! 쓴 사람은 밟기 · ",{k:"shove"}," · ",{k:"grab"}," 던지기로 떨어뜨려"],trHeld(myPeer)?"#ffcf3d":undefined)}
 });
 // getting stomped, shoved or thrown knocks my crown off
 const _trRecv=receive;receive=function(kind,from,d){_trRecv(kind,from,d);
@@ -40,7 +40,7 @@ const _trRecv=receive;receive=function(kind,from,d){_trRecv(kind,from,d);
     const q=posOf(from);toHost("trd",{x:Math.round(me.x+PW/2),y:Math.round(me.y),by:from,dir:q?(q.x<me.x?1:-1):0})}};
 // drawn on the head like the old crown
 const _trDraw=drawChar;drawChar=function(g,c,t){if(G.m==="trs"&&G.tr&&c&&!c.crown&&G.ph==="play"){const p=c.peer!==undefined?c.peer:c.isMe?myPeer:null;if(p&&trHeld(p))c=Object.assign({},c,{crown:true})}return _trDraw(g,c,t)};
-ROLE.trs=()=>trHeld(myPeer)?{t:"👑 왕관 주인",c:"#ffcf3d",d:"오래 쓰고 버텨!"}:{t:"🏃 사냥꾼",c:"#5ef0c0",d:"밟고 때리고 던져서 뺏어!"};
+ROLE.trs=()=>trHeld(myPeer)?{t:"👑 왕관 주인",c:"#ffcf3d",d:"목표: 오래 쓰기"}:{t:"🏃 사냥꾼",c:"#5ef0c0",d:"목표: 왕관 뺏기"};
 PB.trs=b=>{const s=G.tr;if(!s)return idleBrain(b);
   if(trHeld(myPeer)){const ts=aliveIds().map(posOf).filter(Boolean).map(q=>({x:q.x+PW/2,y:q.y+PH}));if(ts.length)fleeFrom(b,ts);else idleBrain(b);return}
   const cx=cxOf(me);let best=null,bs=1e9;for(const c of s.it){const q=c.hd?posOf(c.hd):{x:c.x-PW/2,y:c.y-PH/2};if(!q)continue;const d=Math.abs(q.x+PW/2-cx)+Math.abs(q.y-me.y)*1.3+(c.hd?120:0);if(d<bs){bs=d;best=c}}

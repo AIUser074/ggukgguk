@@ -50,8 +50,8 @@ function touching(p){const o=others.get(p);return o&&Math.abs(o.dx-me.x)<PW+4&&M
 // ================= 🏃 술래잡기 (countdown tag) =================
 const secs1=ms=>(Math.max(0,ms)/1000).toFixed(1);
 const tagT=()=>[7,10,15].includes(G.opt.tt)?G.opt.tt:10;
-addMode("tag",{name:"술래잡기",icon:"🏃",desc:"술래인 동안 내 시간이 줄어, 0초면 탈락",min:2,maps:true,elim:true,
-  opts:[{k:"tt",label:"내 시간",vals:[7,10,15],fmt:v=>v+"초"}],keys:["🏃 도망쳐! 술래면 ",{k:"right"}," 몸으로 터치"]},{key:"tg",
+addMode("tag",{name:"술래잡기",icon:"🏃",desc:"술래일 때 시간 감소 · 0초면 탈락",min:2,maps:true,elim:true,
+  opts:[{k:"tt",label:"내 시간",vals:[7,10,15],fmt:v=>v+"초"}],keys:["🏃 도망 · 술래면 ",{k:"right"}," 몸으로 터치"]},{key:"tg",
   start(){const tl={};for(const p of allPeers())tl[p]=tagT()*1000;G.tg={it:null,cd:0,tl,ev:null}},
   host(){const t=G.tg;if(!t)return;const now=Date.now();if(now<G.st)return;
     const alive=allPeers().filter(p=>!G.out.includes(p));
@@ -68,7 +68,7 @@ addMode("tag",{name:"술래잡기",icon:"🏃",desc:"술래인 동안 내 시간
   tick(dt,now){const t=G.tg;if(!t||!playing())return;
     if(t.ev&&t.ev.at!==xtL.ev){xtL.ev=t.ev.at;
       if(t.ev.boom){const q=posOf(t.ev.boom);if(q)boom(q.x+PW/2,q.y+PH/2);toast(t.ev.boom===myPeer?"💥 시간 끝! 탈락":`💥 ${peerName(t.ev.boom)} 탈락!`)}
-      else{toast(t.ev.to===myPeer?"🏃 네가 술래! 터치해서 넘겨":`🏃 ${peerName(t.ev.to)} 술래!`);if(typeof sfx==="function")sfx("tag")}}
+      else{toast(t.ev.to===myPeer?"🏃 내가 술래 · 터치로 넘기기":`🏃 ${peerName(t.ev.to)} 술래!`);if(typeof sfx==="function")sfx("tag")}}
     if(t.it===myPeer&&!isOut(myPeer)&&Date.now()>=t.cd&&now-xtReq>250)for(const [p] of others)if(!isOut(p)&&touching(p)){xtReq=now;toHost("tag",{to:p});break}},
   overlay(){const t=G.tg;if(!t)return;const sc={};for(const p of allPeers())sc[p]=isOut(p)?0:(t.tl[p]??tagT()*1000);board(sc,v=>v>0?"⏱ "+secs1(v):"💀",40);
     const p=t.it&&posOf(t.it);if(p){const x=p.x+PW/2-camX,y=p.y-camY-58,b=Math.sin(Date.now()/120)*4,left=t.tl[t.it]||0,hot=left<5000;
@@ -76,8 +76,8 @@ addMode("tag",{name:"술래잡기",icon:"🏃",desc:"술래인 동안 내 시간
       ctx.textAlign="center";outlined(ctx,"술래 "+secs1(left),x,y-20+b,hot&&Math.floor(Date.now()/150)%2?"#fff":"#ff3b5c",hot?24:20,FONT_D,5)}
     if(isOut(myPeer)){hint("👻 구경 중","#a99cc8");return}
     const cool=Date.now()<t.cd;
-    if(t.it===myPeer){ctx.textAlign="center";outlined(ctx,"⏱ "+secs1(t.tl[myPeer]||0),W/2,110,"#ff5a6e",46,FONT_D,8);hint(cool?"🏃 잠깐! 곧 터치 가능":"🏃 빨리 터치해서 넘겨! 시간 줄어드는 중","#ff5a6e")}
-    else if(t.it)hint(`🏃 ${peerName(t.it)}한테서 도망쳐!`)}
+    if(t.it===myPeer){ctx.textAlign="center";outlined(ctx,"⏱ "+secs1(t.tl[myPeer]||0),W/2,110,"#ff5a6e",46,FONT_D,8);hint(cool?"🏃 잠깐! 곧 터치 가능":"🏃 터치로 넘기기 · 시간 감소 중","#ff5a6e")}
+    else if(t.it)hint(`🏃 술래: ${peerName(t.it)}`)}
 });
 
 // ================= 💎 보석 쟁탈전 (push gems into your team's vault) =================
@@ -114,7 +114,7 @@ function reconcileGems(s,L){
     if(e>140)Object.assign(g,tgt);else{g.x+=(tgt.x-g.x)*.3;g.y+=(tgt.y-g.y)*.3;g.vx=tgt.vx;g.vy=tgt.vy}}
   for(let k=L.length-1;k>=0;k--)if(!ids.has(L[k].i))L.splice(k,1);
 }
-addMode("gems",{name:"보석 쟁탈전",icon:"💎",desc:"보석을 굴려서 우리 금고로! 끝날 때 많은 팀 승리",min:2,team:true,
+addMode("gems",{name:"보석 쟁탈전",icon:"💎",desc:"보석 굴려 금고에 넣기 · 많은 팀 승리",min:2,team:true,
   opts:[{k:"gt",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["💎 몸으로 밀어서 ",{k:"left"},{k:"right"}," 우리 금고로"]},{key:"gm",
   arena(){return hoardArena},
   start(){G.gm={b:[],n:1,q:{},nx:G.st,t:0,end:G.st+(G.opt.gt||60)*1000};xtL.gems=[]},
@@ -140,7 +140,7 @@ addMode("gems",{name:"보석 쟁탈전",icon:"💎",desc:"보석을 굴려서 �
     ctx.textAlign="center";outlined(ctx,`💎 ${c[0]}`,W/2-70,80,TEAM[0],30,FONT_D,6);outlined(ctx,":",W/2,78,"#f4eefc",28,FONT_D,6);outlined(ctx,`${c[1]} 💎`,W/2+70,80,TEAM[1],30,FONT_D,6);
     for(const p of allPeers()){const q=posOf(p);if(!q||G.tm[p]===undefined)continue;const x=q.x+PW/2-camX,y=q.y-camY-44; // team tag over every head
       ctx.fillStyle="#000";roundRect(ctx,x-22,y-9,44,12,6);ctx.fill();ctx.fillStyle=TEAM[G.tm[p]];roundRect(ctx,x-20,y-7,40,8,4);ctx.fill()}
-    const mt=G.tm[myPeer];if(mt!==undefined)hint(mt===0?"💎 ← 빨강 금고(왼쪽)로 밀어!":"💎 파랑 금고(오른쪽)로 밀어! →",TEAM[mt])}
+    const mt=G.tm[myPeer];if(mt!==undefined)hint(mt===0?"💎 ← 빨강 금고(왼쪽)":"💎 파랑 금고(오른쪽) →",TEAM[mt])}
 });
 function drawGem(x,y,r,c,t){
   ctx.fillStyle="#000";ctx.beginPath();ctx.moveTo(x,y-r-3);ctx.lineTo(x+r+3,y-r*.2);ctx.lineTo(x,y+r+4);ctx.lineTo(x-r-3,y-r*.2);ctx.closePath();ctx.fill();
@@ -205,7 +205,7 @@ function hzPos(h,t){
   return h;
 }
 function circleHitsMe(x,y,r){const cx=clamp(x,me.x+4,me.x+PW-4),cy=clamp(y,me.y+4,me.y+PH);return (x-cx)**2+(y-cy)**2<r*r}
-addMode("race2",{name:"장애물 레이스",icon:"🏎️",desc:"매 판 다른 코스! 함정 피해서 결승까지",min:1,
+addMode("race2",{name:"장애물 레이스",icon:"🏎️",desc:"랜덤 코스 레이스",min:1,
   opts:[{k:"rl",label:"코스 길이",vals:[0,1,2],fmt:v=>["짧게","보통","길게"][v]},{k:"rh",label:"난이도",vals:[0,1,2],fmt:v=>["순한맛","보통","매운맛"][v]}],keys:[{k:"right"},{k:"jump"}," 달려! 함정 조심"]},{key:"rc",
   arena(){const k=G.sd+":"+(G.opt.rl|0)+":"+(G.opt.rh??1);if(courseCache.k!==k)courseCache={k,a:genCourse(G.sd,[4500,6500,8500][G.opt.rl|0]||6500,G.opt.rh??1)};return courseCache.a},
   start(){G.rc={fin:[]}},
@@ -269,8 +269,8 @@ const hexArena=(()=>{const P=[];let id=0;for(const [li,l] of HEX_LAYERS.entries(
       const sh=p.warn?Math.sin(t*60)*2:0,c=p.warn?(Math.floor(t*12)%2?"#fff":HEX_LAYERS[p.layer].c):HEX_LAYERS[p.layer].c;
       ctx.fillStyle="#000";roundRect(ctx,x+sh,y+4,p.w,p.h,9);ctx.fill();ctx.fillStyle=c;roundRect(ctx,x+sh,y,p.w,p.h,9);ctx.fill();
       ctx.fillStyle="rgba(255,255,255,.35)";roundRect(ctx,x+sh+6,y+3,p.w-12,5,3);ctx.fill();return true}}})();
-addMode("hex",{name:"사라지는 발판",icon:"🟨",desc:"밟은 발판은 무너져, 끝까지 버티기",min:1,elim:true,opts:[],
-  keys:["🟨 밟으면 무너져! 계속 ",{k:"jump"}," 움직여"]},{key:"hx",
+addMode("hex",{name:"사라지는 발판",icon:"🟨",desc:"밟은 발판 붕괴 · 끝까지 버티기",min:1,elim:true,opts:[],
+  keys:["🟨 밟으면 붕괴 · 계속 ",{k:"jump"}," 움직여"]},{key:"hx",
   arena(){return hexArena},
   start(){G.hx={b:{}}},
   host(){const now=Date.now();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));
@@ -306,7 +306,7 @@ const oxArena={id:"ox",w:W,sky:["#203a6a","#5a3a8a"],top:"#f4eefc",gnd:["#2a2050
       ctx.textAlign="center";outlined(ctx,"땡!",cx,300,"#fff",64,FONT_D,10);outlined(ctx,"정답!",ox,300,"#5ef0c0",56,FONT_D,10)}}};
 const OX_ASK=9000,OX_SHOW=3500,OX_N=15;
 function oxSide(p){const q=posOf(p);return q?q.x+PW/2<W/2:true} // true = O side
-addMode("ox",{name:"OX 퀴즈",icon:"⭕",desc:"정답 쪽에 서 있기, 던져서 방해 가능",min:1,elim:true,opts:[],
+addMode("ox",{name:"OX 퀴즈",icon:"⭕",desc:"정답 쪽에 서기 · 던지기 방해 가능",min:1,elim:true,opts:[],
   keys:["⭕ 왼쪽  ❌ 오른쪽 · ",{m:"R"}," 잡아 던져서 넘기기"]},{key:"ox",
   arena(){return oxArena},
   start(){const R=rng(G.sd),idx=OXQ.map((_,i)=>i);for(let i=idx.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
@@ -388,7 +388,7 @@ function finishCountdown(){
   const sc=1+.35*beat,sh=u>.6?(Math.random()-.5)*10*u:0;
   ctx.save();ctx.translate(W/2+sh,250+sh);ctx.scale(sc,sc);ctx.textAlign="center";
   outlined(ctx,String(sec),0,40,sec<=3?"#ff2a4a":"#ffcf3d",110,FONT_D,12);ctx.restore();
-  ctx.textAlign="center";outlined(ctx,`🏁 ${clean(f[0])} 도착! ${done?"다른 사람 기다리는 중":"빨리 들어와!!"}`,W/2,150,"#fff",26,FONT_D,6);
+  ctx.textAlign="center";outlined(ctx,`🏁 ${clean(f[0])} 도착! ${done?"다른 사람 기다리는 중":"마감 임박"}`,W/2,150,"#fff",26,FONT_D,6);
   ctx.fillStyle="#000";roundRect(ctx,W/2-200,330,400,16,8);ctx.fill();ctx.fillStyle=sec<=3?"#ff2a4a":"#ffcf3d";roundRect(ctx,W/2-198,332,396*(left/FIN_WAIT),12,6);ctx.fill();
 }
 const _drawHud=drawHud;

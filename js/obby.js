@@ -15,7 +15,7 @@ const OB_TH={
   conv:{top:"#f4f4ff",edge:"#7a7ae8",side:"#4a4aa8",tint:"rgba(122,122,232,.10)"},
   jumps:{top:"#fffdf0",edge:"#2ec4a0",side:"#1a8a70",tint:"rgba(46,196,160,.10)"},
   base:{top:"#ffffff",edge:"#ff6fb5",side:"#c0408a",tint:"rgba(255,111,181,.08)"}};
-const OB_NAME={sweep:"🌀 빙글빙글 막대",doors:"🚪 진짜 문을 찾아라",tiptoe:"🫣 살금살금 발판",balls:"🎳 굴러오는 공",blink:"💡 깜빡깜빡 발판",conv:"⚙️ 컨베이어 & 펀치",jumps:"🦘 징검다리 점프"};
+const OB_NAME={sweep:"🌀 빙글빙글 막대",doors:"🚪 진짜 문 찾기",tiptoe:"🫣 살금살금 발판",balls:"🎳 굴러오는 공",blink:"💡 깜빡깜빡 발판",conv:"⚙️ 컨베이어 & 펀치",jumps:"🦘 징검다리 점프"};
 const obT=()=>G.st?(nowMs()-G.st)/1000:0;
 const obIn=(f,q,m)=>{m=m||0;return q.cx!=null?Math.hypot(f.x-q.cx,f.y-q.cy)<q.r+m:f.x>q.x-m&&f.x<q.x+q.w+m&&f.y>q.y-m&&f.y<q.y+q.h+m};
 // closest point on segment a-b to p
@@ -195,9 +195,9 @@ function obSecAt(y){const o=tdMap().ob;return o&&o.secs.find(s=>y<=s.y1&&y>s.y0)
 function obProg(y){const o=tdMap().ob;return clamp((o.startY-y)/(o.startY-o.line),0,1)}
 function obOver(s){const ps=allPeers(),fin=s.fin.filter(p=>ps.includes(p)),rest=ps.filter(p=>!fin.includes(p)).sort((a,c)=>(ffeet(a)?.y??1e9)-(ffeet(c)?.y??1e9));
   const L=[...fin.map((p,i)=>({n:peerName(p),v:`🏁 ${i+1}등 · ${(s.ft[p]/1000).toFixed(1)}초${s.fl[p]?` · 풍덩 ${s.fl[p]}`:""}`})),...rest.map(p=>({n:peerName(p),v:`${Math.round(obProg(ffeet(p)?.y??1e9)*100)}% 지점${s.fl[p]?` · 풍덩 ${s.fl[p]}`:""}`}))];
-  hostEnd(L,fin.length?`🏁 ${peerName(fin[0])} 1등 골인!`:"🏁 아무도 골인 못 함!")}
+  hostEnd(L,fin.length?`🏁 ${peerName(fin[0])} 1등 골인!`:"🏁 골인자 없음")}
 
-addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가짜 문·사라지는 발판! 장애물 코스 1등 하기 (탑다운)",min:1,opts:[],
+addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"장애물 코스 레이스 (탑다운)",min:1,opts:[],
   keys:["🏁 위로 달려 결승선까지! Space 점프 (막대·공도 넘어감) · ",{k:"grab"}," 다이브 · ",{k:"shove"}," 밀치기"]},{key:"ob",td:true,
   cfg:{spd:.82,get slide(){return!!me._obIce}},
   make(R){return obMap(R)},arena(){return tdMap()},
@@ -276,7 +276,7 @@ addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"빙글 막대·가�
     if(s.cut){const l=Math.max(0,s.cut-now);ctx.textAlign="center";outlined(ctx,`⏱ 결승 마감 ${Math.ceil(l/1000)}초`,W/2,44,l<8000&&Math.floor(now/250)%2?"#ff5a6e":"#ffcf3d",28,FONT_D,6)}
     const bn=me._obBan,pn=performance.now();if(bn&&pn-bn.at<2200){const u=(pn-bn.at)/2200,a=u<.15?u/.15:u>.75?(1-u)/.25:1;ctx.globalAlpha=a;ctx.textAlign="center";outlined(ctx,bn.n,W/2,H/2-150,"#fff",42,FONT_D,8);ctx.globalAlpha=1}
     const fx2=me._obFin;if(fx2&&pn-fx2.at<2600){ctx.textAlign="center";outlined(ctx,fx2.n===1?"👑 1등 골인!!":`🏁 ${fx2.n}등 골인!`,W/2,H/2-60,"#ffcf3d",54,FONT_D,9)}
-    if(fin>=0)hint("🎉 골인! 다른 사람들 구경하는 중");else hint(["🏁 위로! Space 점프 · ",{k:"grab"}," 다이브 · 떨어지면 체크포인트부터"])}});
+    if(fin>=0)hint("🎉 골인 · 관전 중");else hint(["🏁 위로! Space 점프 · ",{k:"grab"}," 다이브 · 떨어지면 체크포인트부터"])}});
 function obEvents(s){const e=s.fx;if(!e||e.at===me._obfx)return;me._obfx=e.at;if(BOT)return;
   if(e.k==="fin"){if(e.t===myPeer){me._obFin={n:e.n,at:performance.now()};const f=feet(me.x,me.y);for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,v=200+Math.random()*500;fx.push({kind:"spark",x:f.x,y:f.y-30,vx:Math.cos(a)*v,vy:Math.sin(a)*v-300,g:600,t:0,life:1.4,color:["#ffcf3d","#ff6fb5","#5ad0ff","#7ad05a","#fff"][i%5]})}if(typeof sfx==="function")sfx("coin",1)}
     else{toast(`🏁 ${peerName(e.t)} ${e.n}등 골인!`);if(typeof sfx==="function")sfx("coin",.4)}}

@@ -90,7 +90,7 @@ Object.assign(OB_SECS,{
       draw(t,tt){const g=gust(tt);for(const y of [b-120,b-440,b-700])for(const x of [OB.L-30,OB.R+30]){const sw=g.st?Math.sin(t*20)*6:Math.sin(t*3)*3;ctx.strokeStyle="#4a4a5a";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-60);ctx.stroke();
           ctx.fillStyle=g.st===2?"#ff5a6e":g.st===1?"#ffcf3d":"#3ac48a";ctx.beginPath();ctx.moveTo(x,y-60);ctx.lineTo(x+g.d*(36+sw),y-52+sw/2);ctx.lineTo(x,y-40);ctx.closePath();ctx.fill()}
         if(g.st===2){ctx.strokeStyle="rgba(255,255,255,.55)";ctx.lineWidth=3;for(let i=0;i<16;i++){const y=b-40-((i*97)%720),x=OB.L+((i*211+tt*900*g.d)%900+900)%900;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-g.d*70,y);ctx.stroke()}}
-        if(g.st===1){ctx.textAlign="center";outlined(ctx,g.d>0?"💨 돌풍 → 온다!":"← 돌풍 💨 온다!",640,b-380+Math.sin(t*8)*3,"#ffcf3d",24,FONT_D,5)}},
+        if(g.st===1){ctx.textAlign="center";outlined(ctx,g.d>0?"💨 돌풍 →":"← 돌풍 💨",640,b-380+Math.sin(t*8)*3,"#ffcf3d",24,FONT_D,5)}},
       bot(f,ai,k,tt){let i=ai.wp??0;if(ai.wr!==b){ai.wr=b;i=0}const P=this.path;while(i<P.length-1&&Math.hypot(P[i].x-f.x,P[i].y-f.y)<40)i++;
         const back=P.findIndex((p,j)=>j<i&&Math.hypot(p.x-f.x,p.y-f.y)<60);if(f.y>P[0].y+40)i=0;ai.wp=i;const g=gust(tt);if(g.st===2&&f.y<b&&f.y>b-760)return{x:f.x,y:f.y,joy:{x:-g.d*.86,y:0}};if(g.st===1){const seg=this.fl.find(q=>obIn(f,q));if(seg)return{x:seg.x+seg.w/2,y:clamp(f.y,seg.y+20,seg.y+seg.h-20)}}return{x:P[i].x,y:P[i].y}}}}},
   // platforms slide back and forth over the slime: hop on when one passes

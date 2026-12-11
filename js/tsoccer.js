@@ -232,7 +232,7 @@ function fbMini(){const s=G.ts;if(!s)return;const mw=210,mh=mw*(FB.Y1-FB.Y0+80)/
   for(const p of allPeers()){const g=fOfFB(p);if(!g)continue;if(p===fbOwner())dot(g.x,g.y,"#fff",7);dot(g.x,g.y,p===myPeer?"#ffcf3d":TEAM[fbTeam(p)],p===myPeer?5:4)}
   fbKeepers().forEach((q,k)=>dot(q.x,q.y,k?"#7fd4ff":"#ffa37a",3.5));const b=fbBall();dot(b.x,b.y,"#fff",3.5)}
 
-addMode("tsoc",{name:"탑다운 축구",icon:"🥅",desc:"패스 주고받고 구석으로 슛! 골키퍼는 봇이 막아 (탑다운 · 팀전)",min:1,team:true,
+addMode("tsoc",{name:"탑다운 축구",icon:"🥅",desc:"패스·슛 축구 · 골키퍼는 봇 (탑다운 · 팀전)",min:1,team:true,
   opts:[{k:"tw",label:"시간",vals:[90,120,180],fmt:v=>v+"초"},{k:"win",label:"목표",vals:[3,5],fmt:v=>v+"골"}],
   keys:["⚽ WASD 이동 · 공에 닿으면 내 공 · ",{k:"shove"}," 패스 (꾹=스루패스, 공 없으면 패스 요청) · ",{k:"grab"}," 꾹→슛 · ","Space 제치기 · 등지고 있으면 잘 안 뺏겨"]},{key:"ts",td:true,
   cfg:{spd:.85,r:FR,dcd:()=>1500},
@@ -313,7 +313,7 @@ addMode("tsoc",{name:"탑다운 축구",icon:"🥅",desc:"패스 주고받고 �
     fbMini();
     if(s.gl>=0&&now-s.glT<2300){const who=s.gsc?`${peerName(s.gsc)} 골!!`:s.og?`${peerName(s.og)} 자책골..`:"골!!";bigText(`⚽ ${who}`,H/2-40,TEAM[s.gl],60);
       ctx.textAlign="center";outlined(ctx,`${TEAMNAME[s.gl]}팀 득점`,W/2,H/2+10,"#fff",28,FONT_D,6)}
-    const t=fbTeam(myPeer);if(G.tm&&G.tm[myPeer]!==undefined)hint(fbMine()?["⚽ ",{k:"shove"}," 패스 (꾹=스루) · ",{k:"grab"}," 꾹→슛 · ","Space 제치기"]:fbOwner()&&fbTeam(fbOwner())===t?["🙋 ",{k:"shove"}," 패스 달라고 하기 · 빈 공간으로 뛰어!"]:fbOwner()&&fbTeam(fbOwner())!==t?["🛡️ 공에 몸을 대면 뺏어 · ",{k:"shove"}," 태클 · ",{k:"grab"}," 대시"]:fbCan()?["⚽ ",{k:"shove"}," 패스 · ",{k:"grab"}," 꾹→떼면 슛"]:[t===0?"⚽ 빨강: 오른쪽 골대로! → ":"⚽ 파랑: ← 왼쪽 골대로! "," ",{k:"grab"}," 대시 · ",{k:"shove"}," 밀치기"],TEAM[t])}
+    const t=fbTeam(myPeer);if(G.tm&&G.tm[myPeer]!==undefined)hint(fbMine()?["⚽ ",{k:"shove"}," 패스 (꾹=스루) · ",{k:"grab"}," 꾹→슛 · ","Space 제치기"]:fbOwner()&&fbTeam(fbOwner())===t?["🙋 ",{k:"shove"}," 패스 요청 · 빈 공간 침투"]:fbOwner()&&fbTeam(fbOwner())!==t?["🛡️ 몸으로 공 뺏기 · ",{k:"shove"}," 태클 · ",{k:"grab"}," 대시"]:fbCan()?["⚽ ",{k:"shove"}," 패스 · ",{k:"grab"}," 꾹→떼면 슛"]:[t===0?"⚽ 빨강: 오른쪽 골대로! → ":"⚽ 파랑: ← 왼쪽 골대로! "," ",{k:"grab"}," 대시 · ",{k:"shove"}," 밀치기"],TEAM[t])}
 });
 function fbReconcile(s,b){const [x,y,vx,vy]=s.b;const age=typeof hostAge==="function"?hostAge():.06,tgt={x,y,vx,vy,hz:b.hz,vz:b.vz,spin:b.spin};
   for(let k=age;k>1e-4;k-=1/60)fbStep(tgt,Math.min(k,1/60),fbKeepers(),s);

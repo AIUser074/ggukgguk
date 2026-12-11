@@ -36,7 +36,7 @@ async function initRoom(){
   for(const k of ["stomp","grab","throw","shove"])room.on(k,m=>onHit(k,m));
   room.on("ball",m=>{if(isHost&&G.m==="soccer"&&!m.sameTab)applyKick(m.data||{})});
   for(const t of ["finish","team","pass","pick","steal","drop","fall","hit","bpick","shoot","bsteal","bdrop"])room.on(t,m=>{if(isHost&&!m.sameTab)hostHandle(t,String(m.peer),m.data||{})});
-  room.on("kick",m=>{const d=m.data||{};if(!m.sameTab&&m.peer===hostPeer&&d.t===myPeer)leaveRoom("방장이 내보냈어")});
+  room.on("kick",m=>{const d=m.data||{};if(!m.sameTab&&m.peer===hostPeer&&d.t===myPeer)leaveRoom("강퇴됨")});
   setInterval(uiStatus,1000);
   pushPresence(true);
 }
@@ -58,10 +58,10 @@ function onPeers(ch){
       o.p=pr;
     }else{
       const o2={p:pr,dx:pr.x,dy:pr.y,lastEt:pr.et,buf:[],offs:[]};addSample(o2,pr);others.set(id,o2);
-      if(entered)toast(`${clean(pr.n)||"누군가"} 들어왔어`);
+      if(entered)toast(`${clean(pr.n)||"누군가"} 입장`);
     }
   }
-  for(const k of [...others.keys()])if(!live.has(k)&&!k.startsWith("~")){if(entered)toast(`${peerName(k)} 나갔어`);others.delete(k)}
+  for(const k of [...others.keys()])if(!live.has(k)&&!k.startsWith("~")){if(entered)toast(`${peerName(k)} 퇴장`);others.delete(k)}
   if(me.holding&&me.holding!=="__dummy"&&!others.has(me.holding))me.holding=null;
   electHost();
   if(!isHost&&hostPeer){const hg=others.get(hostPeer)?.p?.G;if(hg&&typeof hg==="object"){lastHostG=hg;adoptG(hg)}}
@@ -78,7 +78,7 @@ function electHost(){
   if(claims.length){claims.sort();const top=claims[0];const g=top===myPeer?G:others.get(top).p.G;h=g&&g.h&&ids.has(g.h)?g.h:top}
   else if(handoff&&Date.now()<handoff.until&&ids.has(handoff.to))h=handoff.to; // mid-handover: wait for the new host to speak up
   else h=[...ids].sort()[0];
-  if(h!==hostPeer){const old=hostPeer;hostPeer=h;if(old)toast(h===myPeer?"이제 내가 방장이야 👑":`방장: ${peerName(h)} 👑`)}
+  if(h!==hostPeer){const old=hostPeer;hostPeer=h;if(old)toast(h===myPeer?"👑 방장: 나":`방장: ${peerName(h)} 👑`)}
   const was=isHost;isHost=hostPeer===myPeer;
   if(was&&!isHost)lastHostG=JSON.parse(JSON.stringify(packG()));
   if(isHost&&!was){if(lastHostG)adoptG(lastHostG);G.h=myPeer;handoff=null;pushPresence(true)}
@@ -125,7 +125,7 @@ function hostOpt(k,v){if(!isHost)return;G.opt[k]=v;pushPresence(true);uiDirty()}
 function hostStart(){
   if(!isHost||G.ph!=="free")return;
   const m=G.sel,def=MODES[m];
-  if(allPeers().length<def.min){toast(`${def.name}은 ${def.min}명 이상 있어야 해`);return}
+  if(allPeers().length<def.min){toast(`${def.name}: 최소 ${def.min}명`);return}
   const now=Date.now(),mp=def.maps?pickArena(G.opt.map):"",cw=ARENAS[mp]?ARENAS[mp].w:W;
   Object.assign(G,{m,mp,ph:"play",r:G.r+1,sd:1+Math.floor(Math.random()*1e9),st:now+(m==="race"?4000:3000),end:0,ms:mapScale(allPeers().length),
     sc:[0,0],gl:-1,glT:0,win:-1,fin:[],res:null,out:[],ot:{},bk:null,sh:null,n0:allPeers().length,
@@ -148,9 +148,9 @@ function fixTeams(){ // keep picks, put newcomers on the smaller team, forget pe
 function hostShuffle(){if(!isHost)return;const ps=allPeers().sort(()=>Math.random()-.5);G.tm={};ps.forEach((p,i)=>G.tm[p]=i%2);pushPresence(true);uiDirty()}
 function hostLock(){if(!isHost)return;G.lk=G.lk?0:1;pushPresence(true);uiDirty()}
 function hostSetTeam(p,t){if(!isHost)return;G.tm[p]=t?1:0;pushPresence(true);uiDirty()}
-function hostGive(p){if(!isHost||!others.has(p))return;G.h=p;handoff={to:p,until:Date.now()+4000};pushPresence(true);toast(`${peerName(p)}에게 방장을 넘겼어`)}
+function hostGive(p){if(!isHost||!others.has(p))return;G.h=p;handoff={to:p,until:Date.now()+4000};pushPresence(true);toast(`👑 방장 → ${peerName(p)}`)}
 function hostKick(p){if(!isHost||!others.has(p))return;send("kick",{t:p});toast(`${peerName(p)} 내보냄`)}
-function requestTeam(t){if(G.lk&&!isHost){toast("방장이 팀을 고정했어");return}toHost("team",{to:t})}
+function requestTeam(t){if(G.lk&&!isHost){toast("🔒 팀 고정");return}toHost("team",{to:t})}
 
 function hostHandle(topic,from,d){
   const now=Date.now();

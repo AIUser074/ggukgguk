@@ -39,7 +39,7 @@ function brEvents(s){if(!s.ev||s.ev.at===me._brev)return;me._brev=s.ev.at;const 
   else if(e.k==="blk"){if(q)popup(q.x+PW/2,q.y-30,"막았다!","#6ec8ff");sfx2("land",.5)}
   else if(e.k==="pick"&&e.t===myPeer){popup(me.x+PW/2,me.y-30,`${BR_ICON[e.w]} ${BR_NAME[e.w]}!${BR_TIP[e.w]&&G.br?" "+BR_TIP[e.w]:""}`,"#ffcf3d");sfx2("coin",.5);if(e.w==="wing")me.feather=(me.feather|0)+3}
   else if(e.k==="boom"){boom(e.x,e.y);sfx2("boom",.6)}
-  else if(e.k==="drp"){sfx2("power",.6);toast("📦 보급 상자 투하! 노란 표시로 가 봐")}
+  else if(e.k==="drp"){sfx2("power",.6);toast("📦 보급 상자 투하 · 노란 표시")}
   else if(e.k==="f2")sfx2("power",.9)}
 
 // ================= 🏆 배틀로얄 (탑다운) =================
@@ -50,8 +50,8 @@ function brtRay(M,x,y,vx,vy,maxT){const st=.01;let t=0;for(;t<maxT;t+=st){const 
 function brShPos(sh,u){if(sh.k==="boom"){const h=sh.half/1000,uu=u<=h?u:Math.max(0,2*h-u);return{x:sh.x+sh.vx*uu,y:sh.y+sh.vy*uu}}return{x:sh.x+sh.vx*u,y:sh.y+sh.vy*u}}
 function brSwing(s,p,a,w,now){s.sw=(s.sw||[]).filter(x=>now-x.t<500).concat([{p,a:Math.round(a*100)/100,w,t:now}]).slice(-10)}
 const brMelee=w=>w==="ham"?BRT.HAM:w==="sword"?BRT.SW:BRT.FIST;
-addMode("brt",{name:"배틀로얄",icon:"🏆",desc:"아이템 줍고 싸워서 최후의 1인! 원이 점점 줄어든다 (탑다운)",min:2,elim:true,opts:[],
-  keys:["🏆 무기 위로 걸어가면 줍기 · ",{k:"grab"}," 공격 · ",{k:"shove"}," 밀치기 · 보라색 폭풍 밖은 아파!"]},{key:"br",td:true,
+addMode("brt",{name:"배틀로얄",icon:"🏆",desc:"아이템 배틀로얄 · 최후의 1인 승리 (탑다운)",min:2,elim:true,opts:[],
+  keys:["🏆 무기 위로 걸어가면 줍기 · ",{k:"grab"}," 공격 · ",{k:"shove"}," 밀치기 · 보라 폭풍 = 피해"]},{key:"br",td:true,
   cfg:{spd:.72},
   make(R){const M=genMap(R,GEN_THEMES[Math.floor(R()*GEN_THEMES.length)]);M.noDark=1;M.spots=[];return M},
   arena(){return tdMap()},
@@ -118,8 +118,8 @@ addMode("brt",{name:"배틀로얄",icon:"🏆",desc:"아이템 줍고 싸워서 
   post(){const z=brtZone();if(!z||G.ph!=="play")return;const x=z.x-camX,y=z.y-camY;ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.arc(x,y,z.r,0,Math.PI*2,true);ctx.fillStyle="rgba(120,40,200,.32)";ctx.fill("evenodd");
     ctx.strokeStyle="rgba(200,120,255,.9)";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,z.r,0,7);ctx.stroke();ctx.restore()},
   overlay(){const s=G.br;if(!s)return;timerText(s.end);brtFeed(s);ctx.textAlign="left";outlined(ctx,`🏆 생존 ${sqAlive().length}명`,16,36,"#f4eefc",22);if(nowMs()<s.gr){ctx.textAlign="center";outlined(ctx,`🛡 파밍 시간 ${secs(s.gr-nowMs())} · 아직 안 아파!`,W/2,80,"#5ef0c0",28,FONT_D,6)}if(!isOut(myPeer))brHud();
-    const e=nowMs()-G.st;if(e>BRT.Z0-3000&&e<BRT.Z0+2000){ctx.textAlign="center";outlined(ctx,"⚠ 폭풍이 좁혀온다!",W/2,110,Math.floor(e/200)%2?"#c87aff":"#fff",34,FONT_D,7)}
-    const z=brtZone(),f=feet(me.x,me.y);if(isOut(myPeer))hint("💀 탈락! 구경 중","#a99cc8");else if(z&&dist(f,z)>z.r){hint("⚡ 폭풍 속! 원 안으로!","#c87aff");
+    const e=nowMs()-G.st;if(e>BRT.Z0-3000&&e<BRT.Z0+2000){ctx.textAlign="center";outlined(ctx,"⚠ 폭풍 축소",W/2,110,Math.floor(e/200)%2?"#c87aff":"#fff",34,FONT_D,7)}
+    const z=brtZone(),f=feet(me.x,me.y);if(isOut(myPeer))hint("💀 탈락! 구경 중","#a99cc8");else if(z&&dist(f,z)>z.r){hint("⚡ 폭풍 속 · 원 안으로","#c87aff");
       const a=Math.atan2(z.y-f.y,z.x-f.x),px=W/2+Math.cos(a)*120,py=H/2+Math.sin(a)*120;ctx.save();ctx.translate(px,py);ctx.rotate(a);ctx.fillStyle="#c87aff";ctx.beginPath();ctx.moveTo(22,0);ctx.lineTo(-10,-14);ctx.lineTo(-10,14);ctx.fill();ctx.restore()}
     else hint(["무기 위로 걸어가서 줍기 · ",{k:"grab"}," 공격 · ",{k:"shove"}," 밀치기"])}
 });
@@ -186,7 +186,7 @@ function brpSmash(){const s=G.bp2;if(!s||!playing()||isOut(myPeer)||me.s!=="ok"|
 const _brpGrab=doGrab;doGrab=function(){if(G.m==="bp"&&brpUse())return;_brpGrab()};
 const _brpShove=doShove;doShove=function(){if(G.m==="bp"&&brpSmash())return;_brpShove()};
 const _brpRecv=receive;receive=function(kind,from,d){_brpRecv(kind,from,d);if(G.m==="bp"&&G.bp2&&playing()&&!isOut(myPeer)&&(kind==="stomp"||kind==="throw"))toHost("brd",{by:from})};
-addMode("bp",{name:"배틀로얄 (플랫포머)",icon:"🪂",desc:"하늘에서 상자가 떨어진다! 줍고 밟고 던지고, 양옆 폭풍을 피해 최후의 1인",min:2,elim:true,opts:[],
+addMode("bp",{name:"배틀로얄 (플랫포머)",icon:"🪂",desc:"보급 상자 배틀 · 최후의 1인 승리",min:2,elim:true,opts:[],
   keys:["🪂 상자 줍기 · 🔫💣는 ",{k:"grab"}," 사용 · 🔨는 ",{k:"shove"}," · 밟기·던지기도 데미지!"]},{key:"bp2",
   arena(){return brpArena},
   start(){const hp={};for(const p of sqAlive())hp[p]=BRC.HP;G.bp2={hp,inv:{},iv:{},kl:{},it:[],nid:1,sh:[],bm:[],ev:null,cd:{},end:G.st+BRP.T,sp:G.st+1500,gr:G.st+7000}},
@@ -221,7 +221,7 @@ addMode("bp",{name:"배틀로얄 (플랫포머)",icon:"🪂",desc:"하늘에서 
     for(const [x0,x1] of [[-200,z.l],[z.r,BRP.W+200]]){if(x1<=x0)continue;ctx.fillStyle="rgba(120,40,200,.35)";ctx.fillRect(x0,-100,x1-x0,H+200);ctx.fillStyle="rgba(200,120,255,.8)";ctx.fillRect(x0===-200?x1-4:x0,-100,4,H+200)}},
   overlay(){const s=G.bp2;if(!s)return;timerText(s.end);ctx.textAlign="left";outlined(ctx,`🪂 생존 ${sqAlive().length}명`,16,36,"#f4eefc",22);if(nowMs()<s.gr){ctx.textAlign="center";outlined(ctx,`🛡 파밍 시간 ${secs(s.gr-nowMs())}`,W/2,80,"#5ef0c0",28,FONT_D,6)}if(!isOut(myPeer))brHud();
     const z=brpZone(),cx=me.x+PW/2;if(isOut(myPeer))hint("💀 탈락! 구경 중","#a99cc8");else if(cx<z.l||cx>z.r)hint(cx<z.l?"⚡ 폭풍 속! 오른쪽으로 →":"⚡ 폭풍 속! ← 왼쪽으로","#c87aff");
-    else{const w=brInv(myPeer).w;hint(w==="gun"||w==="bomb"?[{k:"grab"}," ",BR_ICON[w]," 사용 · 밟기·던지기도 데미지"]:w==="ham"?[{k:"shove"}," 🔨 내려치기!"]:"📦 상자 주워! 밟거나 잡아 던져도 데미지")}}
+    else{const w=brInv(myPeer).w;hint(w==="gun"||w==="bomb"?[{k:"grab"}," ",BR_ICON[w]," 사용 · 밟기·던지기도 데미지"]:w==="ham"?[{k:"shove"}," 🔨 내려치기!"]:"📦 상자 줍기 · 밟기·던지기도 데미지")}}
 });
 
 (function(){MODE_GROUPS.splice(3,0,["🏆 배틀로얄",["brt","bp"]]);PARTY_MODES.push("bp");

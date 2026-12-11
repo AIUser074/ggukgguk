@@ -274,7 +274,7 @@ function spotHostTick(s,sh){if(!s||!s.occ)return;const ps=allPeers(),now=Date.no
 function spotFx(){const s=spotSt();if(!s||!s.sev||s.sev.at===xtL.sv)return;const e=s.sev;xtL.sv=e.at;const sp=(tdMap().spots||[])[e.k];if(!sp)return;
   (xtL.open||(xtL.open={}))[e.k]=performance.now();
   if(e.o===2){if(e.hit){popup(sp.ix,sp.iy-70,"찾았다!","#ffcf3d");stars(sp.ix,sp.iy-30);if(typeof sfx==="function")sfx("tag")}else{popup(sp.ix,sp.iy-60,"텅~","#a99cc8");if(typeof sfx==="function")sfx("land",.5)}}
-  else if(e.o===3&&e.t===myPeer)toast("😵 너무 오래 숨어 있었어! 튀어나옴")}
+  else if(e.o===3&&e.t===myPeer)toast("😵 숨기 시간 초과")}
 function spotShake(k){const s=spotSt(),now=performance.now(),op=xtL.open&&now-(xtL.open[k]||-1e9)<350;
   if(op)return Math.sin(now/22)*3;if(s&&s.occ&&s.occ[k]&&s.occ[k]!==myPeer&&((now+k*913)%5200)<260)return Math.sin(now/18)*2;return 0}
 const spotOpen=k=>xtL.open&&performance.now()-(xtL.open[k]||-1e9)<700;
@@ -347,7 +347,7 @@ function hideOver(s,alive,hiders){const ps=allPeers(),sks=s.sk.filter(p=>ps.incl
   const L=[],sk=sks.map(p=>({n:peerName(p),v:`🔦 술래 · ${s.n[p]|0}명 찾음`})),hid=alive.map(p=>({n:peerName(p),v:"🙈 끝까지 숨음!"})),
     cg=caught.map(p=>({n:peerName(p),v:`${secs((G.ot[p]||0)-HIDE_LEAD)}초 버팀`}));
   if(won)L.push(...sk,...cg);else L.push(...hid,...cg,...sk);
-  hostEnd(L,won?"🔦 술래 승리! 다 찾았다":`🙈 숨은 사람 승리! (${alive.length}명)`)}
+  hostEnd(L,won?"🔦 술래 승리 · 전원 발견":`🙈 숨은 사람 승리! (${alive.length}명)`)}
 function hidePinging(s){const e=Date.now()-s.he;return e>0&&e%HIDE_PING<1600&&e>=HIDE_PING}
 addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고 찾기 (탑다운)",min:2,elim:true,
   opts:[{k:"ht",label:"찾는 시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🔦 WASD 이동 · 숨을 곳 앞에서 ",{k:"grab"}," 숨기 / 열어보기"]},{key:"hd",td:true,
@@ -380,19 +380,19 @@ addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고
   overlay(){const s=G.hd;if(!s)return;const now=Date.now(),sk=s.sk.includes(myPeer),ps=allPeers(),left=ps.filter(p=>!s.sk.includes(p)&&!G.out.includes(p)).length;
     if(now<s.he){if(sk){ctx.fillStyle="#05030c";ctx.fillRect(0,0,W,H);ctx.textAlign="center";outlined(ctx,"🙈 눈 감고 기다리는 중...",W/2,H/2-40,"#f4eefc",44,FONT_D,8);
         outlined(ctx,String(secs(s.he-now)),W/2,H/2+60,"#ffcf3d",90,FONT_D,10)}
-      else{ctx.textAlign="center";outlined(ctx,`🙈 숨어! ${secs(s.he-now)}`,W/2,52,"#5ef0c0",34,FONT_D,7);hidingView();hint(["숨을 곳(옷장·상자·통...) 앞에서 ",{k:"grab"}," 눌러서 숨기"])}
+      else{ctx.textAlign="center";outlined(ctx,`🙈 숨기 ${secs(s.he-now)}`,W/2,52,"#5ef0c0",34,FONT_D,7);hidingView();hint(["숨을 곳(옷장·상자·통...) 앞에서 ",{k:"grab"}," 눌러서 숨기"])}
       return}
     timerText(s.end);ctx.textAlign="left";outlined(ctx,`🙈 남은 사람 ${left}명`,16,36,"#f4eefc",22);
     hidingView();
-    if(isOut(myPeer))hint("👻 잡혔어! 구경 중","#a99cc8");
-    else if(sk)hint(hidePinging(s)?"📢 소리 났다! 노란 원 쪽으로!":["🔦 몸으로 터치! 옷장·화분은 ",{k:"grab"}," 열어보기"],"#ffcf3d");
-    else hint(hidePinging(s)?"📢 위치 들켰어! 자리 옮겨!":`🙈 들키지 마! ${secs(HIDE_PING-((now-s.he)%HIDE_PING))}초 뒤 소리 남`,hidePinging(s)?"#ff5a6e":undefined)}
+    if(isOut(myPeer))hint("👻 잡힘 · 관전 중","#a99cc8");
+    else if(sk)hint(hidePinging(s)?"📢 소리 발생 · 노란 원":["🔦 몸으로 터치! 옷장·화분은 ",{k:"grab"}," 열어보기"],"#ffcf3d");
+    else hint(hidePinging(s)?"📢 위치 노출":`🙈 들키지 마! ${secs(HIDE_PING-((now-s.he)%HIDE_PING))}초 뒤 소리 남`,hidePinging(s)?"#ff5a6e":undefined)}
 });
 
 // ================= 🚗 범퍼카 =================
 const BC={x:640,y:395};
 const bumpR=()=>{const t=(Date.now()-G.st)/1000;return Math.max(150,320-Math.max(0,t-8)*2.4)};
-addMode("bumper",{name:"범퍼카",icon:"🚗",desc:"쾅! 부딪혀서 링 밖으로 밀어내기 (탑다운)",min:2,elim:true,opts:[],
+addMode("bumper",{name:"범퍼카",icon:"🚗",desc:"링 밖으로 밀어내기 (탑다운)",min:2,elim:true,opts:[],
   keys:["🚗 미끌미끌 범퍼카 · ",{k:"grab"}," 돌진 · ",{k:"shove"}," 밀치기 · ","Space 점프로 피하기"]},{key:"bp",td:true,
   cfg:{slide:true,spd:.85,r:24,bump:true,dcd:()=>1600},
   make(){return{id:"ring",w:W,h:H,open:true,void:"#0b1030",floor(t){
@@ -413,8 +413,8 @@ addMode("bumper",{name:"범퍼카",icon:"🚗",desc:"쾅! 부딪혀서 링 밖�
   under(c){const x=c.gx+PW/2,y=c.gy+PH-4-c.z*.0;ctx.fillStyle="#000";roundRect(ctx,x-34,y-30-c.z,68,38,16);ctx.fill();
     ctx.fillStyle=darker(c.color,.7);roundRect(ctx,x-31,y-27-c.z,62,32,14);ctx.fill();ctx.fillStyle="#e8e0f8";roundRect(ctx,x-31,y-2-c.z,62,7,4);ctx.fill()},
   overlay(){const alive=allPeers().filter(p=>!isOut(p)).length;ctx.textAlign="left";outlined(ctx,`🚗 생존 ${alive}명`,16,36,"#f4eefc",22);
-    const e=Date.now()-G.st;if(e>6000&&e<9500){ctx.textAlign="center";outlined(ctx,"⚠ 링이 줄어든다!",W/2,120,Math.floor(e/200)%2?"#ff5a6e":"#fff",38,FONT_D,7)}
-    if(isOut(myPeer))hint("👻 떨어졌어! 구경 중","#a99cc8");else hint(["🚗 ",{k:"grab"}," 돌진해서 쾅! · 링 밖은 낭떠러지"])}
+    const e=Date.now()-G.st;if(e>6000&&e<9500){ctx.textAlign="center";outlined(ctx,"⚠ 링 축소",W/2,120,Math.floor(e/200)%2?"#ff5a6e":"#fff",38,FONT_D,7)}
+    if(isOut(myPeer))hint("👻 추락 · 관전 중","#a99cc8");else hint(["🚗 ",{k:"grab"}," 돌진해서 쾅! · 링 밖은 낭떠러지"])}
 });
 
 // ================= 🧟 좀비 술래 =================
@@ -439,7 +439,7 @@ function makeTown(R){
 function zbOver(s,humans){const ps=allPeers(),zs=ps.filter(p=>p in s.z).sort((a,b)=>(s.z[b]||0)-(s.z[a]||0));
   const L=humans.map(p=>({n:peerName(p),v:"🏃 끝까지 생존!"})).concat(zs.map(p=>({n:peerName(p),v:s.z0.includes(p)?"🧟 최초 좀비":`🧟 ${secs(s.z[p])}초 버팀`})));
   hostEnd(L,humans.length?`🏃 생존자 승리! (${humans.length}명)`:`🧟 좀비 승리! 마지막 생존: ${peerName(zs[0])}`)}
-addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼! 끝까지 살아남기 (탑다운)",min:2,
+addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"좀비 감염 · 끝까지 생존 (탑다운)",min:2,
   opts:[{k:"zt",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🧟 WASD 이동 · ",{k:"grab"}," 대시 · 숨을 곳에 숨기(8초) · ",{k:"shove"}," 밀치기"]},{key:"zb",td:true,
   spot:{st:()=>G.zb,canHide:p=>!!G.zb&&!isZ(p),canSearch:p=>!!G.zb&&isZ(p)&&Date.now()>=G.st+Z_LEAD,
     found(t,by,now){const s=G.zb;if(t in s.z)return;s.z[t]=now-G.st;s.bt[t]=now+1500;s.ev={by,t,at:now}},maxIn:8000},
@@ -464,14 +464,14 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"물리면 좀비가 돼
   dark(){return{r:isHid(myPeer)?120:isZ(myPeer)?340:310,a:.985}},
   tick(dt,now){const s=G.zb;if(!s)return;spotFx();
     if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.t);if(q){popup(q.x+PW/2,q.y-20,"으적!","#7cc860");stars(q.x+PW/2,q.y+20)}
-      if(s.ev.t===myPeer)toast("🧟 물렸다! 이제 너도 좀비야");if(typeof sfx==="function")sfx("tag")}
+      if(s.ev.t===myPeer)toast("🧟 감염 · 좀비 전환");if(typeof sfx==="function")sfx("tag")}
     if(!playing()||!isZ(myPeer)||Date.now()<G.st+Z_LEAD||Date.now()<(s.bt[myPeer]||0)||now-xtReq<200)return;const f=feet(me.x,me.y);
     for(const [p,o] of others){if(isZ(p)||isHid(p))continue;const g=feet(o.dx,o.dy);if(Math.hypot(f.x-g.x,f.y-g.y)<FR*2+12){xtReq=now;toHost("zbite",{t:p});break}}},
   overlay(){const s=G.zb;if(!s)return;const ps=allPeers(),hu=ps.filter(p=>!isZ(p)).length,now=Date.now();timerText(s.end);
     ctx.textAlign="left";outlined(ctx,`🏃 사람 ${hu}명 · 🧟 좀비 ${ps.length-hu}명`,16,36,"#f4eefc",22);hidingView();
     if(isZ(myPeer)){if(s.z0.includes(myPeer)&&now<G.st+Z_LEAD){ctx.textAlign="center";outlined(ctx,`🧟 ${secs(G.st+Z_LEAD-now)}초 뒤 출발`,W/2,110,"#7cc860",40,FONT_D,8)}
-      hint(["🧟 몸으로 물어! 숨을 곳은 ",{k:"grab"}," 열어보기"],"#7cc860")}
-    else hint(["🏃 좀비 피해! ",{k:"grab"}," 대시 · 숨을 곳에 숨기(8초)"])}
+      hint(["🧟 몸으로 감염 · 숨을 곳은 ",{k:"grab"}," 열어보기"],"#7cc860")}
+    else hint(["🏃 좀비 회피 · ",{k:"grab"}," 대시 · 숨을 곳에 숨기(8초)"])}
 });
 
 // ================= 🎨 땅따먹기 =================
@@ -481,7 +481,7 @@ function pnBombs(){if(xtL.pb&&xtL.pbd===G.sd)return xtL.pb;const R=rng((G.sd||1)
 function pnPaint(s,ch,ids){const a=s.s.split("");for(const i of ids)if(i>=0&&i<a.length)a[i]=ch;s.s=a.join("")}
 const pnCh=p=>{const s=G.pn;const i=s?s.pl.indexOf(p):-1;return i<0?null:String.fromCharCode(65+i)};
 function pnCount(s){const c={};for(const ch of s.s)if(ch!==".")c[ch]=(c[ch]|0)+1;const sc={};s.pl.forEach((p,i)=>sc[p]=c[String.fromCharCode(65+i)]|0);return sc}
-addMode("paint",{name:"땅따먹기",icon:"🎨",desc:"돌아다니며 바닥을 내 색으로 칠하기 (탑다운)",min:1,
+addMode("paint",{name:"땅따먹기",icon:"🎨",desc:"바닥 색칠 · 넓은 쪽 승리 (탑다운)",min:1,
   opts:[{k:"pt2",label:"시간",vals:[30,40,60],fmt:v=>v+"초"}],keys:["🎨 칠하기 · ",{k:"grab"}," 대시 · 아이템: 💥폭탄 🖌롤러 ⚡번개 🧊얼음"]},{key:"pn",td:true,
   make(){return{id:"paint",w:W,h:H,void:"#1a1430",floor(){floorTiles(0,PY,W,H-PY,PT,"#4a3e66","#44395e");ctx.fillStyle="#2a2040";ctx.fillRect(0,0,W,PY)}}},
   arena(){return tdMap()},
@@ -519,7 +519,7 @@ addMode("paint",{name:"땅따먹기",icon:"🎨",desc:"돌아다니며 바닥을
     if(s.fz&&now<s.fz.until&&s.fz.by!==myPeer){ctx.fillStyle="rgba(150,210,255,.25)";ctx.fillRect(0,0,W,H);ctx.textAlign="center";outlined(ctx,`🧊 ${peerName(s.fz.by)}가 얼렸다!`,W/2,H/2-60,"#bfeaff",40,FONT_D,8)}
     const fx=[];if(now<(s.rl[myPeer]||0))fx.push(`🖌 롤러 ${secs(s.rl[myPeer]-now)}`);if(now<(s.fs[myPeer]||0))fx.push(`⚡ 번개 ${secs(s.fs[myPeer]-now)}`);
     if(fx.length){ctx.textAlign="center";outlined(ctx,fx.join("  "),W/2,80,"#ffcf3d",24,FONT_D,5)}
-    hint(["🎨 칠해! ",{k:"shove"}," 밀치기 · 💥큰 폭발 🖌넓게 칠하기 ⚡빨라짐 🧊남들 얼리기"])}
+    hint(["🎨 칠하기 · ",{k:"shove"}," 밀치기 · 💥큰 폭발 🖌넓게 칠하기 ⚡빨라짐 🧊남들 얼리기"])}
 });
 
 // ---------- menu, party pool, music ----------

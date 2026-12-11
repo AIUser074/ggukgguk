@@ -158,7 +158,7 @@ popup=function(x,y,text,color){_popup(x,y,text,color);const s=POP_SFX[text];if(s
 const _tutEvent=tutEvent;
 tutEvent=function(id,amount){if(id==="jump")sfx("jump",.7);else if(id==="shove")sfx("throw",.45);_tutEvent(id,amount)};
 const _toast=toast;
-toast=function(msg){_toast(msg);if(/들어왔어/.test(msg))sfx("coin",.5);else if(/탈락/.test(msg)&&!/펑/.test(msg))sfx("fall",.8);else if(/왕관 뺏었다|폭탄 받았다/.test(msg))sfx(/폭탄/.test(msg)?"wrong":"power")};
+toast=function(msg){_toast(msg);if(/ 입장$/.test(msg))sfx("coin",.5);else if(/탈락/.test(msg)&&!/펑/.test(msg))sfx("fall",.8);else if(/왕관 뺏음|폭탄 받음/.test(msg))sfx(/폭탄/.test(msg)?"wrong":"power")};
 let au={r:-1,beep:-1,go:-1,ph:"",gl:-1,crown:null,bomb:null,out:false};
 setInterval(()=>{
   if(!AC||!entered)return;const now=Date.now();

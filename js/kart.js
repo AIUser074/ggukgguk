@@ -179,13 +179,13 @@ function ktRoll(p){const r=ktRank(),n=r.length,k=n>1?r.indexOf(p)/(n-1):.5,
   let t=Math.random()*Object.values(W).reduce((a,c)=>a+c,0);for(const [key,w] of Object.entries(W)){if((t-=w)<0)return key}return"mush"}
 function ktOver(s){const ps=allPeers(),r=ktRank(),N=tdMap().kt.T.N;
   const L=r.map(p=>{const i=s.fin.indexOf(p);return{n:peerName(p),v:i>=0?`🏁 ${i+1}등 · ${(s.ft[p]/1000).toFixed(1)}초`:`${clamp(s.lap[p]||0,1,KT.LAPS)}/${KT.LAPS}바퀴 · ${Math.round(Math.max(0,((s.lap[p]||1)-1)*N+(s.ix[p]||0))/(KT.LAPS*N)*100)}%`}});
-  hostEnd(L,s.fin.length?`🏎️ ${peerName(s.fin[0])} 우승!`:"🏎️ 아무도 완주 못 함!")}
+  hostEnd(L,s.fin.length?`🏎️ ${peerName(s.fin[0])} 우승!`:"🏎️ 완주자 없음")}
 const ktFx=[],ktSkid=[];
 let ktCamFixed=false;try{ktCamFixed=localStorage.getItem("kk-kcam")==="1"}catch(e){}
 addEventListener("keydown",e=>{if(e.code!=="KeyC"||G.m!=="kart"||isTyping(e.target)||(typeof uiModalOpen==="function"&&uiModalOpen()))return;ktCamFixed=!ktCamFixed;try{localStorage.setItem("kk-kcam",ktCamFixed?"1":"0")}catch(e2){}
   if(typeof toast==="function")toast(ktCamFixed?"📷 고정 카메라 (북쪽이 위)":"📷 회전 카메라 (진행 방향이 위)")});
 
-addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스트, 아이템 박스로 역전! 3바퀴 카트 레이싱 (탑다운)",min:1,opts:[],
+addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"3바퀴 카트 레이싱 (탑다운)",min:1,opts:[],
   keys:["🏎️ ↑ 엑셀 · ←→ 핸들 · Space 꾹 = 드리프트 (놓으면 부스트) · ",{k:"grab"}," 아이템"]},{key:"kt",td:true,
   cfg:{spd:.8},
   make(R){return ktMap(R)},arena(){return tdMap()},
@@ -319,7 +319,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"드리프트로 부스
     if(s.cut){const l=Math.max(0,s.cut-now);ctx.textAlign="center";outlined(ctx,`⏱ 마감 ${Math.ceil(l/1000)}초`,W/2,124,l<8000&&Math.floor(now/250)%2?"#ff5a6e":"#ffcf3d",24,FONT_D,5)}
     const bn=me._kmsg;if(bn&&pn-bn.at<1400){ctx.textAlign="center";outlined(ctx,bn.txt,W/2,H/2+90,bn.col,34,FONT_D,7)}
     {const hm=s.pj.find(q=>q.k==="w"&&q.tg===myPeer);if(hm){const f=feet(me.x,me.y),d=Math.hypot(hm.x-f.x,hm.y-f.y),bl=Math.floor(pn/(d<700?90:200))%2;ctx.fillStyle=`rgba(230,230,255,${bl?.32:.12})`;ctx.fillRect(0,0,W,10);ctx.fillRect(0,H-10,W,10);ctx.fillRect(0,0,10,H);ctx.fillRect(W-10,0,10,H);
-      ctx.textAlign="center";outlined(ctx,`🕸️ 거미줄이 날아온다! ${Math.round(d/10)}m`,W/2,150,bl?"#9ad0ff":"#5ab0ff",28,FONT_D,6)}}
+      ctx.textAlign="center";outlined(ctx,`🕸️ 거미줄 접근 ${Math.round(d/10)}m`,W/2,150,bl?"#9ad0ff":"#5ab0ff",28,FONT_D,6)}}
     hint(["↑ 엑셀 · ←→ 핸들 · Space 꾹 드리프트 · ",{k:"grab"}," 아이템 · C 카메라"])}});
 function ktSpinMe(txt,ms){const pn=performance.now();me._kspn=pn+(ms||1100);me._kdr=0;me._ksp*=.5;me._kvx=(me._kvx||0)*.5;me._kvy=(me._kvy||0)*.5;if(!BOT){const f=feet(me.x,me.y);popup(f.x,f.y-50,txt,"#fff");if(typeof sfx==="function")sfx("stomp",.7)}}
 function ktEvents(s){const e=s.fx;if(!e||e.at===me._kfx)return;me._kfx=e.at;if(BOT)return;

@@ -23,8 +23,8 @@ function tkStep(c,dt,walls){const nx=c.x+c.vx*dt;if(tkHit(nx,c.y,walls))c.vx=-c.
 function tkPos(sh,now,walls){let c=TK_C.get(sh.i);if(!c){c={x:sh.x,y:sh.y,vx:sh.vx,vy:sh.vy,t:sh.t};TK_C.set(sh.i,c)}while(c.t+8<=now){tkStep(c,.008,walls);c.t+=8}return c}
 function tkOver(s){const ps=allPeers().sort((a,b)=>(s.sc[b]|0)-(s.sc[a]|0)||(s.kl[b]|0)-(s.kl[a]|0));
   hostEnd(ps.map(p=>({n:peerName(p),v:`${s.sc[p]|0}승 · 격파 ${s.kl[p]|0}`})),`🛡 ${peerName(ps[0])} 우승!`)}
-addMode("tank",{name:"탱크 결투",icon:"🛡",desc:"미로에서 벽에 튕기는 포탄! 한 방이면 끝, 먼저 3승 (탑다운)",min:2,elim:true,opts:[],
-  keys:["🛡 ",{k:"grab"}," 발사 · 포탄은 벽에 튕겨 · 내 포탄도 조심!"]},{key:"tk",td:true,
+addMode("tank",{name:"탱크 결투",icon:"🛡",desc:"반사 포탄 결투 · 승리 조건: 3승 (탑다운)",min:2,elim:true,opts:[],
+  keys:["🛡 ",{k:"grab"}," 발사 · 벽 반사 · 자기 포탄 주의"]},{key:"tk",td:true,
   cfg:{spd:.55,r:20},
   make(){const M={id:"tank",w:TK.GW*TK.C,h:TK.GH*TK.C,walls:[],rocks:[],noDark:1,void:"#1a2014",floor(){floorTiles(0,0,M.w,M.h,TK.C/2,"#c8b888","#c0b080")}};tkSync(M);return M},
   arena(){return tdMap()},
@@ -76,7 +76,7 @@ function wdPress(){const s=G.wd;if(!s||!playing()||s.ph!=="wait"||isOut(myPeer)|
   if(now<s.sig){toHost("wdq",{});popup(me.x+PW/2,me.y-40,"성급했다! 이번 판 못 쏨","#ff5a6e");sfx2("wrong")}else{toHost("wdf",{rt:now-s.sig});me.shoveT=performance.now();const q=wdSlot(myPeer);popup(q.x+me.f*26,q.y-50,"탕!","#ffcf3d");impact(q.x+me.f*24,q.y-20);sfx2("boom",.55);shakeUntil=Math.max(shakeUntil,performance.now()+90)}}
 function wdAim(d){const s=G.wd;if(!s||isOut(myPeer))return;const al=wdAlive().filter(x=>x!==myPeer).sort((a,b)=>Math.atan2(wdSlot(a).y-390,wdSlot(a).x-640)-Math.atan2(wdSlot(b).y-390,wdSlot(b).x-640));if(!al.length)return;
   const cur=wdTarget(s,myPeer),i=Math.max(0,al.indexOf(cur)),t=al[(i+d+al.length)%al.length];me._wdaim=t;toHost("wda",{t});sfx2("land",.3)}
-addMode("west",{name:"서부 결투",icon:"🤠",desc:"서바이벌 총싸움! 조준해 두고 \"발사!\"에 쏴. 빠른 총알이 먼저 맞힌다 (탑다운)",min:2,elim:true,opts:[],
+addMode("west",{name:"서부 결투",icon:"🤠",desc:"\"발사!\" 신호에 사격 · 먼저 맞히면 승리 (탑다운)",min:2,elim:true,opts:[],
   keys:["🤠 ",{k:"left"},{k:"right"}," 조준 바꾸기 · \"발사!\"에 Space / ",{k:"grab"}," · 가짜 신호에 쏘면 그 판 못 쏨"]},{key:"wd",td:true,
   make(){return{id:"west",w:W,h:H,walls:[],rocks:[{x:150,y:130,r:20,c:"#5a9a4a"},{x:1140,y:620,r:20,c:"#5a9a4a"},{x:1120,y:140,r:20,c:"#5a9a4a"}],noDark:1,void:"#2a1a10",
     floor(t){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#e8b070");g.addColorStop(1,"#d89850");ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -120,12 +120,12 @@ addMode("west",{name:"서부 결투",icon:"🤠",desc:"서바이벌 총싸움! �
     const tg=wdTarget(s,c.peer);if(tg){const a=wdSlot(c.peer),b=wdSlot(tg),ang=Math.atan2(b.y-a.y,b.x-a.x);ctx.save();ctx.translate(a.x+Math.cos(ang)*20,a.y-18+Math.sin(ang)*6);ctx.rotate(ang);
       ctx.fillStyle="#000";ctx.fillRect(-2,-5,24,9);ctx.fillRect(-4,0,9,12);ctx.fillStyle="#6a6a7a";ctx.fillRect(0,-3,20,5);ctx.fillStyle="#8a5a2a";ctx.fillRect(-2,2,5,8);ctx.restore()}},
   overlay(){const s=G.wd;if(!s)return;const now=nowMs(),al=wdAlive();ctx.textAlign="left";outlined(ctx,`🤠 ${s.rd}라운드 · 생존 ${al.length}명`,16,36,"#f4eefc",22);
-    const onMe=al.filter(p=>p!==myPeer&&wdTarget(s,p)===myPeer).length;if(!isOut(myPeer)&&onMe)outlined(ctx,`🎯 ${onMe}명이 너를 노리는 중`,16,64,"#ff5a6e",18);
+    const onMe=al.filter(p=>p!==myPeer&&wdTarget(s,p)===myPeer).length;if(!isOut(myPeer)&&onMe)outlined(ctx,`🎯 조준당함 ×${onMe}`,16,64,"#ff5a6e",18);
     ctx.textAlign="center";
     if(s.ph==="wait"){if(now>=s.sig)outlined(ctx,"발사!!",W/2,150,"#ff3a4a",96,FONT_D,12);
       else{const fk=s.fk.find(([t])=>now>=t&&now<t+900);if(fk)outlined(ctx,fk[1],W/2,150,"#fff4d8",72,FONT_D,10);else outlined(ctx,"...",W/2,150,"rgba(255,255,255,.7)",60,FONT_D,8)}}
-    else{const h=s.shots.filter(x=>x.hit).length;outlined(ctx,h?`💥 ${h}명 쓰러짐!`:"아무도 안 맞았다",W/2,150,"#ffcf3d",44,FONT_D,8)}
-    if(isOut(myPeer))hint("💀 맞았다! 관전 중","#a99cc8");else hint(s.dq.includes(myPeer)?"🙈 성급했어! 이번 판은 못 쏴":[{k:"left"},{k:"right"}," 조준 · \"발사!\"에만 Space / ",{k:"grab"}])}
+    else{const h=s.shots.filter(x=>x.hit).length;outlined(ctx,h?`💥 ${h}명 쓰러짐!`:"명중 없음",W/2,150,"#ffcf3d",44,FONT_D,8)}
+    if(isOut(myPeer))hint("💀 피격 · 관전 중","#a99cc8");else hint(s.dq.includes(myPeer)?"🙈 조기 사격 · 이번 판 사격 불가":[{k:"left"},{k:"right"}," 조준 · \"발사!\"에만 Space / ",{k:"grab"}])}
 });
 
 // ================= 🕵 라스트 맨 스탠딩: everyone looks like the crowd; find each other and strike =================
@@ -145,8 +145,8 @@ const lmN=()=>{const s=G.lm;return s?s.n:0},lmT=()=>Math.max(0,(nowMs()-G.st)/10
 function lmTargets(f){const s=G.lm,out=[],t=lmT();if(!s)return out;
   for(const p of allPeers()){if(p===myPeer||G.out.includes(p))continue;const g=ffeet(p);if(g)out.push({p,x:g.x,y:g.y})}
   for(let k=0;k<s.n;k++){if(s.dn.includes(k))continue;const q=lmNpc(k,t);out.push({k,x:q.x,y:q.y})}return out}
-addMode("lms",{name:"라스트 맨 스탠딩",icon:"🕵",desc:"똑같이 생긴 사람들 속에 숨어서 서로를 찾아 제거! (탑다운)",min:2,elim:true,opts:[],
-  keys:["🕵 시민처럼 걸어 · ",{k:"grab"}," 공격 · 시민을 치면 내 위치가 들통나!"]},{key:"lm",td:true,
+addMode("lms",{name:"라스트 맨 스탠딩",icon:"🕵",desc:"시민 사이에 숨은 암살자 찾기 (탑다운)",min:2,elim:true,opts:[],
+  keys:["🕵 시민인 척 · ",{k:"grab"}," 공격 · 시민 공격 시 위치 노출"]},{key:"lm",td:true,
   cfg:{spd:.42},
   make(){return{id:"plaza",w:LM.W,h:LM.H,walls:[],rocks:LM.ROCKS.map(r=>Object.assign({},r,{c:r.fountain?"#8ab8d8":undefined})),noDark:1,void:"#1a1a20",
     floor(t){floorTiles(0,0,LM.W,LM.H,50,"#b8b0a0","#b0a898");ctx.fillStyle="rgba(90,140,60,.55)";for(const [x,y,w,h] of [[120,120,240,90],[1340,120,240,90],[120,940,240,90],[1340,940,240,90]]){roundRect(ctx,x,y,w,h,20);ctx.fill()}
@@ -173,12 +173,12 @@ addMode("lms",{name:"라스트 맨 스탠딩",icon:"🕵",desc:"똑같이 생긴
     const s=G.lm;if(real&&s&&nowMs()<(s.rv[c.peer]||0)){ctx.textAlign="center";outlined(ctx,"❗",x,c.gy-12+Math.sin(t*10)*3,"#ff3a4a",26,FONT_D,4);ctx.strokeStyle="rgba(255,58,74,.8)";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,c.gy+PH-4,30,10,0,0,7);ctx.stroke()}
     return true},
   tick(dt,now){const s=G.lm;if(!s)return;if(s.ev&&s.ev.at!==me._lmev){me._lmev=s.ev.at;
-      if(s.ev.k==="n"){popup(s.ev.x,s.ev.y-60,"헛방! 시민이었다","#ff9a4d");stars(s.ev.x,s.ev.y-20);sfx2("wrong",.5)}else{const q=posOf(s.ev.t);if(q){boom(q.x+PW/2,q.y+PH/2)}sfx2("tag")}}},
+      if(s.ev.k==="n"){popup(s.ev.x,s.ev.y-60,"헛방! 시민","#ff9a4d");stars(s.ev.x,s.ev.y-20);sfx2("wrong",.5)}else{const q=posOf(s.ev.t);if(q){boom(q.x+PW/2,q.y+PH/2)}sfx2("tag")}}},
   post(){const s=G.lm;if(!s||G.ph!=="play")return;const e=nowMs()-G.st;if(e<50000)return;const k=(e-50000)%12000;if(k>1200)return;
     for(const p of sqAlive()){const q=posOf(p);if(!q)continue;const x=q.x+PW/2-camX,y=q.y+PH-camY-20,u=k/1200;ctx.strokeStyle=`rgba(255,80,90,${1-u})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,18+u*90,0,7);ctx.stroke()}},
   overlay(){const s=G.lm;if(!s)return;timerText(s.end);const e=nowMs()-G.st;ctx.textAlign="left";outlined(ctx,`🕵 남은 사람 ${sqAlive().length}명`,16,36,"#f4eefc",22);
     if(isOut(myPeer))hint("💀 당했다! 이제 누가 진짜인지 다 보여","#a99cc8");
-    else hint(nowMs()<(s.rv[myPeer]||0)?"❗ 들켰어! 섞여서 도망쳐":e>=50000?"💓 심장 소리가 퍼진다... 12초마다 위치 공개":["시민처럼 천천히 · 수상한 놈에게 ",{k:"grab"}," 공격"],nowMs()<(s.rv[myPeer]||0)?"#ff5a6e":undefined)}
+    else hint(nowMs()<(s.rv[myPeer]||0)?"❗ 위치 노출":e>=50000?"💓 12초마다 위치 공개":["시민처럼 천천히 · 수상한 사람에게 ",{k:"grab"}," 공격"],nowMs()<(s.rv[myPeer]||0)?"#ff5a6e":undefined)}
 });
 
 // ================= 🧭 미로 탈출: dark maze, find the exit, a minotaur roams =================
@@ -204,8 +204,8 @@ function mzBfs(mz,ax,ay,bx,by){const {g,TW}=mz,T=MZ.T,s=Math.floor(ay/T)*TW+Math
   const pv=new Int32Array(g.length).fill(-2),q=[s];pv[s]=-1;while(q.length){const u=q.shift();if(u===e)break;for(const d of [1,-1,TW,-TW]){const v=u+d;if(!g[v]&&pv[v]===-2){pv[v]=u;q.push(v)}}}
   if(pv[e]===-2)return null;const P=[];for(let k=e;k!==-1;k=pv[k])P.unshift(k);return P.map(k=>({x:(k%TW)*T+T/2,y:(k/TW|0)*T+T/2}))}
 function mzOver(s){const ps=allPeers(),es=s.es.filter(p=>ps.includes(p)),rest=ps.filter(p=>!es.includes(p));
-  hostEnd([...es.map((p,i)=>({n:peerName(p),v:`${i+1}등 탈출 · ${(s.et[p]/1000).toFixed(1)}초`})),...rest.map(p=>({n:peerName(p),v:`갇힘 · 잡힌 ${s.cn[p]|0}번`}))],es.length?`🧭 ${peerName(es[0])} 1등 탈출!`:"🧭 아무도 못 나왔다...")}
-addMode("maze",{name:"미로 탈출",icon:"🧭",desc:"캄캄한 미로에서 출구 찾기! 미노타우로스를 피해서 (탑다운)",min:1,elim:true,opts:[],
+  hostEnd([...es.map((p,i)=>({n:peerName(p),v:`${i+1}등 탈출 · ${(s.et[p]/1000).toFixed(1)}초`})),...rest.map(p=>({n:peerName(p),v:`갇힘 · 잡힌 ${s.cn[p]|0}번`}))],es.length?`🧭 ${peerName(es[0])} 1등 탈출!`:"🧭 탈출자 없음")}
+addMode("maze",{name:"미로 탈출",icon:"🧭",desc:"어두운 미로 탈출 · 미노타우로스 주의 (탑다운)",min:1,elim:true,opts:[],
   keys:["🧭 출구(초록 문)를 찾아! 🐂 미노타우로스한테 잡히면 처음으로 · ",{k:"grab"}," 대시"]},{key:"mz",td:true,
   cfg:{spd:MZ.SPD,dcd:()=>2600},
   make(){const mz=mzGen((G.sd|0)*3+1),T=MZ.T;return{id:"maze",w:mz.TW*T,h:mz.TH*T,walls:mz.walls,rocks:[],mz,void:"#08060e",lights:[{x:mz.ex.x,y:mz.ex.y,r:200}],
@@ -243,7 +243,7 @@ addMode("maze",{name:"미로 탈출",icon:"🧭",desc:"캄캄한 미로에서 �
   deco(t){const M=tdMap(),e=M.mz.ex;ctx.fillStyle="#000";roundRect(ctx,e.x-30,e.y-50,60,70,10);ctx.fill();ctx.fillStyle=Math.floor(t*3)%2?"#5ef0c0":"#3ac090";roundRect(ctx,e.x-26,e.y-46,52,62,8);ctx.fill();
     ctx.textAlign="center";outlined(ctx,"EXIT",e.x,e.y-58,"#5ef0c0",18,FONT_D,4)},
   overlay(){const s=G.mz;if(!s)return;timerText(s.end);ctx.textAlign="left";outlined(ctx,`🧭 탈출 ${s.es.length}/${s.need}`,16,36,"#f4eefc",22);
-    if(s.es.includes(myPeer))hint("🎉 탈출 성공! 구경 중","#5ef0c0");else{const d=dist(feet(me.x,me.y),s.mn);hint(d<300?"🐂 쿵... 쿵... 가까이 있다!":["출구를 찾아! ",{k:"grab"}," 대시"],d<300?"#ff5a6e":undefined)}}
+    if(s.es.includes(myPeer))hint("🎉 탈출 성공! 구경 중","#5ef0c0");else{const d=dist(feet(me.x,me.y),s.mn);hint(d<300?"🐂 쿵... 쿵... 접근 중":["목표: 출구 · ",{k:"grab"}," 대시"],d<300?"#ff5a6e":undefined)}}
 });
 
 // ---------- menu ----------

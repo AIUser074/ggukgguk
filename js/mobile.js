@@ -5,7 +5,7 @@ const canFs=()=>!!(document.documentElement.requestFullscreen||document.document
 function goFullscreen(auto){
   if(fsEl())return;
   if(!canFs()){ // iPhone Safari has no fullscreen API: the home-screen app is the way
-    if(!auto||!store("kk-ioshint")){store("kk-ioshint","1");toast("📲 공유 → 홈 화면에 추가 하면 전체화면")}
+    if(!auto||!store("kk-ioshint")){store("kk-ioshint","1");toast("📲 전체화면: 공유 → 홈 화면에 추가")}
     return;
   }
   const d=document.documentElement,req=d.requestFullscreen||d.webkitRequestFullscreen;

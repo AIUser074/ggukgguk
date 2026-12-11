@@ -67,9 +67,9 @@ addMode("cops",{name:"경찰과 도둑",icon:"👮",desc:"잡히면 감옥, 동�
     const c=M.cage;ctx.fillStyle="rgba(20,20,30,.35)";ctx.fillRect(c.x,c.y,c.w,c.h);outlined(ctx,"⛓ 감옥",c.x+c.w/2,c.y+c.h/2+6,"rgba(255,255,255,.5)",18,FONT_B,3)},
   overlay(){const s=G.cr;if(!s)return;timerText(s.end);const ps=allPeers(),th=ps.filter(p=>!s.cp.includes(p));
     ctx.textAlign="left";outlined(ctx,`⛓ 수감 ${s.jail.length}/${th.length}`,16,36,"#f4eefc",22);
-    if(isCop(myPeer))hint(["👮 도둑을 몸으로 터치! 레버 근처를 지켜 · ",{k:"grab"}," 대시"],"#6ea8ff");
-    else if(jailed(myPeer))hint("⛓ 잡혔어! 동료가 레버 당겨주길 기다려","#a99cc8");
-    else hint(s.jail.length?"🔓 레버 동그라미 안에 서서 게이지 채우면 전원 구출!":["🏃 경찰 피해 도망! ",{k:"grab"}," 대시"])}
+    if(isCop(myPeer))hint(["👮 도둑 터치 = 체포 · 레버 방어 · ",{k:"grab"}," 대시"],"#6ea8ff");
+    else if(jailed(myPeer))hint("⛓ 수감 중 · 구출 대기","#a99cc8");
+    else hint(s.jail.length?"🔓 레버 원에서 게이지 채우기 = 전원 구출":["🏃 경찰 피해 도망! ",{k:"grab"}," 대시"])}
 });
 
 // ================= 💧 물풍선 (봄버맨) =================
@@ -89,8 +89,8 @@ function wbBlast(s,b){ // cells hit by bomb b, given the boxes now
   const out=[b.c],x0=b.c%WB.GW,y0=Math.floor(b.c/WB.GW);
   for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])for(let k=1;k<=b.r;k++){const x=x0+dx*k,y=y0+dy*k;if(wbStatic(x,y))break;const c=y*WB.GW+x;out.push(c);if(s.bx[c]==="1")break}
   return out}
-addMode("bomber",{name:"물풍선",icon:"💧",desc:"물풍선 놓고 상자 부수고 마지막까지 살아남기 (탑다운)",min:1,elim:true,opts:[],
-  keys:["💧 ",{k:"grab"}," 물풍선 놓기 · 십자로 터져! · 🎈💧👟 아이템"]},{key:"wb",td:true,
+addMode("bomber",{name:"물풍선",icon:"💧",desc:"물풍선 배틀 · 최후의 1인 승리 (탑다운)",min:1,elim:true,opts:[],
+  keys:["💧 ",{k:"grab"}," 물풍선 · 십자 폭발 · 🎈💧👟 아이템"]},{key:"wb",td:true,
   cfg:{spd:.62},
   make:makeBomber,arena(){return tdMap()},
   start(){const R=rng((G.sd||1)*13+5),safe=new Set();for(const [x,y] of wbSpawns)for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])safe.add((y+dy)*WB.GW+x+dx);
@@ -135,7 +135,7 @@ addMode("bomber",{name:"물풍선",icon:"💧",desc:"물풍선 놓고 상자 부
       ctx.fillStyle="#3a9ae8";ctx.fillRect(p.x-C/2+4,p.y-C/2+4,C-8,C-8);ctx.fillStyle="#bfeaff";ctx.fillRect(p.x-C/2+14,p.y-C/2+14,C-28,C-28);ctx.globalAlpha=1}}},
   overlay(){const s=G.wb;if(!s)return;timerText(s.end);const ps=wbPS(myPeer);ctx.textAlign="left";outlined(ctx,`🎈${ps.b}  💧${ps.r}  👟${ps.s}`,16,36,"#f4eefc",22);
     const alive=allPeers().filter(p=>!isOut(p)).length;outlined(ctx,`생존 ${alive}명`,16,64,"#a99cc8",18);
-    if(isOut(myPeer))hint("💦 물에 갇혔어! 구경 중","#a99cc8");else hint([{k:"grab"}," 물풍선 · 상자 부수면 아이템 · 내 풍선도 조심!"])}
+    if(isOut(myPeer))hint("💦 갇힘 · 관전 중","#a99cc8");else hint([{k:"grab"}," 물풍선 · 상자 = 아이템 · 자기 풍선 주의"])}
 });
 
 // ================= 🌸 무궁화꽃이 피었습니다 =================
@@ -147,12 +147,12 @@ function makeField(R){const w=1280,h=2600,rocks=[];
     ctx.fillStyle="#c8a070";ctx.beginPath();ctx.ellipse(MG_TOP.x,MG_TOP.y+10,90,40,0,0,7);ctx.fill();ctx.fillStyle="#3a7a2a";for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(MG_TOP.x-180+i*90,90,40,0,7);ctx.fill()}}}}
 const mgGauge=s=>Math.min(100,s.ga+MG_REGEN*(nowMs()-s.gt)/1000);
 function mgOver(s,winner){if(s.it==="doll"){const pz=s.pz.filter(p=>allPeers().includes(p)),out=G.out.filter(p=>!(G.sq&&G.sq.dead.includes(p))).reverse();
-    hostEnd([...pz.map((p,i)=>({n:peerName(p),v:`${i+1}번째 통과`})),...out.map(p=>({n:peerName(p),v:s.to&&s.to.includes(p)?"시간 초과":"걸림"}))],pz.length?`🌸 ${pz.length}명 통과!`:"🌸 아무도 통과 못함");return}
+    hostEnd([...pz.map((p,i)=>({n:peerName(p),v:`${i+1}번째 통과`})),...out.map(p=>({n:peerName(p),v:s.to&&s.to.includes(p)?"시간 초과":"걸림"}))],pz.length?`🌸 ${pz.length}명 통과!`:"🌸 통과자 없음");return}
   const ps=allPeers(),run=ps.filter(p=>p!==s.it),al=run.filter(p=>!G.out.includes(p)),out=G.out.filter(p=>run.includes(p)).reverse();
   if(winner){hostEnd([{n:peerName(winner),v:"🙌 땡! 터치 성공"},...al.filter(p=>p!==winner).map(p=>({n:peerName(p),v:"생존"})),...out.map(p=>({n:peerName(p),v:"걸림"})),{n:peerName(s.it),v:"🌸 술래"}],`🙌 ${peerName(winner)} 땡!`)}
   else hostEnd([{n:peerName(s.it),v:`🌸 술래 · ${out.length}명 잡음`},...al.map(p=>({n:peerName(p),v:"생존"})),...out.map(p=>({n:peerName(p),v:"걸림"}))],"🌸 술래 승리!")}
-addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 돌아볼 때 움직이면 탈락! 술래는 타이밍 싸움 (탑다운)",min:2,elim:true,opts:[],
-  keys:["🌸 술래: Space(또는 ",{k:"grab"},") 한 글자씩 외치기 · W/S로 화면 위아래 · 러너: ",{k:"grab"}," 밀치기 — 돌아볼 때 밀면 걔가 걸려!"]},{key:"mg",td:true,
+addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 볼 때 움직이면 탈락 (탑다운)",min:2,elim:true,opts:[],
+  keys:["🌸 술래: Space(또는 ",{k:"grab"},") 한 글자씩 외치기 · W/S로 화면 위아래 · 러너: ",{k:"grab"}," 밀치기 (술래가 볼 때 밀면 상대 탈락)"]},{key:"mg",td:true,
   cfg:{spd:.3,dcd:()=>3000},
   act(now){const s=G.mg;if(!s||!playing())return true;if(s.it===myPeer)toHost("mg",{});else if(!isOut(myPeer))tdShove(now);return true},
   btn(){return G.mg&&G.mg.it===myPeer?"외치기":"밀치기"},
@@ -204,14 +204,14 @@ addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 돌아볼 때 �
       for(let k=MG_COST;k<100;k+=MG_COST){ctx.fillStyle="rgba(0,0,0,.4)";ctx.fillRect(W/2-149+298*k/100,H-89,2,16)}
       hint(s.ph==="l"?"👀 움직이는 사람 잡는 중...":["Space / ",{k:"grab"}," 한 글자씩 · W/S 화면 이동"],"#ffcf3d");
       if(s.ph==="c"){const k=clamp((nowMs()-(s.lc||G.st))/MG_IDLE,0,1);if(k>.35){ctx.fillStyle="#000";roundRect(ctx,W/2-102,H-118,204,14,7);ctx.fill();ctx.fillStyle=k>.8?"#ff5a6e":"#ffcf3d";roundRect(ctx,W/2-100,H-116,200*k,10,5);ctx.fill();
-        ctx.textAlign="center";outlined(ctx,"⏳ 안 외치면 자동으로 한 글자!",W/2,H-126,"#fff",15,FONT_B,4)}}
+        ctx.textAlign="center";outlined(ctx,"⏳ 미입력 시 자동 한 글자",W/2,H-126,"#fff",15,FONT_B,4)}}
       // runner map: where everyone is on the field
       const M=tdMap(),mx=W-40,my0=150,mh=H-300;ctx.fillStyle="rgba(0,0,0,.55)";roundRect(ctx,mx-14,my0-10,28,mh+20,12);ctx.fill();
       ctx.fillStyle="rgba(255,255,255,.25)";const vy0=my0+mh*(camY/M.h),vh=mh*(H/M.h);roundRect(ctx,mx-12,vy0,24,vh,8);ctx.fill();
       ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.arc(mx,my0+mh*(MG_TOP.y/M.h),6,0,7);ctx.fill();
       for(const p of allPeers()){if(p===s.it||isOut(p))continue;const f=ffeet(p);if(!f)continue;ctx.fillStyle=peerColor(p);ctx.strokeStyle="#000";ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,my0+mh*(f.y/M.h),5,0,7);ctx.fill();ctx.stroke()}}
-    else if(isOut(myPeer))hint("😵 걸렸어! 구경 중","#a99cc8");else if(s.it==="doll"){ctx.textAlign="left";outlined(ctx,`🌸 통과 ${s.pz.length} · 남은 사람 ${allPeers().filter(p=>!G.out.includes(p)&&!s.pz.includes(p)).length}`,16,36,"#f4eefc",22);
-      hint(s.pz.includes(myPeer)?"🎉 통과! 구경 중":s.ph==="l"?["🛑 멈춰!! 옆 사람 ",{k:"grab"}," 밀면 걔가 걸려"]:["🏃 흰 선 넘어가기! 영희 돌아보면 멈춰 · ",{k:"grab"}," 밀치기"],s.pz.includes(myPeer)?"#5ef0c0":s.ph==="l"?"#ff5a6e":undefined)}
+    else if(isOut(myPeer))hint("😵 탈락 · 관전 중","#a99cc8");else if(s.it==="doll"){ctx.textAlign="left";outlined(ctx,`🌸 통과 ${s.pz.length} · 남은 사람 ${allPeers().filter(p=>!G.out.includes(p)&&!s.pz.includes(p)).length}`,16,36,"#f4eefc",22);
+      hint(s.pz.includes(myPeer)?"🎉 통과 · 관전 중":s.ph==="l"?["🛑 멈춰!! 옆 사람 ",{k:"grab"}," 밀면 걔가 걸려"]:["🏃 흰 선 넘어가기! 영희 돌아보면 멈춰 · ",{k:"grab"}," 밀치기"],s.pz.includes(myPeer)?"#5ef0c0":s.ph==="l"?"#ff5a6e":undefined)}
     else hint(s.ph==="l"?["🛑 멈춰!! 옆 사람 ",{k:"grab"}," 밀면 걔가 걸려"]:["🏃 술래 터치하면 땡! · ",{k:"grab"}," 밀치기"],s.ph==="l"?"#ff5a6e":undefined)}
 });
 
@@ -229,7 +229,7 @@ const isHunter=p=>!!(G.pp&&G.pp.hn.includes(p)),dgOf=p=>G.pp&&G.pp.dg[p];
 function ppOver(s,hWin){const ps=allPeers(),hn=s.hn.filter(p=>ps.includes(p)),hd=ps.filter(p=>!s.hn.includes(p)),al=hd.filter(p=>!G.out.includes(p)),out=G.out.filter(p=>hd.includes(p)).reverse();
   const H2=hn.map(p=>({n:peerName(p),v:`🔨 ${s.n[p]|0}명 찾음`})),A=al.map(p=>({n:peerName(p),v:"🪑 끝까지 숨음"})),O=out.map(p=>({n:peerName(p),v:"들킴"}));
   hostEnd(hWin?[...H2,...O]:[...A,...O,...H2],hWin?"🔨 술래 승리!":`🪑 숨은 쪽 승리! (${al.length}명)`)}
-addMode("props",{name:"프롭헌트",icon:"🪑",desc:"소품으로 변신해서 숨기, 술래는 수상한 소품을 때려 (탑다운)",min:2,elim:true,opts:[],
+addMode("props",{name:"프롭헌트",icon:"🪑",desc:"소품 변신 숨바꼭질 (탑다운)",min:2,elim:true,opts:[],
   keys:["🪑 소품 앞에서 ",{k:"grab"}," 변신 · 🔨 술래는 ",{k:"grab"}," 때리기"]},{key:"pp",td:true,
   make:makeProps,arena(){return tdMap()},
   start(){const ps=shuffled(allPeers()),k=ps.length>=6?2:1,he=G.st+PP_LEAD;G.pp={hn:ps.slice(0,k),he,end:he+60000,dg:{},n:{},ev:null}},
@@ -263,9 +263,9 @@ addMode("props",{name:"프롭헌트",icon:"🪑",desc:"소품으로 변신해서
       const x=q.x+PW/2-camX,y=q.y+PH-camY-20;ctx.strokeStyle=`rgba(255,207,61,${1-k})`;ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,20+k*110,0,7);ctx.stroke()}}},
   overlay(){const s=G.pp;if(!s)return;const now=nowMs(),hn=isHunter(myPeer),left=allPeers().filter(p=>!s.hn.includes(p)&&!G.out.includes(p)).length;
     if(now<s.he){if(hn){ctx.fillStyle="#05030c";ctx.fillRect(0,0,W,H);ctx.textAlign="center";outlined(ctx,"🔨 숨는 중... 기다려",W/2,H/2-30,"#f4eefc",40,FONT_D,8);outlined(ctx,String(secs(s.he-now)),W/2,H/2+60,"#ffcf3d",80,FONT_D,10)}
-      else{ctx.textAlign="center";outlined(ctx,`🪑 변신해서 숨어! ${secs(s.he-now)}`,W/2,52,"#5ef0c0",32,FONT_D,7);hint(dgOf(myPeer)?"변신 완료! 비슷한 소품들 사이에 가만히":["소품 앞에서 ",{k:"grab"}," 눌러 변신"])}return}
+      else{ctx.textAlign="center";outlined(ctx,`🪑 변신 · 숨기 ${secs(s.he-now)}`,W/2,52,"#5ef0c0",32,FONT_D,7);hint(dgOf(myPeer)?"변신 완료! 비슷한 소품들 사이에 가만히":["소품 앞에서 ",{k:"grab"}," 눌러 변신"])}return}
     timerText(s.end);ctx.textAlign="left";outlined(ctx,`🪑 남은 사람 ${left}명`,16,36,"#f4eefc",22);
-    if(isOut(myPeer))hint("👻 들켰어! 구경 중","#a99cc8");else if(hn)hint(["🔨 수상한 소품 앞에서 ",{k:"grab"}," 때리기 · 헛방 3번이면 기절"],"#ffcf3d");
+    if(isOut(myPeer))hint("👻 발각 · 관전 중","#a99cc8");else if(hn)hint(["🔨 수상한 소품 앞에서 ",{k:"grab"}," 때리기 · 헛방 3번이면 기절"],"#ffcf3d");
     else hint(dgOf(myPeer)?`🤫 움직이면 티 나! ${secs(PP_PING-((now-s.he)%PP_PING))}초 뒤 삐빅`:["소품 앞에서 ",{k:"grab"}," 변신!"])}
 });
 
@@ -280,12 +280,12 @@ function glassArena(){if(xtL.ga&&xtL.gas===G.sd)return xtL.ga;const R=rng((G.sd|
       if(G.gs&&G.gs.ok.includes(p.gi)){ctx.fillStyle="#5ef0c0";ctx.fillRect(x+p.w/2-4,y+p.h+4,8,8)}return true},
     bg(t){ctx.fillStyle="rgba(255,255,255,.4)";for(let i=0;i<50;i++)ctx.fillRect((i*197-camX*.2)%W,(i*83)%H,2,2);
       ctx.fillStyle="#05040e";ctx.fillRect(0,H-40,W,40)}};xtL.gas=G.sd;return xtL.ga}
-addMode("glass",{name:"유리다리",icon:"🥛",desc:"칸마다 한쪽은 가짜 유리! 먼저 건넌 3명 (플랫포머)",min:1,opts:[],keys:["🥛 위·아래 중 하나는 가짜! 깨진 칸은 남아있어"]},{key:"gs",
+addMode("glass",{name:"유리다리",icon:"🥛",desc:"가짜 유리 피해 건너기 · 선착순 3명 (플랫포머)",min:1,opts:[],keys:["🥛 위·아래 중 하나는 가짜 · 깨진 칸 유지"]},{key:"gs",
   arena(){return glassArena()},
   start(){G.gs={b:[],ok:[],fin:[],end:G.st+60000}},
   host(){const s=G.gs,now=nowMs();if(!s||now<G.st)return;const ps=allPeers(),need=Math.min(3,ps.length);
     if(s.fin.length>=need||now>=s.end){const rest=ps.filter(p=>!s.fin.includes(p)).sort((a,b)=>((posOf(b)||{x:0}).x)-((posOf(a)||{x:0}).x));
-      hostEnd([...s.fin.map((p,i)=>({n:peerName(p),v:`${i+1}등 도착`})),...rest.map(p=>({n:peerName(p),v:"못 건넘"}))],s.fin.length?`🥛 ${peerName(s.fin[0])} 1등!`:"🥛 아무도 못 건넜다")}},
+      hostEnd([...s.fin.map((p,i)=>({n:peerName(p),v:`${i+1}등 도착`})),...rest.map(p=>({n:peerName(p),v:"못 건넘"}))],s.fin.length?`🥛 ${peerName(s.fin[0])} 1등!`:"🥛 통과자 없음")}},
   on(topic,from,d){const s=G.gs;if(!s)return;const i=d.i|0;
     if(topic==="gbr"){const p=glassArena().plats[i];if(p&&p.fake&&!s.b.includes(i))s.b.push(i)}
     if(topic==="gok"){const p=glassArena().plats[i];if(p&&p.col!==undefined&&!p.fake&&!s.ok.includes(i))s.ok.push(i)}
@@ -299,7 +299,7 @@ addMode("glass",{name:"유리다리",icon:"🥛",desc:"칸마다 한쪽은 가�
     if(me.y>H+30){placeMe(a.spawn());popup(me.x+PW/2,me.y-20,"으아아~ 처음부터","#a99cc8")}
     if(me.onGround&&me.plat&&me.plat.fin&&now-xtReq>500){xtReq=now;xtL.done=1;toHost("gfin",{});confetti(me.x+PW/2,me.y)}},
   overlay(){const s=G.gs;if(!s)return;timerText(s.end);ctx.textAlign="left";outlined(ctx,`🏁 도착 ${s.fin.length}/${Math.min(3,allPeers().length)}`,16,36,"#f4eefc",22);
-    hint(xtL.done?"도착! 구경 중":"🥛 위·아래 중 하나는 가짜! 초록 점은 누가 밟아본 진짜")}
+    hint(xtL.done?"도착 · 관전 중":"🥛 위·아래 중 하나는 가짜 · 초록 점 = 확인된 진짜")}
 });
 
 // ================= 🌋 차오르는 용암 =================
@@ -309,7 +309,7 @@ function lavaArena(){if(xtL.la&&xtL.las===G.sd)return xtL.la;const c=genRace((G.
     plat(p,x,y,t){if(!p.top)return false;ctx.fillStyle="#000";roundRect(ctx,x-2,y-2,p.w+4,p.h+6,8);ctx.fill();ctx.fillStyle="#ffcf3d";roundRect(ctx,x,y,p.w,p.h,7);ctx.fill();
       ctx.textAlign="center";outlined(ctx,"꼭대기",x+p.w/2,y-14,"#ffcf3d",22,FONT_D,5);return true}};xtL.las=G.sd;return xtL.la}
 const lavaY=()=>{const t=Math.max(0,(nowMs()-G.st)/1000-4);return LV_H+40-(24*t+1.5*t*t)};
-addMode("lava",{name:"차오르는 용암",icon:"🌋",desc:"용암이 점점 빨리 차올라, 위로 위로! (플랫포머)",min:1,elim:true,opts:[],keys:["🌋 위로 올라가! 용암에 닿으면 탈락"]},{key:"lv",
+addMode("lava",{name:"차오르는 용암",icon:"🌋",desc:"차오르는 용암 피해 위로 (플랫포머)",min:1,elim:true,opts:[],keys:["🌋 위로 올라가! 용암에 닿으면 탈락"]},{key:"lv",
   arena(){return lavaArena()},
   start(){G.lv={s:1}},
   host(){const now=nowMs();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🌋");else if(now-G.st>80000)elimOver(alive,"🌋")},
@@ -320,7 +320,7 @@ addMode("lava",{name:"차오르는 용암",icon:"🌋",desc:"용암이 점점 �
     ctx.fillStyle="rgba(255,220,120,.8)";for(let i=0;i<14;i++){const x=(i*97+t*40)%W,bob=Math.sin(t*4+i)*6;ctx.beginPath();ctx.arc(x,y+18+bob,4,0,7);ctx.fill()}},
   overlay(){const d=Math.max(0,Math.round((lavaY()-(me.y+PH))/10));const alive=allPeers().filter(p=>!isOut(p)).length;ctx.textAlign="left";
     outlined(ctx,`🌋 용암까지 ${d}m`,16,36,d<15?"#ff5a6e":"#f4eefc",24);outlined(ctx,`생존 ${alive}명`,16,64,"#a99cc8",18);
-    if(isOut(myPeer))hint("🔥 녹아버렸어! 구경 중","#a99cc8");else hint("🌋 계속 올라가! 용암은 점점 빨라져")}
+    if(isOut(myPeer))hint("🔥 탈락 · 관전 중","#a99cc8");else hint("🌋 위로 · 용암 점점 가속")}
 });
 
 // ================= ⛰ 왕의 언덕 =================
@@ -330,7 +330,7 @@ const KOTH=(()=>{const P=[{x:140,y:620,w:1000},{x:250,y:500,w:250},{x:780,y:500,
     plat(p,x,y,t){const k=G.kh&&P[G.kh.k]===p;if(!k)return false;ctx.fillStyle="#000";roundRect(ctx,x-3,y-3,p.w+6,p.h+8,8);ctx.fill();
       ctx.fillStyle=Math.floor(t*3)%2?"#ffcf3d":"#ffe07a";roundRect(ctx,x,y,p.w,p.h,7);ctx.fill();return true}}})();
 const KTH_ORDER=[4,3,1,2,7,8,5,6];
-addMode("koth",{name:"왕의 언덕",icon:"⛰",desc:"왕좌 발판에 혼자 서 있으면 점수! 밀어내기 (플랫포머)",min:1,opts:[],keys:["⛰ 노란 발판에 혼자 서 있으면 점수 · 밀치고 밟아서 뺏기"]},{key:"kh",
+addMode("koth",{name:"왕의 언덕",icon:"⛰",desc:"왕좌 발판 점령전 (플랫포머)",min:1,opts:[],keys:["⛰ 노란 발판 단독 점령 = 점수"]},{key:"kh",
   arena(){return KOTH},
   start(){G.kh={sc:{},k:4,nx:G.st+15000,end:G.st+45000,o:0}},
   host(){const s=G.kh,now=nowMs();if(!s||now<G.st)return;if(now>=s.nx){s.o++;s.k=KTH_ORDER[s.o%KTH_ORDER.length];s.nx=now+15000}
@@ -341,7 +341,7 @@ addMode("koth",{name:"왕의 언덕",icon:"⛰",desc:"왕좌 발판에 혼자 �
   tick(){if(me.y>H+30&&playing()){placeMe(KOTH.spawn());me.y=-60}},
   deco(t){const s=G.kh;if(!s||G.ph!=="play")return;const th=KOTH.plats[s.k];ctx.textAlign="center";ctx.font=`34px ${FONT_D}`;ctx.fillText("👑",th.x+th.w/2,th.y-60+Math.sin(t*4)*5);
     if(s.on>1)outlined(ctx,"다툼 중!",th.x+th.w/2,th.y-96,"#ff5a6e",18,FONT_B,4);const left=s.nx-nowMs();if(left<3000)outlined(ctx,`곧 이동! ${secs(left)}`,th.x+th.w/2,th.y-96,"#ffcf3d",18,FONT_B,4)},
-  overlay(){const s=G.kh;if(!s)return;timerText(s.end);board(s.sc,v=>(v/1000).toFixed(1)+"초",70);hint("👑 노란 발판에 혼자 서 있기! 둘 이상이면 아무도 점수 없음")}
+  overlay(){const s=G.kh;if(!s)return;timerText(s.end);board(s.sc,v=>(v/1000).toFixed(1)+"초",70);hint("👑 노란 발판 단독 점령 = 점수 (2명 이상 0점)")}
 });
 
 // ---------- menu & party ----------

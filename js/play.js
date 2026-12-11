@@ -196,7 +196,7 @@ function tryPickBall(){
   if(G.bk||G.gl>=0||!playing()||me.s!=="ok"||Date.now()<(G.bcd||0))return;
   const cx=clamp(ball.x,me.x,me.x+PW),cy=clamp(ball.y,me.y,me.y+PH);
   if((ball.x-cx)**2+(ball.y-cy)**2<(BR+40)**2)toHost("bpick",{});
-  else popup(me.x+PW/2,me.y-14,"공이 멀어","#a99cc8");
+  else popup(me.x+PW/2,me.y-14,"거리 부족","#a99cc8");
 }
 function releaseCharge(){
   if(!charge)return;const p=chargePower();charge=0;
@@ -313,7 +313,7 @@ function doGrab(){
     else{send("throw",{t,vx,vy});hitFx("throw",t)}
     pushPresence(true);return;
   }
-  if(G.m==="crown"&&G.crown&&G.crown.hd===myPeer){popup(me.x+PW/2,me.y-14,"왕관 때문에 손이 없어","#ffcf3d");return}
+  if(G.m==="crown"&&G.crown&&G.crown.hd===myPeer){popup(me.x+PW/2,me.y-14,"왕관 착용 중 · 잡기 불가","#ffcf3d");return}
   if(holdingBall())return;
   if(performance.now()<(me.grabCd||0))return;
   const c=nearest(78);if(!c)return;
@@ -457,11 +457,11 @@ function modeEffects(){
   const b=G.bomb;
   if(G.ex&&G.ex.at!==seenEx&&ELIM[G.m]){seenEx=G.ex.at;const p=G.ex.p;const pos=p===myPeer?me:others.get(p);
     if(pos&&G.ex.k!=="fall"){const x=(pos.dx??pos.x)+PW/2,y=(pos.dy??pos.y)+PH/2;boom(x,y)}
-    toast(p===myPeer?"탈락… 유령으로 구경하자 👻":`${peerName(p)} 탈락!`)}
+    toast(p===myPeer?"탈락 · 유령 관전 👻":`${peerName(p)} 탈락!`)}
   if(G.m==="hoops"&&G.gl>=0&&G.glT!==seenGoal){seenGoal=G.glT;toast(`🏀 ${TEAMNAME[G.gl]}팀 ${G.lp||2}점!`)}
-  if(G.m==="bomb"&&b&&b.pv&&b.pv.at!==seenPass){seenPass=b.pv.at;if(b.pv.t===myPeer)toast("💣 폭탄 받았다! 빨리 넘겨!")}
+  if(G.m==="bomb"&&b&&b.pv&&b.pv.at!==seenPass){seenPass=b.pv.at;if(b.pv.t===myPeer)toast("💣 폭탄 받음 · 넘기기")}
   const c=G.crown;
-  if(G.m==="crown"&&c&&c.sl&&c.sl.at!==seenSteal){seenSteal=c.sl.at;toast(c.sl.by===myPeer?"👑 왕관 뺏었다!":`👑 ${peerName(c.sl.by)}가 왕관을 뺏었어`)}
+  if(G.m==="crown"&&c&&c.sl&&c.sl.at!==seenSteal){seenSteal=c.sl.at;toast(c.sl.by===myPeer?"👑 왕관 뺏음":`👑 ${peerName(c.sl.by)} 왕관 뺏음`)}
 }
 function release(vy){me.relBy=me.heldBy;me.relT=performance.now();me.s="ok";me.heldBy=null;me.heldOk=false;me.vy=vy;me.vx=(Math.random()<.5?-1:1)*200;me.mash=0;me.onGround=false;pushPresence(true)}
 function raceExtras(now){

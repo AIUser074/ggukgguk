@@ -9,7 +9,7 @@ function drawTail(p,t,blink){const q=posOf(p);if(!q)return;const f=p===myPeer?me
   for(let i=6;i>=0;i--){const x=bx-f*i*8,y=by+Math.sin(t*12+i*.9)*4-i*1.5,r=9-i*.6;
     ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.fill();ctx.fillStyle=i>=5?"#fff":"#ff8a2a";ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}}
 addMode("tail",{name:"꼬리잡기",icon:"🦊",desc:"꼬리 뺏고 끝까지 지키기",min:2,maps:true,
-  opts:[{k:"tt2",label:"시간",vals:[30,45,60],fmt:v=>v+"초"}],keys:["🦊 꼬리 단 사람한테 몸으로 부딪혀서 뺏어!"]},{key:"tl",
+  opts:[{k:"tt2",label:"시간",vals:[30,45,60],fmt:v=>v+"초"}],keys:["🦊 꼬리 단 사람과 부딪히면 뺏기"]},{key:"tl",
   start(){const ps=shuffled(allPeers()),h={};ps.slice(0,Math.max(1,Math.floor(ps.length/2))).forEach(p=>h[p]=1);
     G.tl={h,cd:{},t:{},end:G.st+([30,45,60].includes(G.opt.tt2)?G.opt.tt2:45)*1000,ev:null}},
   host(){const s=G.tl;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers();
@@ -22,12 +22,12 @@ addMode("tail",{name:"꼬리잡기",icon:"🦊",desc:"꼬리 뺏고 끝까지 �
   round(){placeMe(spawnPoint())},
   tick(dt,now){const s=G.tl;if(!s||!playing())return;
     if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.v);if(q)popup(q.x+PW/2,q.y-20,"뺏겼다!","#ff8a2a");
-      toast(s.ev.by===myPeer?"🦊 꼬리 뺏었다! 지켜!":s.ev.v===myPeer?"😱 꼬리 뺏겼어! 다시 뺏어":`🦊 ${peerName(s.ev.by)} 꼬리 획득`);if(typeof sfx==="function")sfx(s.ev.by===myPeer?"power":"grab")}
+      toast(s.ev.by===myPeer?"🦊 꼬리 획득":s.ev.v===myPeer?"😱 꼬리 뺏김":`🦊 ${peerName(s.ev.by)} 꼬리 획득`);if(typeof sfx==="function")sfx(s.ev.by===myPeer?"power":"grab")}
     if(!s.h[myPeer]&&now-xtReq>250)for(const [p] of others)if(s.h[p]&&Date.now()>=(s.cd[p]||0)&&touching(p)){xtReq=now;toHost("tsteal",{v:p});break}},
   deco(t){const s=G.tl;if(!s)return;for(const p in s.h)drawTail(p,t,Date.now()<(s.cd[p]||0))},
   overlay(){const s=G.tl;if(!s)return;timerText(s.end);const sc={};for(const p of allPeers())sc[p]=s.t[p]||0;board(sc,v=>(v/1000).toFixed(1)+"초",70);
     const prot=Date.now()<(s.cd[myPeer]||0);
-    hint(s.h[myPeer]?(prot?"🦊 잠깐 무적! 도망가":"🦊 꼬리 지켜! 도망쳐"):"🦊 꼬리 단 사람한테 부딪혀서 뺏어!",s.h[myPeer]?"#ff8a2a":undefined)}
+    hint(s.h[myPeer]?(prot?"🦊 잠깐 무적! 도망가":"🦊 꼬리 지키기"):"🦊 꼬리 단 사람과 부딪히면 뺏기",s.h[myPeer]?"#ff8a2a":undefined)}
 });
 
 // ================= 🪢 줄넘기 (sweeping bars: jump the low one, stay down for the high one) =================
@@ -40,7 +40,7 @@ function ropeSweeps(){if(xtL.rs&&xtL.rsd===G.sd)return xtL.rs;const R=rng(G.sd||
   for(let k=0;k<500&&t<420;k++){const d=Math.max(.7,2.4-k*.06),gap=Math.max(.3,.9-k*.025),hi=k>3&&R()<Math.min(.4,.12+k*.012);L.push({k,s:t,d,dir:R()<.5?1:-1,hi});t+=d+gap}
   xtL.rs=L;xtL.rsd=G.sd;return L}
 function ropeNow(t){for(const r of ropeSweeps()){if(t<r.s)return{next:r,warn:t>r.s-.8};if(t<r.s+r.d){const u=(t-r.s)/r.d;return{cur:r,x:r.dir>0?-40+u*(W+80):W+40-u*(W+80)}}}return{}}
-addMode("rope",{name:"줄넘기",icon:"🪢",desc:"낮은 건 점프, 높은 건 가만히! 끝까지 버티기",min:1,elim:true,opts:[],
+addMode("rope",{name:"줄넘기",icon:"🪢",desc:"낮은 봉 점프 · 높은 봉 정지",min:1,elim:true,opts:[],
   keys:["🪢 바닥 통나무는 ",{k:"jump"}," · 높은 봉은 점프 금지!"]},{key:"rp",
   arena(){return ropeArena},
   host(){const now=Date.now();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));
@@ -82,8 +82,8 @@ function metPlan(){if(xtL.mp&&xtL.mpd===G.sd)return xtL.mp;const R=rng((G.sd||3)
   const mets=[];t=4;for(let k=0;k<600&&t<300;k++){mets.push({t,x:Math.round(60+R()*(W-120))});t+=Math.max(.4,1.6-k*.025)}
   xtL.mp={brk,mets};xtL.mpd=G.sd;xtL.mi=0;return xtL.mp}
 function metGround(x){let y=H+40;for(const p of metArena.plats)if(!p.broken&&x>=p.x&&x<=p.x+p.w&&p.y<y)y=p.y;return y}
-addMode("meteor",{name:"운석 생존",icon:"☄️",desc:"발판은 무너지고 운석이 쏟아져, 끝까지 버티기",min:1,elim:true,opts:[],
-  keys:["☄️ 그림자 피하고 무너지는 발판에서 탈출!"]},{key:"mt",
+addMode("meteor",{name:"운석 생존",icon:"☄️",desc:"무너지는 발판 · 운석 · 끝까지 버티기",min:1,elim:true,opts:[],
+  keys:["☄️ 그림자 회피 · 발판 붕괴 주의"]},{key:"mt",
   arena(){return metArena},
   host(){const now=Date.now();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));
     if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"☄️");else if(now-G.st>240000)elimOver(alive,"☄️")},
@@ -119,7 +119,7 @@ press=function(a,down){if(down&&(a==="shove"||a==="grab")&&specList().length>1){
 
 // ================= 🎉 파티 모드: several random platformer rounds, points by placing =================
 const PARTY_MODES=["race","race2","bomb","crown","sumo","dodge","tag","hex","tail","rope","meteor","ox"],PT_PTS=[10,7,5,4,3,2,1];
-MODES.party={name:"파티 모드",icon:"🎉",desc:"플랫포머 랜덤 여러 판, 등수 점수 합산",min:1,opts:[{k:"pr",label:"판 수",vals:[3,5,7],fmt:v=>v+"판"}]};
+MODES.party={name:"파티 모드",icon:"🎉",desc:"랜덤 연속 판 · 등수 점수 합산",min:1,opts:[{k:"pr",label:"판 수",vals:[3,5,7],fmt:v=>v+"판"}]};
 MODE_ORDER.unshift("party");MODE_KEYS.party=["🎉 판마다 등수대로 점수! 총점 1등이 우승"];
 function partyNext(){const pt=G.pt,n=allPeers().length;let ok=PARTY_MODES.filter(m=>MODES[m]&&n>=MODES[m].min&&!pt.used.includes(m));
   if(!ok.length){pt.used=[pt.last];ok=PARTY_MODES.filter(m=>MODES[m]&&n>=MODES[m].min&&m!==pt.last)}

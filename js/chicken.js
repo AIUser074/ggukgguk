@@ -63,17 +63,17 @@ function chArena(){const s=G.ch,items=s?s.items:[],key=G.sd+"|"+items.map(q=>q.i
 
 // ---------- placing: where would this piece go if I dropped it here? ----------
 function chSnap(k,x,y,rot){const a=chArena(),L=a.plats.filter(p=>!p.mv),st=a.ch.start,gl=a.ch.goal;x=Math.round(x);y=Math.round(y);
-  if(k!=="bomb"&&(x<st.x+st.w+30||x>gl.x-30))return{bad:"🚫 출발·도착 지점엔 못 놓아"};
+  if(k!=="bomb"&&(x<st.x+st.w+30||x>gl.x-30))return{bad:"🚫 출발·도착 지점 설치 불가"};
   const below=()=>{let best=null;for(const p of L){const px=pxOf(p);if(x>=px+4&&x<=px+p.w-4&&p.y>=y-10&&p.y-y<260&&(!best||p.y<best.y))best=p}return best};
   const it={k,x,y,a:rot|0};
   const lethal=CH_ITEMS[k].kill||k==="cannon";
   if(lethal&&x<st.x+st.w+CH.SAFE)return{bad:"🚫 출발 직후엔 함정 금지"};
-  if(lethal&&G.ch){let n=0;for(const q of G.ch.items)if((CH_ITEMS[q.k].kill||q.k==="cannon")&&Math.abs(q.x-x)<CH.CROWD&&Math.abs(q.y-y)<CH.CROWD*1.4)n++;if(n>=2)return{bad:"🚫 함정이 너무 몰려 있어"}}
+  if(lethal&&G.ch){let n=0;for(const q of G.ch.items)if((CH_ITEMS[q.k].kill||q.k==="cannon")&&Math.abs(q.x-x)<CH.CROWD&&Math.abs(q.y-y)<CH.CROWD*1.4)n++;if(n>=2)return{bad:"🚫 함정 밀집"}}
   // every platform keeps at least one body-width of free floor: spikes and walls on it (old + this one) can't cover more
   const NEED=PW+20,roomy=(p,x0,x1)=>{const px=pxOf(p),pe=px+p.w,iv=[[x0,x1]];for(const h of a.hz)if(h.k==="spike"&&Math.abs(h.y+h.h-p.y)<3)iv.push([h.x,h.x+h.w]);for(const w of a.walls)if(Math.abs(w.y+w.h-p.y)<3)iv.push([w.x,w.x+w.w]);
     const B=iv.map(([u,v])=>[Math.max(px,u),Math.min(pe,v)]).filter(([u,v])=>v>u).sort((u,v)=>u[0]-v[0]);let cur=px,best=0;for(const [u,v] of B){best=Math.max(best,u-cur);cur=Math.max(cur,v)}return Math.max(best,pe-cur)>=NEED};
-  const tight={bad:"🚫 발판에 사람 하나 설 자리는 남겨야 해"};
-  if(k==="spike"||k==="hole"){const p=below();if(!p||p.wall)return{bad:"🚫 발판 위에 놓아야 해"};it.y=p.y;
+  const tight={bad:"🚫 설 자리 부족"};
+  if(k==="spike"||k==="hole"){const p=below();if(!p||p.wall)return{bad:"🚫 발판 위만 가능"};it.y=p.y;
     if(k==="hole"){if(p.w<116+2*NEED)return tight;it.x=clamp(x,p.x+58+NEED,p.x+p.w-58-NEED)}
     else if(!roomy(p,x-48,x+48))return tight}
   if(k==="wall"){const p=below();if(p&&!p.wall){it.y=p.y;if(!roomy(p,x-24,x+24))return tight}else it.y=y+55}
@@ -146,7 +146,7 @@ function chDrawGhost(it,t){const a=chArena(),k=it.k;ctx.save();ctx.globalAlpha=.
 function chNewRound(s,now){s.r++;s.ph="pick";s.t0=now;s.of={};s.pk={};s.pl={};s.fin=[];s.dead={};s.gain={};s.rt=0;s.msg="";s.note="";
   if((s.noneRun||0)>=2){const kc=s.kc||{},bad=s.items.filter(q=>CH_ITEMS[q.k].kill||q.k==="cannon").sort((a,b)=>(kc[b.i]||0)-(kc[a.i]||0)||a.i-b.i).slice(0,2);
     if(bad.length){s.items=s.items.filter(q=>!bad.includes(q));s.fx={k:"boom",x:bad[0].x,y:bad[0].y,at:now};s.note=`💥 계속 아무도 못 가서 제일 악랄한 함정 ${bad.map(q=>CH_ITEMS[q.k].i).join("")} 자동 철거!`}s.noneRun=0}
-  else if(s.none)s.note="💣 아무도 못 갔다! 이번 판은 모두에게 철거 폭탄 지급";
+  else if(s.none)s.note="💣 전원 실패 · 철거 폭탄 지급";
   const ks=Object.keys(CH_ITEMS),wsum=ks.reduce((a,k)=>a+CH_ITEMS[k].w,0),roll=()=>{let t=Math.random()*wsum;for(const k of ks){if((t-=CH_ITEMS[k].w)<0)return k}return"saw"};
   for(const p of allPeers()){const o=[];while(o.length<3){const k=roll();if(!o.includes(k))o.push(k)}if(s.none&&!o.includes("bomb"))o[2]="bomb";s.of[p]=o}}
 function chScore(s,now){const ps=allPeers(),F=s.fin.filter(p=>ps.includes(p)),n=ps.length,ok=F.length>0&&F.length<n;s.gain={};
@@ -154,10 +154,10 @@ function chScore(s,now){const ps=allPeers(),F=s.fin.filter(p=>ps.includes(p)),n=
   if(ok){for(const p of F)s.gain[p].fin=10;s.gain[F[0]].first=5;if(F.length===1&&n>2)s.gain[F[0]].solo=5;
     for(const [v,by] of Object.entries(s.dead))if(by&&by!==v&&s.gain[by])s.gain[by].kill+=3}
   for(const p of ps){const g=s.gain[p];s.sc[p]=(s.sc[p]||0)+g.fin+g.first+g.solo+g.kill}
-  s.none=!F.length;s.noneRun=s.none?(s.noneRun||0)+1:0;s.msg=!F.length?"😵 아무도 못 갔다! 너무 어려움 → 0점":F.length===n?"😴 다 통과! 너무 쉬움 → 0점":"";s.ph="score";s.t0=now}
+  s.none=!F.length;s.noneRun=s.none?(s.noneRun||0)+1:0;s.msg=!F.length?"😵 전원 실패 · 0점":F.length===n?"😴 전원 통과 · 0점":"";s.ph="score";s.t0=now}
 function chOver(s){const ps=allPeers().slice().sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0));hostEnd(ps.map(p=>({n:peerName(p),v:`${s.sc[p]||0}점`})),`🐔 ${peerName(ps[0])} 우승! (${s.sc[ps[0]]||0}점)`)}
 
-addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"매 판 함정 하나씩 깔고 다 같이 달리기! 나만 통과하면 점수, 다 통과하면 0점 (플랫포머)",min:1,opts:[],
+addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"함정 설치 후 달리기 · 나만 통과 시 득점 (플랫포머)",min:1,opts:[],
   keys:["🐔 1·2·3 고르기 → 방향키·클릭 이동, ",{k:"grab"}," 설치 ",{k:"shove"}," 방향 → ",{k:"jump"}," 깃발까지!"]},{key:"ch",
   arena(){return G.ch?chArena():null},
   start(){G.ch={r:0,ph:"pick",t0:Date.now(),items:[],sc:{},of:{},pk:{},pl:{},fin:[],dead:{},gain:{},rt:0,nid:1,msg:""};chNewRound(G.ch,Date.now())},
@@ -206,10 +206,10 @@ addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"매 판 함�
         ctx.font=`58px ${FONT_D}`;ctx.fillText(it.i,x+cw/2,y0+82);outlined(ctx,it.n,x+cw/2,y0+124,sel?"#2a1a0a":"#fff",22,FONT_D,sel?0:4);ctx.fillStyle=sel?"#2a1a0a":"#c8c0dc";ctx.font=`14px ${FONT_B}`;ctx.fillText(it.d,x+cw/2,y0+152);
         if(it.q){ctx.fillStyle=sel?"#5a3a0a":"#8a80a8";ctx.fillText(it.q,x+cw/2,y0+176)}
         outlined(ctx,`${i+1}`,x+22,y0+30,"#ffcf3d",20,FONT_D,4);me._chCards.push({x,y:y0,w:cw,h:ch2,k})});
-      hint(mine?"✓ 골랐어! 다른 사람 기다리는 중":"숫자 1·2·3 또는 카드를 눌러서 골라")}
+      hint(mine?"✓ 선택 완료 · 대기 중":"1·2·3 또는 카드 선택")}
     if(s.ph==="place"){outlined(ctx,"📍 함정 설치!",W/2,44,"#fff",30,FONT_D,6);bar(CH.PLACE,"#5ac8ff");chMini(s);const k=s.pk[myPeer];
       hint(s.pl[myPeer]?"✓ 설치 완료! 기다리는 중":k?[typeof isTouch==="function"&&isTouch()?"🕹 스틱으로 이동 · ":"방향키·클릭으로 이동 · ",{k:"grab"},` ${CH_ITEMS[k].i} 설치`,CH_ITEMS[k].q?[" · ",{k:"shove"}," 방향"]:""].flat():"…")}
-    if(s.ph==="race"){if(now<s.rt){outlined(ctx,`${Math.ceil((s.rt-now)/1000)}`,W/2,H/2-80,"#fff",110,FONT_D,12);outlined(ctx,"🏁 깃발까지 달려!",W/2,H/2+10,"#ffcf3d",32,FONT_D,6)}
+    if(s.ph==="race"){if(now<s.rt){outlined(ctx,`${Math.ceil((s.rt-now)/1000)}`,W/2,H/2-80,"#fff",110,FONT_D,12);outlined(ctx,"🏁 목표: 깃발",W/2,H/2+10,"#ffcf3d",32,FONT_D,6)}
       else{const l=Math.max(0,s.rt+CH.RACE-now);outlined(ctx,`⏱ ${Math.ceil(l/1000)}`,W/2,44,l<8000?"#ff5a6e":"#fff",30,FONT_D,6);
         if(s.dead[myPeer]!==undefined)hint("👻 아웃! 다른 사람 구경 중");else if(s.fin.includes(myPeer))hint("🏁 골인!");else hint(["🏁 깃발까지! ",{k:"jump"}," 점프"])}}
     if(s.ph==="score"){ctx.fillStyle="rgba(18,13,34,.9)";const bw=660,bh=90+ps.length*40,bx=W/2-bw/2,by=H/2-bh/2;roundRect(ctx,bx,by,bw,bh,20);ctx.fill();

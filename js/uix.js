@@ -106,11 +106,11 @@ html:not(.in) .bar{display:none}
 // title: a tagline and a strip of every game drifting past
 (function(){const _bt=buildTitle;buildTitle=function(){_bt();const card=document.querySelector("#title .title-card"),logo=card&&card.querySelector(".logo");if(!logo||card.querySelector(".tagline"))return;
   const ms=MODE_ORDER.filter(m=>MODES[m]&&!["party","sqs"].includes(m));
-  const tag=el("div",{class:"tagline"});tag.append("친구랑 같이 하는 미니게임 ",el("b",{text:ms.length+"종"})," · 혼자면 봇이랑!");
+  const tag=el("div",{class:"tagline"});tag.append("미니게임 ",el("b",{text:ms.length+"종"})," · 봇 대전 가능");
   const icons=ms.map(m=>MODES[m].icon),strip=el("div");for(const i of icons.concat(icons))strip.append(el("span",{text:i,title:""}));
   logo.after(tag,el("div",{class:"marq","aria-hidden":"true"},strip))};
   if(!entered)buildTitle()})();
-{const r=document.querySelector(".rotate");if(r&&!r.querySelector("small"))r.append(el("small",{text:"폰을 가로로 돌리면 바로 시작해"}))}
+{const r=document.querySelector(".rotate");if(r&&!r.querySelector("small"))r.append(el("small",{text:"가로 화면에서 시작"}))}
 
 // room menu: three tabs so opening it shows one job at a time.
 //  🎮 게임  — pick a game (left) · the picked game + start (right) + a one-line "who's playing" strip
@@ -147,17 +147,17 @@ renderPanel=function(){_rpUX();const body=$("panelBody");if($("panel").hidden||b
     const C=roomCfg(),mine=C.owner&&C.owner===myPeer&&ROOM!=="main",hn=humans();
     RM.append(el("div",{class:"rcard"},el("small",{text:"지금 있는 방"}),el("b",{text:(C.lock?"🔒 ":"")+roomTitle()}),
       el("div",{class:"rmeta"},el("span",{text:`#${ROOM}`}),el("span",{text:`👥 ${hn}/${C.max||24}명`}),el("span",{text:C.lock?"🔒 비밀번호 방":"🔓 누구나"}),mine?el("span",{class:"rown",text:"👑 내가 방장"}):null),
-      el("button",{class:"btn big primary",onclick:()=>{copyLink();const t=RM.querySelector(".rcard .btn");t.textContent="✅ 복사됐어! 친구한테 보내";setTimeout(()=>{t.textContent="🔗 초대 링크 복사"},1800)}},"🔗 초대 링크 복사")));
+      el("button",{class:"btn big primary",onclick:()=>{copyLink();const t=RM.querySelector(".rcard .btn");t.textContent="✅ 링크 복사됨";setTimeout(()=>{t.textContent="🔗 초대 링크 복사"},1800)}},"🔗 초대 링크 복사")));
     // the owner can rename the room, change the head count (not below who's here) and set / clear the password
     if(mine){let mx=C.max||24;const nm=el("input",{class:"code-in",value:C.name||"",maxlength:16,placeholder:"방 이름","aria-label":"방 이름"}),cnt=el("b",{class:"rf-n",text:mx+"명"}),
         st=d=>{mx=Math.max(Math.max(2,hn),Math.min(24,mx+d));cnt.textContent=mx+"명"},pw=el("input",{class:"code-in",type:"password",maxlength:32,placeholder:C.lock?"새 비밀번호 (그대로 두려면 비워)":"비밀번호 (비우면 누구나)","aria-label":"비밀번호"}),
         open=el("label",{class:"rf-chk"},el("input",{type:"checkbox"}),el("span",{text:"비밀번호 풀기"}));
       for(const i of [nm,pw])i.addEventListener("keydown",e=>e.stopPropagation());
-      const save=el("button",{class:"btn",onclick:()=>{const c={name:nm.value.trim(),max:mx};if(open.querySelector("input").checked)c.pw="";else if(pw.value.trim())c.pw=pw.value.trim();if(window.kkSendCfg)window.kkSendCfg(c);save.textContent="✅ 저장됐어";setTimeout(()=>{save.textContent="저장"},1500)}},"저장");
+      const save=el("button",{class:"btn",onclick:()=>{const c={name:nm.value.trim(),max:mx};if(open.querySelector("input").checked)c.pw="";else if(pw.value.trim())c.pw=pw.value.trim();if(window.kkSendCfg)window.kkSendCfg(c);save.textContent="✅ 저장됨";setTimeout(()=>{save.textContent="저장"},1500)}},"저장");
       RM.append(el("div",{class:"rform rset"},el("h4",{text:"⚙ 방 설정"}),el("label",{class:"rf-l"},el("span",{text:"방 이름"}),nm),
         el("div",{class:"rf-l"},el("span",{text:"인원"}),el("div",{class:"rf-step"},el("button",{class:"btn sm",onclick:()=>st(-1)},"−"),cnt,el("button",{class:"btn sm",onclick:()=>st(1)},"＋"))),
         el("label",{class:"rf-l"},el("span",{text:"🔒 비밀번호"}),pw),C.lock?open:null,save))}
-    else if(ROOM!=="main")RM.append(el("p",{class:"muted",style:"text-align:center",text:"방 설정은 방장만 바꿀 수 있어"}));
+    else if(ROOM!=="main")RM.append(el("p",{class:"muted",style:"text-align:center",text:"방 설정: 방장 전용"}));
     const grid=el("div",{class:"rgrid"});
     if(bNew){/* a fresh button: the old one's click made a random room straight away */const f=roomForm(c=>gotoRoom(c),{compact:true});f.hidden=true;f.classList.add("rnewf");
       const nb=el("button",{class:"btn big rnew",onclick:()=>{f.hidden=!f.hidden;if(!f.hidden)f.querySelector("input").focus()}});nb.innerHTML="<span>＋</span>새 방 만들기";bNew.remove();grid.append(nb);RM.__nf=f}

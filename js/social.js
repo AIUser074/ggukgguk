@@ -118,7 +118,7 @@ function cmWord(used){const cats=cmCats(),pool=[];for(let i=0;i<CM_WORDS.length;
 const CM_PAL=[0,9,1,12, 7,4,17,11, 3,16,15,19, 2,14,13,6, 10,5,18,8]; // palette slots → INKC index (last = eraser)
 const CM_SW=CM_PAL.map((_,k)=>[1108+(k%4)*42,122+Math.floor(k/4)*42]); // swatch centres
 const CM_PW=[[1090,54,"가늘게",4],[1146,54,"보통",8],[1202,58,"굵게",18]];
-addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 나머지가 채팅으로 맞히기",min:2,
+addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"그림 보고 채팅으로 정답 맞히기",min:2,
   opts:[{k:"cr",label:"라운드",vals:[1,2,3],fmt:v=>v+"바퀴"},{k:"ctm",label:"주제 (여러 개 선택)",multi:true,vals:CM_CATS.map((_,i)=>1<<i),fmt:v=>CM_CATS[Math.round(Math.log2(v))][0],sum:v=>{const n=cmCats().length;return((v|0)&CM_ALLM)===CM_ALLM?"주제 전부":`주제 ${n}개`}}],keys:["🎨 그리는 사람은 판에 그리기 · 나머지는 ",{k:"chat"}," 채팅으로 정답!"]},{key:"cm",social:true,
   arena(){return socialArena},
   page(){const c=G.cm;return c?G.r+":"+c.i:""},
@@ -143,7 +143,7 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
     if(c.feed.length>8)c.feed.shift()},
   round(){placeMe(socialArena.spawn());xtL.pc=0;xtL.pw=8;inkBind()},
   tick(){const c=G.cm;if(!c)return;inkSync();const key=c.i+c.ph;
-    if(xtL.k!==key){xtL.k=key;if(c.ph==="pick"){xtL.myPk=null;if(c.ord[c.i]===myPeer){toast("🎨 네 차례! 그릴 단어를 골라");if(typeof sfx==="function")sfx("power")}xtL.gn=0}else if(c.ph==="draw"){xtL.gn=0}
+    if(xtL.k!==key){xtL.k=key;if(c.ph==="pick"){xtL.myPk=null;if(c.ord[c.i]===myPeer){toast("🎨 내 차례 · 단어 선택");if(typeof sfx==="function")sfx("power")}xtL.gn=0}else if(c.ph==="draw"){xtL.gn=0}
       else if(typeof sfx==="function")sfx(c.got.length?"correct":"wrong")}
     if(c.got.length>(xtL.gn|0)){xtL.gn=c.got.length;const p=c.got[c.got.length-1];toast(p===myPeer?`🎉 정답! +${(c.gp&&c.gp[p])|0}점`:`✅ ${peerName(p)} 정답! (${c.got.length}번째)`);if(typeof sfx==="function")sfx("coin")}},
   press(x,y){const c=G.cm;if(c&&c.ph==="pick"&&c.ord[c.i]===myPeer){for(let k=0;k<c.opts.length;k++){const r=CM_CARD(k);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){xtL.myPk=k;toHost("cpick",{i:k});if(typeof sfx==="function")sfx("coin",.4);return"ui"}}return null}
@@ -156,11 +156,11 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
   drag(x,y){const [bx,by]=toBoard(x,y);inkAdd(bx,by)},
   lift(){inkEnd()},
   say(t){const c=G.cm;if(!c||c.ph!=="draw"||c.w<0)return false;const word=CM_WORDS[c.w];
-    if(c.ord[c.i]===myPeer||c.got.includes(myPeer)){if(norm(t).includes(norm(word))){toast("🤐 정답은 말하면 안 돼!");return true}return false}
+    if(c.ord[c.i]===myPeer||c.got.includes(myPeer)){if(norm(t).includes(norm(word))){toast("🤐 정답 입력 금지");return true}return false}
     toHost("cguess",{t});return true},
   overlay(){const c=G.cm;if(!c)return;
     if(c.ph==="pick"){const dr=c.ord[c.i],me1=dr===myPeer;timeBar(c.end,CM_PICK);
-      if(me1){banner("🎨 그릴 단어를 골라!","#ffcf3d","어려울수록 점수가 더 커 · 시간 지나면 자동 선택");
+      if(me1){banner("🎨 단어 선택","#ffcf3d","어려울수록 점수가 더 커 · 시간 지나면 자동 선택");
         c.opts.forEach((wi,k)=>{const r=CM_CARD(k),w=CM_WORDS[wi]||"",d=CM_DIFF[wi]|0,on=xtL.myPk===k;ctx.fillStyle="#000";roundRect(ctx,r.x-4,r.y-4,r.w+8,r.h+12,20);ctx.fill();
           ctx.fillStyle=on?"#ffcf3d":"#2a2150";roundRect(ctx,r.x,r.y,r.w,r.h,16);ctx.fill();ctx.strokeStyle=CM_DC[d];ctx.lineWidth=5;roundRect(ctx,r.x,r.y,r.w,r.h,16);ctx.stroke();
           ctx.textAlign="center";outlined(ctx,CM_DN[d]+` +${d*3}`,r.x+r.w/2,r.y+38,CM_DC[d],20,FONT_D,5);
@@ -169,7 +169,7 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
       else{banner(`✏️ ${peerName(dr)} 단어 고르는 중…`,"#fff","잠깐만 기다려");}
       hint(me1?"🖱 카드를 눌러서 고르기":"⏳ 곧 그리기 시작");return}const dr=c.ord[c.i],word=CM_WORDS[c.w]||"",me1=dr===myPeer,know=me1||c.got.includes(myPeer),cat=(CM_CATS[(CM_CAT[c.w]||1)-1]||["?"])[0],showCat=false;
     if(c.ph==="show")banner(`정답: ${word}`,"#5ef0c0",c.got.length?`${c.got.length}명 맞힘`:"아무도 못 맞힘");
-    else if(me1)banner(`🎨 그려줘: ${word}`,"#ffcf3d",`주제: ${cat} (나만 보여) · 글자 쓰면 안 돼!`);
+    else if(me1)banner(`🎨 그려줘: ${word}`,"#ffcf3d",`주제: ${cat} (나만 보임) · 글자 금지`);
     else{const left=c.end-Date.now(),hint=left<=20000,mask=cmMask(word,hint);
       banner(know?`✅ ${word}`:mask,know?"#5ef0c0":"#fff",`${showCat?"주제: "+cat+" · ":""}${peerName(dr)} 그리는 중 · ${[...word].length}글자${hint&&!know?" · 글자 힌트":""}`)}
     if(c.ph==="draw")timeBar(c.end,CM_T);
@@ -190,7 +190,7 @@ addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"한 명이 그리고 �
       ctx.fillStyle="#30265a";roundRect(ctx,1090,360,170,32,8);ctx.fill();ctx.textAlign="center";outlined(ctx,"↶ 되돌리기 (Z)",1175,382,"#fff",15,FONT_B,3);
       ctx.fillStyle="#7a2333";roundRect(ctx,1090,404,170,32,8);ctx.fill();ctx.textAlign="center";outlined(ctx,"🗑 다 지우기",1175,426,"#fff",15,FONT_B,3)}
     else{panel(1088,BY,174,120);ctx.textAlign="center";outlined(ctx,know?"정답 맞힘! 🎉":"채팅으로",1175,BY+46,"#fff",17,FONT_D,4);if(!know)outlined(ctx,"정답 입력!",1175,BY+74,"#ffcf3d",17,FONT_D,4)}
-    hint(me1&&c.ph==="draw"?"🎨 판에 그려! 오른쪽에서 색 고르기":know?"💬 다른 사람들 기다리는 중":["💬 ",{k:"chat"}," 눌러서 정답 입력"])}
+    hint(me1&&c.ph==="draw"?"🎨 그리기 · 오른쪽에서 색 선택":know?"💬 다른 사람들 기다리는 중":["💬 ",{k:"chat"}," 눌러서 정답 입력"])}
 });
 
 // ================= 🤥 라이어 게임 (한마디 / 이어 그리기) =================
@@ -223,7 +223,7 @@ function liarMode(id,v){
       const n=[1,2].includes(G.opt[v?"lrd":"lrt"])?G.opt[v?"lrd":"lrt"]:(v?2:1),ord=[];for(let k=0;k<n;k++)ord.push(...ps);
       G.lr={v:v?1:0,c,w,liar,ord,col:ps,i:0,ph:"intro",end:G.st+7000,h:[],vt:{},acc:null}},
     host(){const s=G.lr;if(!s||s.ph==="done")return;const now=Date.now(),ps=allPeers();if(now<G.st)return;
-      if(!ps.includes(s.liar)){liarFinish(s,false,"라이어가 나갔어");return}
+      if(!ps.includes(s.liar)){liarFinish(s,false,"라이어 퇴장");return}
       if(s.ph==="intro"){if(now>=s.end){s.ph="turn";s.i=-1;liarNext(s,now)}return}
       if(s.ph==="turn"){if(!ps.includes(s.ord[s.i])||now>=s.end)liarNext(s,now);return}
       if(s.ph==="vote"){if(now>=s.end||ps.every(p=>s.vt[p])&&now>=s.end-23000){const cnt={};for(const p of ps){const t=s.vt[p];if(t&&ps.includes(t))cnt[t]=(cnt[t]|0)+1}
@@ -239,10 +239,10 @@ function liarMode(id,v){
     round(){placeMe(socialArena.spawn());inkBind();xtL.drew=false;xtL.used=0},
     tick(){const s=G.lr;if(!s)return;inkSync();const key=s.ph+":"+s.i,cur=s.ord[s.i];
       if(xtL.k!==key){xtL.k=key;if(xtL.ac&&!$("chatForm").hidden)closeChat();xtL.ac=false; // close the chat box I opened for the last turn
-        if(s.ph==="intro")toast(s.liar===myPeer?"🤫 너는 라이어! 들키지 마":"🕵 제시어 확인하고 라이어를 찾아");
+        if(s.ph==="intro")toast(s.liar===myPeer?"🤫 내 역할: 라이어":"🕵 제시어 확인 · 라이어 찾기");
         if(s.ph==="turn"&&cur===myPeer){xtL.drew=false;xtL.used=0;if(typeof sfx==="function")sfx("power");
-          if(s.v)toast("🖌️ 네 차례! 한 획만 그려");else{toast("🤥 네 차례! 한마디 해");if($("chatForm").hidden){openChat();xtL.ac=true}}}
-        if(s.ph==="vote"){toast("🗳 라이어라고 생각하는 사람을 눌러!");if(typeof sfx==="function")sfx("tag")}
+          if(s.v)toast("🖌️ 내 차례 · 한 획");else{toast("🤥 내 차례 · 한마디");if($("chatForm").hidden){openChat();xtL.ac=true}}}
+        if(s.ph==="vote"){toast("🗳 라이어 투표");if(typeof sfx==="function")sfx("tag")}
         if(s.ph==="reveal"&&typeof sfx==="function")sfx(s.acc===s.liar?"correct":"wrong");
         if(s.ph==="guess"&&s.liar===myPeer){toast("🤫 들켰다! 제시어를 맞히면 역전");if($("chatForm").hidden){openChat();xtL.ac=true}}}},
     press(x,y){const s=G.lr;if(!s)return null;
@@ -256,8 +256,8 @@ function liarMode(id,v){
       if(s.ph==="guess"&&s.liar===myPeer){toHost("lguess",{t});return true}
       return false},
     overlay(){const s=G.lr;if(!s)return;const cur=s.ord[s.i],liar=s.liar===myPeer,cat=LCK[s.c];
-      banner(liar?`🤫 너는 라이어! · 주제: ${cat}`:`주제: ${cat} · 제시어: ${liarWord(s)}`,liar?"#ff5a6e":"#ffcf3d",
-        s.ph==="intro"?"곧 시작해":s.ph==="turn"?`${cur===myPeer?"내":peerName(cur)+"의"} 차례 (${s.i+1}/${s.ord.length})`:s.ph==="vote"?"🗳 투표 중":s.ph==="reveal"?"결과 공개":"라이어의 마지막 기회");
+      banner(liar?`🤫 라이어 · 주제: ${cat}`:`주제: ${cat} · 제시어: ${liarWord(s)}`,liar?"#ff5a6e":"#ffcf3d",
+        s.ph==="intro"?"곧 시작":s.ph==="turn"?`${cur===myPeer?"내":peerName(cur)+"의"} 차례 (${s.i+1}/${s.ord.length})`:s.ph==="vote"?"🗳 투표 중":s.ph==="reveal"?"결과 공개":"라이어의 마지막 기회");
       if(s.ph==="turn"||s.ph==="vote"||s.ph==="guess")timeBar(s.end,s.ph==="turn"?(s.v?LDT:LTT):s.ph==="vote"?25000:20000);
       // left: the speaking / drawing order
       panel(8,BY,172,BH);ctx.textAlign="left";outlined(ctx,s.v?"🖌️ 순서":"🗣 순서",20,BY+28,"#ffcf3d",18,FONT_D,4);let y=BY+56;
@@ -281,7 +281,7 @@ function liarMode(id,v){
         if(s.ph==="reveal"||s.ph==="guess"){ctx.textAlign="center";const hit=s.acc===s.liar;
           outlined(ctx,s.acc?`${peerName(s.acc)} 지목 → ${hit?"라이어 맞음! 🎯":"라이어 아님! 😱"}`:"동점! 아무도 지목 안 됨",W/2,BY+BH-28,hit?"#5ef0c0":"#ff5a6e",30,FONT_D,7)}
         if(s.ph==="guess"){ctx.textAlign="center";outlined(ctx,liar?"제시어를 채팅으로 맞혀! 맞히면 역전승":"라이어가 제시어를 맞히는 중...",W/2,BY+40,"#ffcf3d",24,FONT_D,6)}}
-      hint(s.ph==="vote"?"🗳 라이어 같은 사람 카드를 눌러":s.ph==="turn"&&cur===myPeer?(s.v?"🖌️ 판에 한 획 그리기 (떼면 끝)":["💬 ",{k:"chat"}," 한마디 입력"]):"💬 채팅으로 자유롭게 떠들어도 돼")}
+      hint(s.ph==="vote"?"🗳 라이어 투표":s.ph==="turn"&&cur===myPeer?(s.v?"🖌️ 판에 한 획 그리기 (떼면 끝)":["💬 ",{k:"chat"}," 한마디 입력"]):"💬 자유 채팅")}
   });
 }
 liarMode("liar",false);liarMode("liar2",true);

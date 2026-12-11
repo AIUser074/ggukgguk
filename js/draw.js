@@ -354,8 +354,8 @@ function drawHud(t){
     const alive=allPeers().filter(p=>!isOut(p)).length;
     ctx.textAlign="left";outlined(ctx,`💣 생존 ${alive}명`,16,36,"#f4eefc",22);
     if(isOut(myPeer))hint("👻 구경 중","#a99cc8");
-    else if(G.bomb&&G.bomb.hd===myPeer)hint("💣 부딪쳐서 넘겨!","#ff5a6e");
-    else if(G.bomb&&G.bomb.hd)hint(`🏃 ${peerName(G.bomb.hd)} 피해!`);
+    else if(G.bomb&&G.bomb.hd===myPeer)hint("💣 부딪쳐서 넘기기","#ff5a6e");
+    else if(G.bomb&&G.bomb.hd)hint(`🏃 폭탄: ${peerName(G.bomb.hd)}`);
   }else if(G.m==="crown"){
     const c=G.crown;if(!c)return;
     const ids=[...new Set([...allPeers(),...Object.keys(c.sc)])].sort((a,b)=>(c.sc[b]||0)-(c.sc[a]||0)).slice(0,5);
@@ -364,7 +364,7 @@ function drawHud(t){
       ctx.fillStyle=peerColor(p);roundRect(ctx,16,y-12,256*frac,18,7);ctx.fill();
       ctx.textAlign="left";outlined(ctx,`${c.hd===p?"👑 ":""}${peerName(p)} ${v.toFixed(1)}초`,22,y+3,"#fff",14,FONT_B,3);y+=26}
     if(G.ph==="play"&&wall>=G.st)timerText(G.st+TIME_CAP.crown*1000);
-    if(c.hd===myPeer)hint("👑 도망쳐! 밟히면 뺏겨","#ffcf3d");
+    if(c.hd===myPeer)hint("👑 밟히면 뺏김","#ffcf3d");
     else if(c.hd)hint([{k:"jump"},` ${peerName(c.hd)} 머리 밟기`]);else hint("👑 먼저 줍기!");
   }else if(G.m==="sumo"||G.m==="dodge"){
     const alive=allPeers().filter(p=>!isOut(p)).length,e=Math.max(0,(wall-G.st)/1000);

@@ -14,7 +14,7 @@ const MODES={
     opts:[{k:"win",label:"승리 점수",vals:[3,5,7],fmt:v=>v+"점"}]},
   race:{name:"빨리 오르기",icon:"🏁",desc:"먼저 꼭대기까지",min:1,
     opts:[{k:"len",label:"코스 길이",vals:[0,1,2],fmt:v=>["짧게","보통","길게"][v]}]},
-  bomb:{name:"폭탄 돌리기",icon:"💣",desc:"터지기 전에 넘겨!",min:2,
+  bomb:{name:"폭탄 돌리기",icon:"💣",desc:"터지기 전에 넘기기",min:2,
     opts:[{k:"fuse",label:"폭탄 시간",vals:[0,1,2],fmt:v=>["짧게","보통","길게"][v]}]},
   crown:{name:"왕관 쟁탈",icon:"👑",desc:"왕관 오래 쓰기",min:2,
     opts:[{k:"goal",label:"목표 시간",vals:[15,20,30],fmt:v=>v+"초"}]},
