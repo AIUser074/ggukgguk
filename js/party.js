@@ -44,7 +44,7 @@ addMode("rope",{name:"줄넘기",icon:"🪢",desc:"낮은 봉 점프 · 높은 �
   keys:["🪢 바닥 통나무는 ",{k:"jump"}," · 높은 봉은 점프 금지!"]},{key:"rp",
   arena(){return ropeArena},
   host(){const now=Date.now();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));
-    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🪢");else if(now-G.st>240000)elimOver(alive,"🪢")},
+    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🪢");else if(now-G.st>tmo("rope",240)*1000)elimOver(alive,"🪢")},
   round(){placeMe(ropeArena.spawn())},
   tick(dt,now){if(!playing()||isOut(myPeer)||now<(xtL.inv||0))return;const st=ropeNow((Date.now()-G.st)/1000);if(!st.cur)return;
     const band=st.cur.hi?ROPE_HIGH:ROPE_LOW;
@@ -86,7 +86,7 @@ addMode("meteor",{name:"운석 생존",icon:"☄️",desc:"무너지는 발판 �
   keys:["☄️ 그림자 회피 · 발판 붕괴 주의"]},{key:"mt",
   arena(){return metArena},
   host(){const now=Date.now();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));
-    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"☄️");else if(now-G.st>240000)elimOver(alive,"☄️")},
+    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"☄️");else if(now-G.st>tmo("meteor",240)*1000)elimOver(alive,"☄️")},
   round(){for(const p of metArena.plats){p.broken=false;p.warn=false}metPlan();placeMe(metArena.spawn())},
   tick(dt,now){const plan=metPlan(),t=(Date.now()-G.st)/1000;
     for(const b of plan.brk){const p=metArena.plats[b.i];p.warn=t>=b.t-1.6&&t<b.t;p.broken=t>=b.t}

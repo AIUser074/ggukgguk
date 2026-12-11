@@ -152,7 +152,7 @@ addMode("lms",{name:"라스트 맨 스탠딩",icon:"🕵",desc:"시민 사이에
     floor(t){floorTiles(0,0,LM.W,LM.H,50,"#b8b0a0","#b0a898");ctx.fillStyle="rgba(90,140,60,.55)";for(const [x,y,w,h] of [[120,120,240,90],[1340,120,240,90],[120,940,240,90],[1340,940,240,90]]){roundRect(ctx,x,y,w,h,20);ctx.fill()}
       ctx.fillStyle="rgba(255,255,255,.5)";for(let i=0;i<14;i++){const a=t*1.5+i*.45;ctx.beginPath();ctx.arc(850+Math.cos(a)*40,560+Math.sin(a)*20,3,0,7);ctx.fill()}}}},
   arena(){return tdMap()},
-  start(){const n=clamp(18+allPeers().length*4,20,44);G.lm={n,dn:[],rv:{},kl:{},ev:null,end:G.st+LM.T}},
+  start(){const n=clamp(18+allPeers().length*4,20,44);G.lm={n,dn:[],rv:{},kl:{},ev:null,end:G.st+tmo("lms",LM.T/1000)*1000}},
   host(){const s=G.lm,now=nowMs();if(!s||now<G.st)return;const al=sqAlive();
     if((G.n0>=2?al.length<=1:al.length===0)||now>=s.end){const out=G.out.slice().reverse();
       hostEnd([...al.map(p=>({n:peerName(p),v:`🕵 생존 · ${s.kl[p]|0}명 제거`})),...out.map(p=>({n:peerName(p),v:`제거됨 · ${s.kl[p]|0}명 제거`}))],al.length===1?`🕵 ${peerName(al[0])} 최후의 1인!`:`🕵 ${al.length}명 생존`)}},
@@ -212,7 +212,7 @@ addMode("maze",{name:"미로 탈출",icon:"🧭",desc:"어두운 미로 탈출 �
     floor(){floorTiles(0,0,mz.TW*T,mz.TH*T,T,"#3a3448","#36304a")}}},
   arena(){return tdMap()},
   dark(){return isOut(myPeer)?null:{r:250,a:.975}},
-  start(){const M=tdMap(),m=M.mz;G.mz={es:[],et:{},cn:{},cd:{},mn:{x:(m.TW>>1|1)*MZ.T+MZ.T/2,y:(m.TH>>1|1)*MZ.T+MZ.T/2},ev:null,end:G.st+MZ.TIME,need:Math.min(3,allPeers().length)}},
+  start(){const M=tdMap(),m=M.mz;G.mz={es:[],et:{},cn:{},cd:{},mn:{x:(m.TW>>1|1)*MZ.T+MZ.T/2,y:(m.TH>>1|1)*MZ.T+MZ.T/2},ev:null,end:G.st+tmo("maze",MZ.TIME/1000)*1000,need:Math.min(3,allPeers().length)}},
   host(){const s=G.mz,now=nowMs();if(!s||now<G.st)return;const M=tdMap(),m=M.mz,ps=allPeers(),run=ps.filter(p=>!s.es.includes(p));
     if(s.es.length>=s.need||!run.length||now>=s.end)return mzOver(s);
     // minotaur: chase the nearest runner it can reach, else wander

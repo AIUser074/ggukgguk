@@ -274,7 +274,7 @@ addMode("hex",{name:"사라지는 발판",icon:"🟨",desc:"밟은 발판 붕괴
   arena(){return hexArena},
   start(){G.hx={b:{}}},
   host(){const now=Date.now();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));
-    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🟨");else if(now-G.st>240000)elimOver(alive,"🟨")},
+    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🟨");else if(now-G.st>tmo("hex",240)*1000)elimOver(alive,"🟨")},
   on(topic,from,d){if(topic==="tile"&&G.hx){const i=d.i|0;if(i>=0&&i<60&&!G.hx.b[i])G.hx.b[i]=Date.now()}},
   round(){for(const p of hexArena.plats){p.broken=false;p.warn=false}placeMe(hexArena.spawn())},
   tick(dt,now){const b=(G.hx&&G.hx.b)||{},loc=xtL.loc||(xtL.loc={}),wall=Date.now();

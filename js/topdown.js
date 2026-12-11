@@ -399,7 +399,7 @@ addMode("bumper",{name:"범퍼카",icon:"🚗",desc:"링 밖으로 밀어내기 
     ctx.fillStyle="#0b1030";ctx.fillRect(0,0,W,H);ctx.fillStyle="rgba(255,255,255,.5)";for(let i=0;i<60;i++){const x=(i*211)%W,y=(i*97+t*8*(1+i%3))%H;ctx.fillRect(x,y,2,2)}}}},
   arena(){return tdMap()},
   host(){const now=Date.now();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));
-    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🚗");else if(now-G.st>150000)elimOver(alive,"🚗")},
+    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🚗");else if(now-G.st>tmo("bumper",150)*1000)elimOver(alive,"🚗")},
   round(){const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer)),a=i/ps.length*Math.PI*2-Math.PI/2;placeMe({x:BC.x+Math.cos(a)*190-PW/2,y:BC.y+Math.sin(a)*190-PH+8});me.dir={x:-Math.cos(a),y:-Math.sin(a)}},
   tick(dt,now){if(!playing()||isOut(myPeer))return;const f=feet(me.x,me.y);
     if(Math.hypot(f.x-BC.x,f.y-BC.y)>bumpR()+6&&(me.z||0)<=0&&now-xtReq>400){xtReq=now;toHost("fall",{});popup(f.x,f.y-40,"으아아~","#6ea8ff");if(typeof sfx==="function")sfx("fall")}},

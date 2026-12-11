@@ -95,7 +95,7 @@ addMode("bomber",{name:"물풍선",icon:"💧",desc:"물풍선 배틀 · 최후�
   make:makeBomber,arena(){return tdMap()},
   start(){const R=rng((G.sd||1)*13+5),safe=new Set();for(const [x,y] of wbSpawns)for(const [dx,dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])safe.add((y+dy)*WB.GW+x+dx);
     let bx="";for(let i=0;i<WB.GW*WB.GH;i++){const x=i%WB.GW,y=Math.floor(i/WB.GW);bx+=!wbStatic(x,y)&&!safe.has(i)&&R()<.62?"1":"0"}
-    G.wb={bx,bm:[],ex:[],it:{},ps:{},nid:1,end:G.st+90000}},
+    G.wb={bx,bm:[],ex:[],it:{},ps:{},nid:1,end:G.st+tmo("bomber",90)*1000}},
   host(){const s=G.wb,now=nowMs();if(!s||now<G.st)return;
     // explode due bombs (and chains)
     const due=s.bm.filter(b=>now>=b.t+WB.FUSE);if(due.length){const q=due.slice(),gone=new Set(),cells=new Set();const R=Math.random;
@@ -157,7 +157,7 @@ addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 볼 때 움직�
   act(now){const s=G.mg;if(!s||!playing())return true;if(s.it===myPeer)toHost("mg",{});else if(!isOut(myPeer))tdShove(now);return true},
   btn(){return G.mg&&G.mg.it===myPeer?"외치기":"밀치기"},
   make:makeField,arena(){return tdMap()},
-  start(){const doll=!!(G.sq&&G.sq.on)||allPeers().length<2,ps=shuffled(allPeers());G.mg={it:doll?"doll":ps[0],idx:0,ph:"c",ls:0,le:0,ga:100,gt:G.st,end:G.st+(doll?40000:35000),ev:null,seq:0,pz:[],dn:G.st+800}},
+  start(){const doll=!!(G.sq&&G.sq.on)||allPeers().length<2,ps=shuffled(allPeers());G.mg={it:doll?"doll":ps[0],idx:0,ph:"c",ls:0,le:0,ga:100,gt:G.st,end:G.st+(tmo("rlgl",35)+(doll?5:0))*1000,ev:null,seq:0,pz:[],dn:G.st+800}},
   host(){const s=G.mg,now=nowMs();if(!s||now<G.st)return;const ps=allPeers(),doll=s.it==="doll";if(!doll&&!ps.includes(s.it))return mgOver(s,null);
     if(doll&&s.ph==="c"&&now>=s.dn){s.idx++;s.ev={k:"s",i:s.idx,at:now};const left=MG_SYL.length-s.idx;
       if(!left){s.ph="l";s.ls=now;s.le=now+1500+Math.random()*1200;s.rush=0}else{if(!s.rush&&left<=5&&Math.random()<.22)s.rush=1;s.dn=now+(s.rush?75:Math.random()<.25?110+Math.random()*120:280+Math.random()*560)}}
@@ -232,7 +232,7 @@ function ppOver(s,hWin){const ps=allPeers(),hn=s.hn.filter(p=>ps.includes(p)),hd
 addMode("props",{name:"프롭헌트",icon:"🪑",desc:"소품 변신 숨바꼭질 (탑다운)",min:2,elim:true,opts:[],
   keys:["🪑 소품 앞에서 ",{k:"grab"}," 변신 · 🔨 술래는 ",{k:"grab"}," 때리기"]},{key:"pp",td:true,
   make:makeProps,arena(){return tdMap()},
-  start(){const ps=shuffled(allPeers()),k=ps.length>=6?2:1,he=G.st+PP_LEAD;G.pp={hn:ps.slice(0,k),he,end:he+60000,dg:{},n:{},ev:null}},
+  start(){const ps=shuffled(allPeers()),k=ps.length>=6?2:1,he=G.st+PP_LEAD;G.pp={hn:ps.slice(0,k),he,end:he+tmo("props",60)*1000,dg:{},n:{},ev:null}},
   host(){const s=G.pp,now=nowMs();if(!s||now<G.st)return;const ps=allPeers(),hd=ps.filter(p=>!s.hn.includes(p)),al=hd.filter(p=>!G.out.includes(p));
     if(!s.hn.some(p=>ps.includes(p))||!al.length)return ppOver(s,!!s.hn.some(p=>ps.includes(p)));if(now>=s.end)ppOver(s,false)},
   on(topic,from,d){const s=G.pp,now=nowMs();if(!s||now<G.st)return;
@@ -312,7 +312,7 @@ const lavaY=()=>{const t=Math.max(0,(nowMs()-G.st)/1000-4);return LV_H+40-(24*t+
 addMode("lava",{name:"차오르는 용암",icon:"🌋",desc:"차오르는 용암 피해 위로 (플랫포머)",min:1,elim:true,opts:[],keys:["🌋 위로 · 용암 닿으면 탈락"]},{key:"lv",
   arena(){return lavaArena()},
   start(){G.lv={s:1}},
-  host(){const now=nowMs();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🌋");else if(now-G.st>80000)elimOver(alive,"🌋")},
+  host(){const now=nowMs();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🌋");else if(now-G.st>tmo("lava",80)*1000)elimOver(alive,"🌋")},
   round(){const a=lavaArena();for(const p of a.plats){p.broken=false;p.cr=0}const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer));placeMe({x:80+((i*157)%1080),y:LV_H-40-PH})},
   tick(dt,now){if(!playing()||isOut(myPeer))return;if(me.y+PH>lavaY()+8&&now-xtReq>400){xtReq=now;toHost("fall",{});boom(me.x+PW/2,me.y+PH);popup(me.x+PW/2,me.y-20,"앗뜨거!","#ff7a3a")}},
   deco(t){const y=lavaY();if(y>camY+H+40)return;const g=ctx.createLinearGradient(0,y,0,y+200);g.addColorStop(0,"#ffb03a");g.addColorStop(.3,"#ff5a1a");g.addColorStop(1,"#8a1008");ctx.fillStyle=g;
@@ -332,7 +332,7 @@ const KOTH=(()=>{const P=[{x:140,y:620,w:1000},{x:250,y:500,w:250},{x:780,y:500,
 const KTH_ORDER=[4,3,1,2,7,8,5,6];
 addMode("koth",{name:"왕의 언덕",icon:"⛰",desc:"왕좌 발판 점령전 (플랫포머)",min:1,opts:[],keys:["⛰ 노란 발판 단독 점령 = 점수"]},{key:"kh",
   arena(){return KOTH},
-  start(){G.kh={sc:{},k:4,nx:G.st+15000,end:G.st+45000,o:0}},
+  start(){G.kh={sc:{},k:4,nx:G.st+15000,end:G.st+tmo("koth",45)*1000,o:0}},
   host(){const s=G.kh,now=nowMs();if(!s||now<G.st)return;if(now>=s.nx){s.o++;s.k=KTH_ORDER[s.o%KTH_ORDER.length];s.nx=now+15000}
     const th=KOTH.plats[s.k],on=allPeers().filter(p=>{const q=posOf(p);return q&&Math.abs(q.y+PH-th.y)<6&&q.x+PW>th.x+4&&q.x<th.x+th.w-4});
     if(on.length===1)s.sc[on[0]]=(s.sc[on[0]]||0)+lastDt*1000;s.on=on.length;

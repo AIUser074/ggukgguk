@@ -91,3 +91,5 @@ function keyLabel(code){
   if(code.startsWith("Numpad"))return"숫자패드 "+code.slice(6);
   return code;
 }
+// seconds for a game from its ⏱ setting (timeopt.js adds the setting); d = the default
+function tmo(m,d){const v=typeof G!=="undefined"&&G.opt?G.opt["tm_"+m]:undefined;return typeof v==="number"&&v>0?v:d}

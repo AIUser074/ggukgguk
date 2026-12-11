@@ -79,6 +79,7 @@ addMode("mole",{name:"두더지 밟기",icon:"🔨",desc:"두더지 밟아서 �
     s.hit[m.k]=from;s.sc[from]=(s.sc[from]||0)+ML_PTS[m.ty];if(m.ty==="bomb")s.st[from]=now+1100;
     s.lg.push({k:m.k,by:from,at:now});if(s.lg.length>8)s.lg.shift()},
   lock(){const s=G.ml;return!!(s&&Date.now()<(s.st[myPeer]||0))},
+  speed(){return BOT?.8+.12*mlBotK().s:1},
   round(){const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer)),a=i/Math.max(1,ps.length)*Math.PI*2;
     placeMe({x:W/2+Math.cos(a)*120-PW/2,y:H/2+Math.sin(a)*90-PH+8});xtL.air=0;xtL.seen={};xtL.lh={}},
   tick(dt,now){const s=G.ml;if(!s)return;
@@ -108,14 +109,20 @@ addMode("mole",{name:"두더지 밟기",icon:"🔨",desc:"두더지 밟아서 �
     if(Date.now()<(s.st[myPeer]||0)){ctx.textAlign="center";outlined(ctx,"💫 기절",W/2,H/2-80,"#ff5a6e",40,FONT_D,8)}
     hint(["🔨 ",{k:"jump"}," 밟기 · 금 +3 · 💣 −2 · ",{k:"shove"}," 밀치기"])}
 });
-if(typeof botAI==="function")botAI("mole",(b,k)=>{const s=G.ml;if(!s)return;const f=feet(me.x,me.y),e=eSec(),ai=aiOf(b);
-  let best=null,bs=-1e9;for(const m of mlPlan()){if(m.t>e+.15)break;if(m.ty==="bomb"||s.hit[m.k]||e>m.t+m.d-.2||e<m.t-.15)continue;const h=ML_HOLES[m.h],d=Math.hypot(h.x-f.x,h.y-f.y);
-    const reach=d/(SPEED*.95)+.25;if(reach>m.t+m.d+.3-e)continue;let near=1e9;for(const p of aliveIds()){const g=fOf(p);if(g)near=Math.min(near,Math.hypot(h.x-g.x,h.y-g.y))}
-    const sc=ML_PTS[m.ty]*2-d/160+(ai.mt===m.k?.6:0)-(near<d-50?2.5:0);if(sc>bs){bs=sc;best=m}}
-  if(!best){tdSteer(b,W/2,H/2+30,{near:60});ai.lbl="대기";return}
-  ai.mt=best.k;ai.lbl="두더지";const h=ML_HOLES[best.h],d=Math.hypot(h.x-f.x,h.y-f.y);tdSteer(b,h.x,h.y,{near:6});
-  if(d<70&&(me.z||0)<=0&&e>=best.t-.1&&best.t+best.d-e>.35)aiPress(b,"jump",{delay:k.motor*.4});
-  for(const p of aliveIds()){const g=fOf(p);if(g&&Math.hypot(g.x-f.x,g.y-f.y)<62&&Math.hypot(g.x-h.x,g.y-h.y)<70&&Math.random()<lastDt*(1+k.s*2))aiPress(b,"shove")}},{td:true});
+// bots play like a kid would: they notice a mole a beat after it pops up, walk a little slower, and don't always land dead centre
+const mlBotK=()=>{const b=aiCur();return b?aiSk(b):{s:.6}};
+if(typeof botAI==="function")botAI("mole",(b,k)=>{const s=G.ml;if(!s)return;const f=feet(me.x,me.y),e=eSec(),ai=aiOf(b),hs=n=>((aiHash(b.id+"/"+n)%1000)/1000);
+  const cur=ai.mt!=null&&mlPlan()[ai.mt];let best=cur&&!s.hit[cur.k]&&e<cur.t+cur.d+.25?cur:null,bs=best?1e9:-1e9;
+  if(!best)for(const m of mlPlan()){if(m.t>e)break;if(m.ty==="bomb"&&hs(m.k)>.12*(1-k.s)||s.hit[m.k]||e>m.t+m.d-.25)continue;
+    const notice=.18+(1-k.s)*.3+hs("n"+m.k)*.2;if(e<m.t+notice)continue;
+    const h=ML_HOLES[m.h],d=Math.hypot(h.x-f.x,h.y-f.y),reach=d/(SPEED*.95*.86)+.3;if(reach>m.t+m.d+.4-e)continue;
+    let near=1e9;for(const p of aliveIds()){const g=fOf(p);if(g)near=Math.min(near,Math.hypot(h.x-g.x,h.y-g.y))}
+    const sc=ML_PTS[m.ty]*2-d/140+(ai.mt===m.k?.8:0)-(near<d-40?3:0);if(sc>bs){bs=sc;best=m}}
+  if(!best){tdSteer(b,W/2+(hs("w"+Math.floor(e/3))-.5)*300,H/2+30,{near:60});ai.lbl="대기";return}
+  ai.mt=best.k;ai.lbl="두더지";const h=ML_HOLES[best.h],err=(1-k.s)*58+18,ex=(hs("x"+best.k)-.5)*2*err,ey=(hs("y"+best.k)-.5)*1.4*err,tx=h.x+ex,ty=h.y+ey,d=Math.hypot(tx-f.x,ty-f.y);
+  tdSteer(b,tx,ty,{near:6});
+  if(d<46&&(me.z||0)<=0&&!ai.jp)aiPress(b,"jump",{delay:k.motor*1.6+hs("j"+best.k)*160});ai.jp=(me.z||0)>0;
+  for(const p of aliveIds()){const g=fOf(p);if(g&&Math.hypot(g.x-f.x,g.y-f.y)<62&&Math.hypot(g.x-h.x,g.y-h.y)<70&&Math.random()<lastDt*(.6+k.s))aiPress(b,"shove")}},{td:true});
 
 // ================= 🧊 얼음땡 (platformer) =================
 const fzIt=p=>!!(G.fz&&G.fz.it.includes(p)),fzIce=p=>!!(G.fz&&G.fz.ice&&p in G.fz.ice);
@@ -127,7 +134,7 @@ function fzOver(itWin){const s=G.fz,ps=allPeers(),its=ps.filter(fzIt),run=ps.fil
   hostEnd(itWin?[...I,...Ri,...Rf]:[...Rf,...I,...Ri],itWin?"🧊 술래 승리 · 전원 얼음":`🏃 도망자 승리 (${Rf.length}명)`)}
 addMode("frz",{name:"얼음땡",icon:"🧊",desc:"술래 터치 = 얼음 · 동료 터치 = 땡",min:2,maps:true,
   opts:[],keys:["🧊 얼음 동료 터치 = 땡 · 술래면 터치 = 얼음"]},{key:"fz",
-  start(){const ps=shuffled(allPeers()),k=ps.length>=7?2:1;G.fz={it:ps.slice(0,k),ice:{},im:{},n:{},rs:{},end:G.st+45000,ev:null}},
+  start(){const ps=shuffled(allPeers()),k=ps.length>=7?2:1;G.fz={it:ps.slice(0,k),ice:{},im:{},n:{},rs:{},end:G.st+tmo("frz",45)*1000,ev:null}},
   host(){const s=G.fz;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers();
     s.it=s.it.filter(p=>ps.includes(p));if(!s.it.length){const free=ps.filter(p=>!fzIce(p));if(free.length)s.it.push(free[Math.floor(Math.random()*free.length)])}
     for(const p in s.ice)if(!ps.includes(p)||fzIt(p))delete s.ice[p];
@@ -165,16 +172,16 @@ if(typeof botAI==="function")botAI("frz",(b,k)=>{const s=G.fz;if(!s)return idleB
   ai.lbl="도망";pEvade(b,its)});
 
 // ================= 📸 찰칵 (platformer) =================
-const SN_N=8,SN_T0=4,SN_GAP=4.4,SN_FW=240,SN_FH=200;
-function snPlan(){const a=arena();if(!a)return[];if(xtL.snp&&xtL.snpd===G.sd+"/"+a.id)return xtL.snp;const R=rng((G.sd||1)*53+9),ok=a.plats.filter(p=>!p.mv&&!p.spring&&p.w>=110&&p.y<H-20),L=[];
+const SN_T0=4,SN_GAP=4.4,snN=()=>G.sn&&G.sn.n||Math.max(4,Math.floor((tmo("snap",40)-SN_T0-2)/SN_GAP)+1),SN_FW=240,SN_FH=200;
+function snPlan(){const a=arena();if(!a)return[];const SN_N=snN();if(xtL.snp&&xtL.snpd===G.sd+"/"+a.id+"/"+SN_N)return xtL.snp;const R=rng((G.sd||1)*53+9),ok=a.plats.filter(p=>!p.mv&&!p.spring&&p.w>=110&&p.y<H-20),L=[];
   let last=null;for(let k=0;k<SN_N;k++){let p=ok[Math.floor(R()*ok.length)];for(let tr=0;tr<6&&p===last;tr++)p=ok[Math.floor(R()*ok.length)];last=p;
     const w=Math.min(SN_FW,Math.max(150,p.w)),cx=p.x+Math.max(w/2,Math.min(p.w-w/2,p.w*R())),x=clamp(cx-w/2,0,a.w-w);L.push({k,t:SN_T0+k*SN_GAP,x,y:p.y+12-SN_FH,w,h:SN_FH,py:p.y,cx:x+w/2})}
-  xtL.snp=L;xtL.snpd=G.sd+"/"+a.id;return L}
+  xtL.snp=L;xtL.snpd=G.sd+"/"+a.id+"/"+SN_N;return L}
 const snIn=(f,q)=>{const cx=q.x+PW/2,cy=q.y+PH/2;return cx>f.x&&cx<f.x+f.w&&cy>f.y&&cy<f.y+f.h};
 function snCur(){const e=eSec();for(const f of snPlan())if(e<f.t+.6)return f;return null}
 addMode("snap",{name:"찰칵",icon:"📸",desc:"사진 프레임 안에 서기 · 혼자면 +3",min:1,maps:true,opts:[],keys:["📸 프레임 안 = +1 · 혼자 = +3 · ",{k:"shove"}," 밀치기"],
   ai:{goal:()=>{const f=snCur();return f?{x:f.cx,y:f.py}:null},prey:()=>{const f=snCur();return f?aliveIds().filter(p=>{const q=posOf(p);return q&&snIn(f,q)}):[]},hit:"shove"}},{key:"sn",
-  start(){G.sn={sc:{},k:0,last:null,end:G.st+(SN_T0+(SN_N-1)*SN_GAP+2)*1000}},
+  start(){const n=snN();G.sn={n,sc:{},k:0,last:null,end:G.st+(SN_T0+(n-1)*SN_GAP+2)*1000}},
   host(){const s=G.sn;if(!s||Date.now()<G.st)return;const plan=snPlan(),e=eSec();
     if(s.k<plan.length&&e>=plan[s.k].t){const f=plan[s.k],ins=allPeers().filter(p=>{const q=posOf(p);return q&&snIn(f,q)}),pts=ins.length===1?3:1;
       for(const p of ins)s.sc[p]=(s.sc[p]||0)+pts;s.last={k:f.k,ids:ins,pts,at:Date.now()};s.k++}
@@ -190,7 +197,7 @@ addMode("snap",{name:"찰칵",icon:"📸",desc:"사진 프레임 안에 서기 �
     ctx.lineWidth=8;for(const [x,y,dx,dy] of [[f.x,f.y,1,1],[f.x+f.w,f.y,-1,1],[f.x,f.y+f.h,1,-1],[f.x+f.w,f.y+f.h,-1,-1]]){ctx.strokeStyle="#000";ctx.beginPath();ctx.moveTo(x,y+dy*34);ctx.lineTo(x,y);ctx.lineTo(x+dx*34,y);ctx.stroke()}
     ctx.textAlign="center";outlined(ctx,shot?"찰칵!":`📸 ${Math.ceil(pre)}`,f.x+f.w/2,f.y-12,col,shot?34:28,FONT_D,6);
     if(shot&&s&&s.last&&s.last.k===f.k&&!s.last.ids.length)outlined(ctx,"아무도 없음",f.x+f.w/2,f.y+f.h/2,"#a99cc8",20,FONT_B,4)}},
-  overlay(){const s=G.sn;if(!s)return;const f=snCur(),n=Math.min(s.k+1,SN_N);ctx.textAlign="center";outlined(ctx,`📸 ${Math.min(n,SN_N)}/${SN_N}컷`,W/2,40,"#f4eefc",26,FONT_D,6);
+  overlay(){const s=G.sn;if(!s)return;const SN_N=snN(),f=snCur(),n=Math.min(s.k+1,SN_N);ctx.textAlign="center";outlined(ctx,`📸 ${Math.min(n,SN_N)}/${SN_N}컷`,W/2,40,"#f4eefc",26,FONT_D,6);
     board(s.sc,v=>v+"점",70);
     if(f){const o=scr(f.cx,f.y+f.h/2);if(o.x<-20||o.x>W+20){const L=o.x<0,ax=L?26:W-26,ay=clamp(o.y,120,H-120);ctx.fillStyle="#ffcf3d";ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.beginPath();
       ctx.moveTo(ax+(L?-14:14),ay);ctx.lineTo(ax+(L?12:-12),ay-16);ctx.lineTo(ax+(L?12:-12),ay+16);ctx.closePath();ctx.fill();ctx.stroke();outlined(ctx,"📸",ax+(L?30:-30),ay+8,"#fff",20,FONT_D,4)}}
@@ -199,7 +206,7 @@ addMode("snap",{name:"찰칵",icon:"📸",desc:"사진 프레임 안에 서기 �
 });
 
 // ================= 🎈 풍선 지키기 (platformer) =================
-const BL_N=3,BL_LEN=60;
+const BL_N=3;
 const blN=p=>G.bl&&G.bl.n[p]!==undefined?G.bl.n[p]:BL_N;
 const _recvBl=receive;receive=function(kind,from,d){const pre=G.m==="bal"&&kind==="stomp"&&playing()&&!isOut(myPeer)&&me.s!=="squash"&&performance.now()>=(me.immune||0);
   _recvBl(kind,from,d);if(pre&&me.s==="squash")toHost("bpop",{by:from})};
@@ -208,7 +215,7 @@ function blOver(){const s=G.bl,ps=allPeers(),alive=ps.filter(p=>!G.out.includes(
     alive.length?`🎈 ${peerName(alive[0])} 우승!`:"🎈 전멸")}
 addMode("bal",{name:"풍선 지키기",icon:"🎈",desc:"밟히면 풍선 −1 · 최후의 1인",min:2,maps:true,elim:true,opts:[],keys:["🎈 머리 밟기 = 풍선 터뜨리기"],
   ai:{prey:()=>aliveIds(),hit:"stomp"}},{key:"bl",
-  start(){const n={};for(const p of allPeers())n[p]=BL_N;G.bl={n,cd:{},end:G.st+BL_LEN*1000,ev:null}},
+  start(){const n={};for(const p of allPeers())n[p]=BL_N;G.bl={n,cd:{},end:G.st+tmo("bal",60)*1000,ev:null}},
   host(){const s=G.bl;if(!s||Date.now()<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));
     if((G.n0>=2?alive.length<=1:alive.length===0)||Date.now()>=s.end)blOver()},
   on(topic,from,d){const s=G.bl,now=Date.now();if(topic!=="bpop"||!s||now<G.st||G.out.includes(from)||now<(s.cd[from]||0))return;
@@ -228,7 +235,7 @@ addMode("bal",{name:"풍선 지키기",icon:"🎈",desc:"밟히면 풍선 −1 �
 });
 
 // ================= 🥌 꾹꾹 컬링 (top-down, ice) =================
-const CU_ENDS=4,CU_LEN=10,CU_READY=1.4,CU_BELL=8,CU_HC={x:W-300,y:H/2+24},CU_R=[56,112,168];
+const cuEnds=()=>G.cu&&G.cu.n||Math.max(2,Math.round(tmo("curl",40)/10)),CU_LEN=10,CU_READY=1.4,CU_BELL=8,CU_HC={x:W-300,y:H/2+24},CU_R=[56,112,168];
 const cuEnd=()=>Math.floor(eSec()/CU_LEN),cuIn=()=>eSec()-cuEnd()*CU_LEN;
 function cuStart(){const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer)),n=Math.max(1,ps.length);placeMe({x:110-PW/2,y:250+(H-340)*(n===1?.5:i/(n-1))-PH+8});me.vx=me.vy=0}
 addMode("curl",{name:"꾹꾹 컬링",icon:"🥌",desc:"종 칠 때 과녁 안에서 정지 · 4엔드 (탑다운)",min:1,opts:[],
@@ -242,9 +249,9 @@ addMode("curl",{name:"꾹꾹 컬링",icon:"🥌",desc:"종 칠 때 과녁 안에
     ctx.textAlign="center";outlined(ctx,"3",CU_HC.x,CU_HC.y-CU_R[0]+26,"#fff",20,FONT_D,4);outlined(ctx,"2",CU_HC.x,CU_HC.y-CU_R[1]+28,"#4a6a9a",18,FONT_D,3);outlined(ctx,"1",CU_HC.x,CU_HC.y-CU_R[2]+28,"#fff",18,FONT_D,4);
     ctx.strokeStyle="#000";ctx.lineWidth=8;ctx.strokeRect(4,4,W-8,H-8);ctx.strokeStyle="#7aa8d8";ctx.lineWidth=4;ctx.strokeRect(4,4,W-8,H-8)}}},
   arena(){return tdMap()},
-  start(){G.cu={sc:{},e:0,last:null,end:G.st+CU_ENDS*CU_LEN*1000}},
+  start(){const n=cuEnds();G.cu={n,sc:{},e:0,last:null,end:G.st+n*CU_LEN*1000}},
   host(){const s=G.cu;if(!s||Date.now()<G.st)return;const e=cuEnd();
-    if(s.e===e&&cuIn()>=CU_BELL&&e<CU_ENDS){const pts={},d={},moving={};
+    if(s.e===e&&cuIn()>=CU_BELL&&e<cuEnds()){const pts={},d={},moving={};
       for(const p of allPeers()){const q=posOf(p);if(!q)continue;const f=feet(q.x,q.y),dd=Math.hypot(f.x-CU_HC.x,f.y-CU_HC.y),o=others.get(p),
           v=p===myPeer?Math.hypot(me.vx,me.vy):o?Math.hypot(+o.p.vx||0,+o.p.vy||0):0;d[p]=dd;
         if(v>200){moving[p]=1;pts[p]=0;continue}pts[p]=dd<CU_R[0]?3:dd<CU_R[1]?2:dd<CU_R[2]?1:0}
@@ -253,10 +260,10 @@ addMode("curl",{name:"꾹꾹 컬링",icon:"🥌",desc:"종 칠 때 과녁 안에
     if(Date.now()>=s.end)rankEnd(s.sc,v=>v+"점","🥌")},
   lock(){const t=cuIn();return G.ph==="play"&&(t<CU_READY||t>=CU_BELL)},
   round(){cuStart();xtL.ce=0},
-  tick(){const s=G.cu;if(!s)return;const e=cuEnd();if(xtL.ce!==e&&e<CU_ENDS&&cuIn()<CU_READY){xtL.ce=e;cuStart()}
+  tick(){const s=G.cu;if(!s)return;const e=cuEnd();if(xtL.ce!==e&&e<cuEnds()&&cuIn()<CU_READY){xtL.ce=e;cuStart()}
     if(s.last&&s.last.at!==xtL.sl){xtL.sl=s.last.at;lsfx("power",.6);for(const p in s.last.pts){const q=posOf(p);if(!q)continue;const v=s.last.pts[p];
       popup(q.x+PW/2,q.y-20,s.last.mv[p]?"미끄러짐 0":v?"+"+v:"0",s.last.mv[p]?"#ff5a6e":v>=3?"#ffcf3d":"#fff")}}},
-  overlay(){const s=G.cu;if(!s)return;const e=Math.min(cuEnd(),CU_ENDS-1),t=cuIn();ctx.textAlign="center";outlined(ctx,`🥌 ${e+1}/${CU_ENDS}엔드`,W/2,40,"#f4eefc",26,FONT_D,6);
+  overlay(){const s=G.cu;if(!s)return;const e=Math.min(cuEnd(),cuEnds()-1),t=cuIn();ctx.textAlign="center";outlined(ctx,`🥌 ${e+1}/${cuEnds()}엔드`,W/2,40,"#f4eefc",26,FONT_D,6);
     board(s.sc,v=>v+"점",70);
     if(t<CU_READY)outlined(ctx,"준비",W/2,H/2-60,"#fff",52,FONT_D,9);
     else if(t<CU_BELL){const l=CU_BELL-t;outlined(ctx,`🔔 ${Math.ceil(l)}`,W/2,82,l<2?(Math.floor(l*8)%2?"#ff5a6e":"#fff"):"#ffcf3d",30,FONT_D,6)}

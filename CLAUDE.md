@@ -17,6 +17,7 @@
 - `net.js` — 방 통신. 기본은 자체 릴레이(`wss://ggukgguk-relay.jungmin4425.workers.dev`), 없으면 공개 MQTT. `?server=ws://...`로 바꿀 수 있음.
 - `js/` — `config`(모드 목록 MODES 등) · `core`(방·호스트·판 진행 G) · `play`(조작) · `draw`(캐릭터 그리기) · `ui`(시작 화면·방 화면·패널) · `uix`(디자인 v2, 방 메뉴 탭) · `bots`/`botai`/`botmind`(봇) · 모드별 파일들 · `cosmetics`(꾸미기) · `audio`/`sfxdata`/`music` · `mobile` · `main`(프레임 루프).
   - `light.js` — 가벼운 파티 게임(파티 로테이션 포함): 두더지 밟기(mole) · 얼음땡(frz) · 찰칵(snap) · 풍선 지키기(bal) · 꾹꾹 컬링(curl) · 색깔 기억 발판(memo, 탑다운).
+  - `timeopt.js` — 설정 없던 게임 34개에 ⏱ 시간 설정(`tm_<모드>`). `dur`=판 길이(모드가 `tmo(모드,기본)`로 읽음), `cap`=제한 시간(timecap의 HARD_CAP). 새 게임에 고정 시간이 있으면 `tmo()`로 읽고 여기 TOPT에 추가.
   - `medium.js` — 중간 게임: 꾹꾹 기차(train) · 광산 레이스(mine) · 다가오는 벽(wall) · 재난 생존(disas) · 팀 릴레이(relay) · 피구(dball).
 - `relay/` — Cloudflare Worker (`src/index.js`, `wrangler.toml`).
   - `Room`(방마다 Durable Object): 위치·이벤트 중계, 방 설정(이름·최대 인원 2~24·비밀번호 해시), 방장(가장 오래 있던 사람)만 설정 변경, 방이 비면 설정 초기화. 기본방 `main`은 이름·비번 변경 불가.

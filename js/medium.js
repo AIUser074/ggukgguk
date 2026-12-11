@@ -6,7 +6,7 @@ const msfx=(n,v)=>{if(typeof sfx==="function")sfx(n,v)};
 const mSec=()=>(Date.now()-G.st)/1000;
 
 // ================= 🐥 꾹꾹 기차 (top-down) =================
-const TN_LEN=60,TN_SEG=26;
+const TN_SEG=26;
 function drawChick(x,y,t,k,flip){const b=Math.sin(t*10+k)*2;ctx.fillStyle="#000";ctx.beginPath();ctx.ellipse(x,y-10+b,13,12,0,0,7);ctx.fill();
   ctx.fillStyle="#ffe04a";ctx.beginPath();ctx.ellipse(x,y-10+b,11,10,0,0,7);ctx.fill();ctx.fillStyle="#ffb020";ctx.beginPath();ctx.ellipse(x-(flip?-4:4),y-6+b,5,3,0,0,7);ctx.fill();
   ctx.fillStyle="#ff8a20";ctx.beginPath();const bx=x+(flip?-11:11);ctx.moveTo(bx,y-12+b);ctx.lineTo(bx+(flip?-6:6),y-10+b);ctx.lineTo(bx,y-8+b);ctx.fill();
@@ -27,7 +27,7 @@ addMode("train",{name:"꾹꾹 기차",icon:"🐥",desc:"병아리 모아 기차 
       ctx.fillStyle="rgba(120,90,40,.25)";for(let y=160;y<h;y+=320)ctx.fillRect(0,y,w,26);
       ctx.strokeStyle="#000";ctx.lineWidth=10;ctx.strokeRect(5,5,w-10,h-10);ctx.strokeStyle="#c89a5a";ctx.lineWidth=6;ctx.strokeRect(5,5,w-10,h-10)}}},
   arena(){return tdMap()},
-  start(){G.tn={c:[],n:{},nid:1,im:{},end:G.st+TN_LEN*1000,lg:[],sp:0}},
+  start(){G.tn={c:[],n:{},nid:1,im:{},end:G.st+tmo("train",60)*1000,lg:[],sp:0}},
   host(){const s=G.tn;if(!s)return;const now=Date.now(),M=tdMap(),cap=8+3*allPeers().length;
     if(s.c.length<cap&&now>=s.sp){s.sp=now+(now<G.st?120:550);for(let tr=0;tr<30;tr++){const x=60+Math.random()*(M.w-120),y=60+Math.random()*(M.h-120);if(tdFree(M,x,y,22)){s.c.push([s.nid++,Math.round(x),Math.round(y)]);break}}}
     if(now>=s.end)rankEnd(s.n,v=>`🐥 ${v}마리`,"🐥")},
@@ -77,7 +77,7 @@ const mnBroken=i=>!!(G.mn&&G.mn.b[i]==="1");
 function mnBreak(s,ids){const a=s.b.split("");for(const i of ids)if(i>=0&&i<a.length)a[i]="1";s.b=a.join("")}
 addMode("mine",{name:"광산 레이스",icon:"⛏",desc:"점프 착지로 파내려가기 · 바닥 보물 먼저 (플랫포머)",min:1,opts:[],keys:["⛏ ",{k:"jump"}," 점프 착지 = 파기 · 흙 2번 · 돌 5번 · 💣 1번"]},{key:"mn",
   arena(){return mineArena()},
-  start(){G.mn={b:"0".repeat(MN_ROWS*MN_COLS),fin:[],end:G.st+150000,ev:null}},
+  start(){G.mn={b:"0".repeat(MN_ROWS*MN_COLS),fin:[],end:G.st+tmo("mine",150)*1000,ev:null}},
   host(){const s=G.mn,now=Date.now();if(!s||now<G.st)return;const ps=allPeers(),first=s.fin.length?s.fin[0][1]:0;
     if(s.fin.length>=ps.length||(first&&now-first>20000)||now>=s.end){const done=s.fin.map(f=>f[0]).filter(p=>ps.includes(p));
       const rest=ps.filter(p=>!done.includes(p)).sort((a,b)=>((posOf(b)||{y:0}).y)-((posOf(a)||{y:0}).y));
@@ -175,7 +175,7 @@ addMode("disas",{name:"재난 생존",icon:"🌪",desc:"홍수·지진·운석·
   arena(){return DS_ARENA},
   start(){G.ds={s:1}},
   host(){const now=Date.now();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));
-    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🌪");else if(now-G.st>(DS_T0+DS_GAP*8)*1000)elimOver(alive,"🌪")},
+    if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🌪");else if(now-G.st>tmo("disas",90)*1000)elimOver(alive,"🌪")},
   round(){for(const p of DS_ARENA.plats)p.broken=false;dsPlan();placeMe(DS_ARENA.spawn());xtL.mi={};xtL.bi={}},
   tick(dt,now){const d=dsNow();for(const p of DS_ARENA.plats)p.broken=!!(d&&d.ty==="quake"&&d.hit&&d.q.includes(p.di));
     if(d&&d.ty&&xtL.ann!==d.k&&d.a>-2){xtL.ann=d.k;toast(`${DS_NAME[d.ty]} 경보`);msfx("wrong",.4)}
@@ -237,7 +237,7 @@ function ryOver(w){const ps=allPeers();hostEnd([...ps.filter(p=>ryTeam(p)===w).m
 addMode("relay",{name:"팀 릴레이",icon:"🏃",desc:"바통 들고 달리기 · 교대 구역에서 팀원 터치 (팀전)",min:2,team:true,opts:[],keys:["🏃 바통 = 달리기 · 노란 구역 팀원 터치 = 교대 · 상대 바통 밟기"]},{key:"ry",
   arena(){return ryArena()},
   start(){const hd=[null,null],ran=[[],[]];for(const t of [0,1]){const m=shuffled(ryMembers(t));if(m.length){hd[t]=m[0];ran[t].push(m[0])}}
-    G.ry={hd,ran,dp:[null,null],end:G.st+150000,ev:null,ord:{}};for(const t of [0,1])shuffled(ryMembers(t)).filter(p=>p!==hd[t]).forEach((p,i)=>G.ry.ord[p]=i)},
+    G.ry={hd,ran,dp:[null,null],end:G.st+tmo("relay",150)*1000,ev:null,ord:{}};for(const t of [0,1])shuffled(ryMembers(t)).filter(p=>p!==hd[t]).forEach((p,i)=>G.ry.ord[p]=i)},
   host(){const s=G.ry,now=Date.now();if(!s||now<G.st)return;const ps=allPeers();
     for(const t of [0,1]){if(s.hd[t]&&!ps.includes(s.hd[t])){const q=posOf(s.hd[t]);s.dp[t]={x:q?q.x+PW/2:200,y:RY_GY-30};s.hd[t]=null}
       if(!s.hd[t]&&!s.dp[t]){const m=ryMembers(t);if(m.length)s.hd[t]=m[0]}}
@@ -309,7 +309,7 @@ addMode("dball",{name:"피구",icon:"🏐",desc:"공 맞으면 외야 · 외야�
   arena(){return tdMap()},
   solids(fx,fy,R){if(isOut(myPeer))return null;const z=dbZone(myPeer),B=4000;return[{x:-B,y:-B,w:B+z.x,h:3*B},{x:z.x+z.w,y:-B,w:B,h:3*B},{x:-B,y:-B,w:3*B,h:B+z.y},{x:-B,y:z.y+z.h,w:3*B,h:B}]},
   color(p){return G.ph==="play"?TEAM[dbTeam(p)]:null},
-  start(){G.db={b:[[DB.mid-180,(DB.y0+DB.y1)/2,0,0,"",0,-1,""],[DB.mid+180,(DB.y0+DB.y1)/2,0,0,"",0,-1,""]],out:{},hit:{},end:G.st+90000,ev:null,at:Date.now(),st:{}}},
+  start(){G.db={b:[[DB.mid-180,(DB.y0+DB.y1)/2,0,0,"",0,-1,""],[DB.mid+180,(DB.y0+DB.y1)/2,0,0,"",0,-1,""]],out:{},hit:{},end:G.st+tmo("dball",90)*1000,ev:null,at:Date.now(),st:{}}},
   host(){const s=G.db;if(!s)return;const now=Date.now(),dt=lastDt,ps=allPeers();s.at=now;
     for(const b of s.b){if(b[4]&&(!ps.includes(b[4])||dbOut(b[4])&&false)){b[4]=""}
       if(b[4]){const g=ffeet(b[4]);if(g){b[0]=Math.round(g.x+14);b[1]=Math.round(g.y-30)}b[2]=b[3]=0;const key="h"+s.b.indexOf(b);

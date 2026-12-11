@@ -31,7 +31,7 @@ addMode("sqtug",{name:"줄다리기",icon:"🪢",desc:"팀 줄다리기 (탑다�
     ctx.fillStyle="#ff5a6e";for(const s of [-1,1])ctx.fillRect(640+s*TW.PIT-(s<0?6:0),TW.Y-126,6,236)}}},
   arena(){return tdMap()},
   cfg:{spd:.5},
-  start(){const ps=shuffled(sqAlive()),t=[[],[]];ps.forEach((p,i)=>t[i%2].push(p));G.tw={t,off:0,end:G.st+35000,fin:null,n:{}}},
+  start(){const ps=shuffled(sqAlive()),t=[[],[]];ps.forEach((p,i)=>t[i%2].push(p));G.tw={t,off:0,end:G.st+tmo("sqtug",35)*1000,fin:null,n:{}}},
   host(){const s=G.tw,now=nowMs();if(!s||now<G.st)return;
     for(const k of [0,1])s.t[k]=s.t[k].filter(p=>allPeers().includes(p));
     if(s.fin){s.off+=(s.fin.lose?-1:1)*lastDt*420;if(now>s.fin.at+1700){const L=s.t[s.fin.lose],Wn=s.t[1-s.fin.lose];
@@ -210,7 +210,7 @@ addMode("sqduel",{name:"오징어 결투",icon:"🦑",desc:"밀어내기 · 머�
     ctx.restore()}}},
   arena(){return tdMap()},
   cfg:{spd:.72,bump:true,bk:.7,dcd:()=>1700},
-  start(){G.sd2={hd:null,ht:0,end:G.st+90000}},
+  start(){G.sd2={hd:null,ht:0,end:G.st+tmo("sqduel",90)*1000}},
   host(){const s=G.sd2,now=nowMs();if(!s||now<G.st)return;const al=sqAlive();
     if(G.n0>=2?al.length<=1:al.length===0)return sdOver(s,null);if(now>=s.end)return sdOver(s,null);
     const inH=al.filter(p=>{const f=ffeet(p);return f&&sdInHead(f)});
