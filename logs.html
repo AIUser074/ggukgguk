@@ -22,7 +22,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.s
   <select id="days"><option value="1">오늘</option><option value="3">3일</option><option value="7" selected>7일</option><option value="30">30일</option></select>
   <select id="room"><option value="">모든 방</option></select>
   <button id="load">불러오기</button><button class="g" id="dl" disabled>JSON 받기</button>
-  <label class="mut"><input type="checkbox" id="nome" checked> 나 빼고 보기</label><button class="g" id="markme" title="지금 이 브라우저와 지금 쓰는 인터넷(와이파이)에서 들어온 접속을 기록에 '나'로 표시해">📍 여기를 '나'로 표시</button>
+  <input id="mynames" placeholder="내 닉네임 (쉼표로 여러 개)" style="width:190px" title="이 닉네임으로 남은 기록도 '나'로 봐 (예전 기록 포함)"><label class="mut"><input type="checkbox" id="nome" checked> 나 빼고 보기</label><button class="g" id="markme" title="지금 이 브라우저와 지금 쓰는 인터넷(와이파이)에서 들어온 접속을 기록에 '나'로 표시해">📍 여기를 '나'로 표시</button>
   <span id="st" class="mut"></span>
 </div>
 <div id="out"></div>
@@ -40,10 +40,15 @@ $("load").onclick=async()=>{const key=$("key").value.trim();if(!key){$("st").tex
     rows=await r.json();$("dl").disabled=!rows.length;const rooms=[...new Set(rows.map(x=>x.room))];$("room").innerHTML='<option value="">모든 방</option>'+rooms.map(x=>`<option>${esc(x)}</option>`).join("");$("st").textContent=`${rows.length}줄`;render()}
   catch(e){$("st").textContent="연결 실패: "+e.message}};
 $("room").onchange=render;$("nome").onchange=render;
+// earlier records (before the 📍 mark) carry no flag: a nickname list marks them too
+try{$("mynames").value=localStorage.getItem("kk-mynames")||""}catch(e){}
+$("mynames").oninput=()=>{try{localStorage.setItem("kk-mynames",$("mynames").value)}catch(e){}render()};
+const myN=()=>new Set($("mynames").value.split(",").map(s=>s.trim()).filter(Boolean));
+const isMe=x=>!!(x.data&&(x.data.me||(x.data.n&&myN().has(x.data.n))));
 $("markme").onclick=async()=>{const key=$("key").value.trim();if(!key){$("st").textContent="키를 먼저 넣어줘";return}
   try{const r=await fetch(`${SERVER}/mark?key=${encodeURIComponent(key)}`);if(!r.ok){$("st").textContent=r.status===403?"키가 틀렸어":"오류 "+r.status;return}localStorage.setItem("kk-me","1");$("st").textContent="✅ 이 브라우저·이 와이파이에서 들어오면 '나'로 표시돼 (다른 곳에서도 한 번씩 눌러줘)"}catch(e){$("st").textContent="연결 실패"}};
 $("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,1)],{type:"application/json"}));a.download="ggukgguk-log.json";a.click()};
-function render(){const rf=$("room").value,nm=$("nome").checked,R=rows.filter(x=>(!rf||x.room===rf)&&!(nm&&x.data&&x.data.me)),J=R.filter(x=>x.kind==="join"),L=R.filter(x=>x.kind==="leave"),S=R.filter(x=>x.kind==="start"),E=R.filter(x=>x.kind==="end"),C=R.filter(x=>x.kind==="chat");
+function render(){const rf=$("room").value,nm=$("nome").checked,R=rows.filter(x=>(!rf||x.room===rf)&&!(nm&&isMe(x))),J=R.filter(x=>x.kind==="join"),L=R.filter(x=>x.kind==="leave"),S=R.filter(x=>x.kind==="start"),E=R.filter(x=>x.kind==="end"),C=R.filter(x=>x.kind==="chat");
   const names=new Set(J.map(x=>x.data.n).filter(Boolean)),mins=L.reduce((s,x)=>s+(x.data.sec||0),0)/60,peak=Math.max(0,...J.map(x=>x.data.in||0));
   // modes: started vs finished, average length, how many players
   const M={};for(const x of S){const k=x.data.m;(M[k]||(M[k]={s:0,e:0,sec:0,pl:0}));M[k].s++;M[k].pl+=x.data.players||0}
@@ -54,7 +59,7 @@ function render(){const rf=$("room").value,nm=$("nome").checked,R=rows.filter(x=
   const drows=Object.entries(D).map(([k,v])=>`<tr><td>${k}</td><td class="n">${v.j}</td><td class="n">${v.n.size}</td><td class="n">${v.g}</td><td class="n">${v.c}</td></tr>`).join("");
   // session lengths
   const sl=L.map(x=>x.data.sec||0).sort((a,b)=>a-b),med=sl.length?sl[sl.length>>1]:0;
-  const feed=R.slice().reverse().filter(x=>x.kind!=="join"&&x.kind!=="leave"||true).slice(0,800).map(x=>{const d=x.data||{};const what=x.kind==="chat"?`<b>${esc(d.n)}</b>: ${esc(d.text)}`:x.kind==="join"?`<span class="mut">→ ${esc(d.n)} 들어옴 (${d.in}명)</span>`:x.kind==="leave"?`<span class="mut">← ${esc(d.n)} 나감 (${Math.round((d.sec||0)/60)}분 있었음)</span>`:x.kind==="start"?`▶ <b>${esc(MODE[d.m]||d.m)}</b> 시작 (${d.players??"?"}명)`:x.kind==="end"?`■ ${esc(MODE[d.m]||d.m)} 끝 ${d.sec!=null?d.sec+"초":""} — ${esc(d.title)} ${(d.res||[]).slice(0,3).map(r=>esc(r.n)+(r.v?" "+esc(r.v):"")).join(", ")}`:esc(x.kind);return `<tr><td class="mut" style="white-space:nowrap">${fmtT(x.ts)}${d.me?' <b style="color:#6b4cff">나</b>':""}</td><td class="mut">${esc(x.room)}</td><td>${what}</td></tr>`}).join("");
+  const feed=R.slice().reverse().filter(x=>x.kind!=="join"&&x.kind!=="leave"||true).slice(0,800).map(x=>{const d=x.data||{};const what=x.kind==="chat"?`<b>${esc(d.n)}</b>: ${esc(d.text)}`:x.kind==="join"?`<span class="mut">→ ${esc(d.n)} 들어옴 (${d.in}명)</span>`:x.kind==="leave"?`<span class="mut">← ${esc(d.n)} 나감 (${Math.round((d.sec||0)/60)}분 있었음)</span>`:x.kind==="start"?`▶ <b>${esc(MODE[d.m]||d.m)}</b> 시작 (${d.players??"?"}명)`:x.kind==="end"?`■ ${esc(MODE[d.m]||d.m)} 끝 ${d.sec!=null?d.sec+"초":""} — ${esc(d.title)} ${(d.res||[]).slice(0,3).map(r=>esc(r.n)+(r.v?" "+esc(r.v):"")).join(", ")}`:esc(x.kind);return `<tr><td class="mut" style="white-space:nowrap">${fmtT(x.ts)}${isMe(x)?' <b style="color:#6b4cff">나</b>':""}</td><td class="mut">${esc(x.room)}</td><td>${what}</td></tr>`}).join("");
   $("out").innerHTML=`<div class="kpi"><div><b>${J.length}</b><small>입장</small></div><div><b>${names.size}</b><small>서로 다른 닉네임</small></div><div><b>${Math.round(mins)}분</b><small>총 플레이 시간</small></div><div><b>${Math.round(med/60)}분</b><small>한 번 들어와서 머문 시간 (중간값)</small></div><div><b>${peak}</b><small>최대 동시 접속</small></div><div><b>${S.length}</b><small>시작한 판</small></div><div><b>${C.length}</b><small>채팅</small></div></div>
   <h2>모드별</h2><table><tr><th>모드</th><th class="n">시작</th><th class="n">끝까지</th><th class="n">완주율</th><th class="n">평균 길이</th><th class="n">평균 인원</th></tr>${mrows||'<tr><td colspan=6 class="mut">기록 없음</td></tr>'}</table>
   <h2>날짜별</h2><table><tr><th>날짜</th><th class="n">입장</th><th class="n">닉네임 수</th><th class="n">판</th><th class="n">채팅</th></tr>${drows}</table>
