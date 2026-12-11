@@ -17,3 +17,11 @@ class_name = "LogStore"
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["LogStore"]
+
+[[durable_objects.bindings]]
+name = "LIST"
+class_name = "RoomList"
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["RoomList"]

@@ -22,19 +22,24 @@ window.createNetRoom = function(code){
 
   if(server){
     // ---- own relay over a plain WebSocket ----
-    let ws=null,retry=500;
+    let ws=null,retry=500,denied=false;
+    // a password room: the password typed on the title screen rides along (and re-locks the room if we come back to it empty)
+    let pw="";try{const k=sessionStorage.getItem("kk-pw");if(k){const o=JSON.parse(k);if(o&&o.room===code)pw=String(o.pw||"")}}catch(e){}
     const open=()=>{
-      try{ws=new WebSocket(server.replace(/\/$/,"")+"/room/"+encodeURIComponent(code))}catch(e){setTimeout(open,retry);return}
+      if(denied)return;
+      const qp=pw?"?pw="+encodeURIComponent(pw)+"&new=1":"";
+      try{ws=new WebSocket(server.replace(/\/$/,"")+"/room/"+encodeURIComponent(code)+qp)}catch(e){setTimeout(open,retry);return}
       ws.onmessage=ev=>{
         let d;try{d=JSON.parse(ev.data)}catch(e){return}
         if(!d)return;
+        if(d.t==="denied"){denied=true;try{ws.close()}catch(e){}if(typeof window.kkDenied==="function")window.kkDenied(d.why);return}
         if(d.t==="hi"){uid=String(d.id);table.clear();for(const [id,p] of d.peers||[])table.set(String(id),{p,t:Date.now()});retry=500;dirty=true;setConn(true);firePeers()}
         else if(d.t==="p")gotPresence(String(d.id),d.p);
         else if(d.t==="x")gotLeave(String(d.id));
         else if(d.t==="e")dispatch(String(d.topic),d.data,String(d.from||""));
         else if(d.t==="pong"&&d.ts){const r=performance.now()-d.ts;ping=Math.round(ping?ping*.7+r*.3:r)}
       };
-      ws.onclose=()=>{setConn(false);table.clear();firePeers();setTimeout(open,retry);retry=Math.min(retry*2,5000)};
+      ws.onclose=ev=>{setConn(false);table.clear();firePeers();if(denied||ev.code===4003){denied=true;return}setTimeout(open,retry);retry=Math.min(retry*2,5000)};
       ws.onerror=()=>{};
     };
     open();

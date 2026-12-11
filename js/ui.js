@@ -102,21 +102,46 @@ function charEditor(){
 }
 
 // ---- title screen ----
+// open rooms on the title screen: the relay keeps a list (people, what they're playing, 🔒 = needs a password)
+const KK_HTTP=()=>{const q=new URLSearchParams(location.search).get("server");const s=q&&/^wss?:\/\//.test(q)?q:(window.KK_SERVER||"");return s.replace(/^ws/,"http").replace(/\/$/,"")};
+let roomListT=0;
+function setRoomPw(code,pw){try{if(pw)sessionStorage.setItem("kk-pw",JSON.stringify({room:code,pw}));else sessionStorage.removeItem("kk-pw")}catch(e){}}
+window.kkDenied=why=>{try{sessionStorage.setItem("kk-msg",why==="need"?"🔒 비밀번호가 걸린 방이야":"🔒 비밀번호가 틀렸어");sessionStorage.setItem("kk-needpw",ROOM||"")}catch(e){}setRoomPw(null);location.reload()};
 function buildTitle(){
   const box=$("titleEditor");box.textContent="";box.append(charEditor());
   const j=$("joinBox");j.textContent="";
-  let msg=null;try{msg=sessionStorage.getItem("kk-msg");sessionStorage.removeItem("kk-msg")}catch(e){}
+  // read once per page load: the title is rebuilt more than once and the note must survive that
+  if(!window.__kkT){window.__kkT={msg:null,needPw:""};try{window.__kkT.msg=sessionStorage.getItem("kk-msg");sessionStorage.removeItem("kk-msg");window.__kkT.needPw=sessionStorage.getItem("kk-needpw")||"";sessionStorage.removeItem("kk-needpw")}catch(e){}}
+  const msg=window.__kkT.msg,needPw=window.__kkT.needPw;
   if(msg)j.append(el("p",{class:"warn",text:msg}));
   const code=roomCode(decodeURIComponent(location.hash.slice(1)));
-  const go=c=>enterRoom(roomCode(c)||"main");
-  j.append(el("button",{class:"btn big primary",onclick:()=>go(code||"main")},code?`▶ ${code} 방 들어가기`:"▶ 시작"));
-  const inp=el("input",{class:"code-in",placeholder:"방 코드",maxlength:24,autocomplete:"off","aria-label":"방 코드"});
-  inp.addEventListener("keydown",e=>{if(e.key==="Enter")go(inp.value)});
-  const codeRow=el("div",{class:"row",hidden:true},inp,el("button",{class:"btn",onclick:()=>go(inp.value)},"→"));
+  const go=(c,pw)=>{const k=roomCode(c)||"main";setRoomPw(k,k==="main"?"":(pw||""));enterRoom(k)};
+  const pwIn=ph=>el("input",{class:"code-in",type:"password",placeholder:ph||"비밀번호",maxlength:32,autocomplete:"off","aria-label":"비밀번호"});
+  // a shared link (#code) goes straight in; if that room is locked, ask for its password first
+  const linkPw=pwIn("비밀번호 (걸린 방이면)"),linkRow=el("div",{class:"row",hidden:!(code&&needPw===code)},linkPw);
+  linkPw.addEventListener("keydown",e=>{if(e.key==="Enter")go(code,linkPw.value)});
+  j.append(el("button",{class:"btn big primary",onclick:()=>go(code||"main",linkPw.value)},code?`▶ ${code} 방 들어가기`:"▶ 시작"),linkRow);
+  // open rooms
+  const list=el("div",{class:"rooms"},el("p",{class:"muted",text:"열린 방 불러오는 중…"}));
+  j.append(el("div",{class:"rooms-h"},el("span",{text:"열린 방"}),el("button",{class:"btn ghost sm",onclick:()=>loadRooms()},"↻")),list);
+  let openPw=null;
+  const row=r=>{const M=typeof MODES!=="undefined"&&MODES[r.mode],what=r.mode&&r.mode!=="lobby"?(M?`${M.icon} ${M.name}`:r.mode)+(r.ph==="end"?" 끝남":" 중"):"대기 중";
+    const b=el("button",{class:"room-row"+(r.n>=24?" full":""),disabled:r.n>=24,onclick:()=>{if(!r.lock){go(r.room);return}if(openPw)openPw.remove();const p=pwIn(),ok=el("button",{class:"btn",onclick:()=>go(r.room,p.value)},"들어가기");p.addEventListener("keydown",e=>{if(e.key==="Enter")go(r.room,p.value)});openPw=el("div",{class:"row"},p,ok);b.after(openPw);p.focus()}},
+      el("span",{class:"rn",text:(r.lock?"🔒 ":"")+(r.room==="main"?"기본방":r.room)}),el("span",{class:"rw",text:what}),el("span",{class:"rc",text:`${r.n}명`+(r.n>=24?" (꽉 참)":"")}));return b};
+  async function loadRooms(){if(!$("title")||$("title").hidden)return;try{const R=await (await fetch(KK_HTTP()+"/rooms",{cache:"no-store"})).json();if(openPw&&openPw.isConnected)return;list.textContent="";
+      if(!R.length)list.append(el("p",{class:"muted",text:"지금 열린 방이 없어 — 시작하면 기본방으로 들어가"}));else for(const r of R)list.append(row(r));
+      if(code){const me=R.find(r=>r.room===code);linkRow.hidden=!(me&&me.lock)&&needPw!==code}}catch(e){list.textContent="";list.append(el("p",{class:"muted",text:"방 목록을 못 불러왔어"}))}}
+  clearInterval(roomListT);loadRooms();roomListT=setInterval(loadRooms,5000);
+  // make a room (optionally with a password) or go to one by code
+  const newPw=pwIn("비밀번호 (비우면 누구나 들어와)"),mk=()=>go(Math.random().toString(36).slice(2,7),newPw.value.trim());newPw.addEventListener("keydown",e=>{if(e.key==="Enter")mk()});
+  const newRow=el("div",{class:"row",hidden:true},newPw,el("button",{class:"btn",onclick:mk},"만들기"));
+  const inp=el("input",{class:"code-in",placeholder:"방 코드",maxlength:24,autocomplete:"off","aria-label":"방 코드"}),cPw=pwIn("비밀번호 (있으면)");
+  const gc=()=>go(inp.value,cPw.value);inp.addEventListener("keydown",e=>{if(e.key==="Enter")gc()});cPw.addEventListener("keydown",e=>{if(e.key==="Enter")gc()});
+  const codeRow=el("div",{class:"row",hidden:true},inp,cPw,el("button",{class:"btn",onclick:gc},"→"));
   j.append(el("div",{class:"row center"},
-    el("button",{class:"btn ghost",onclick:()=>go(Math.random().toString(36).slice(2,7))},"＋ 새 방"),
-    el("button",{class:"btn ghost",onclick:()=>{codeRow.hidden=false;inp.focus()}},"# 코드로 입장"),
-    code?el("button",{class:"btn ghost",onclick:()=>{history.replaceState(null,"",location.pathname+location.search);buildTitle()}},"⌂ 기본방"):null),codeRow);
+    el("button",{class:"btn ghost",onclick:()=>{newRow.hidden=false;codeRow.hidden=true;newPw.focus()}},"＋ 새 방"),
+    el("button",{class:"btn ghost",onclick:()=>{codeRow.hidden=false;newRow.hidden=true;inp.focus()}},"# 코드로 입장"),
+    code?el("button",{class:"btn ghost",onclick:()=>{history.replaceState(null,"",location.pathname+location.search);buildTitle()}},"⌂ 기본방"):null),newRow,codeRow);
   j.append(el("p",{class:"privacy-note",style:"margin:10px 0 0;font-size:12px;opacity:.7;text-align:center",text:"게임을 더 재밌게 고치려고 채팅과 놀이 기록(닉네임·한 판 결과)을 30일 동안 저장해요"}));
 }
 function enterRoom(code){
