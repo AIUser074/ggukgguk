@@ -1163,11 +1163,18 @@ function cmDrawLeg(p){const M=CM,ta=M.clock-(p.tkAnim||-9);if(ta>=.32)return;con
   ctx.save();ctx.lineCap="round";ctx.strokeStyle=`rgba(255,255,255,${.75*k})`;ctx.lineWidth=4;
   for(const o of [-14,0,14]){const bx=p.x-d.x*(26+Math.abs(o)*.6)+px*o,by=p.y-18-d.y*(26+Math.abs(o)*.6)*.6+py*o*.5;ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx-d.x*28*k,by-d.y*18*k);ctx.stroke()}
   ctx.fillStyle=`rgba(230,220,200,${.55*k})`;for(let i2=0;i2<3;i2++){ctx.beginPath();ctx.arc(p.x-d.x*(18+i2*10)+(i2-1)*8,p.y+2-i2*2,5+ta*20,0,7);ctx.fill()}ctx.restore()}
-function cmDrawLabel(p){const kz=1/Math.max(CM.zoom||1,.7),yb=p.y-PH*CFD.S-6;ctx.save();ctx.translate(p.x,yb);ctx.scale(kz,kz);ctx.translate(-p.x,-yb);cmDrawLabel0(p);ctx.restore()}
-function cmDrawLabel0(p){const M=CM,me=p===M.me,ab=p.gk?"GK":p.ab||CPOS[p.pos].ab,lc=C_LINECOL[p.gk?"gk":p.pos],y=p.y-PH*CFD.S-12;ctx.font=`14px ${FONT_D}`;const aw=ctx.measureText(ab).width+10;ctx.font=`11px ${FONT_B}`;const nm=me?p.name+" (나)":p.name,nw=ctx.measureText(nm).width;
-    const w=aw+4+nw,x0=p.x-w/2;ctx.fillStyle="#000";roundRect(ctx,x0-1.5,y-12.5,aw+3,19,6);ctx.fill();ctx.fillStyle=lc;roundRect(ctx,x0,y-11,aw,16,5);ctx.fill();
-    ctx.textAlign="center";ctx.fillStyle="#fff";ctx.font=`14px ${FONT_D}`;ctx.fillText(ab,x0+aw/2,y+2);
-    ctx.textAlign="left";outlined(ctx,nm,x0+aw+4,y+2,me?"#ffcf3d":"#f4eefc",11,FONT_B,3);if(p.yc){ctx.fillStyle="#ffd23f";ctx.strokeStyle="#000";ctx.lineWidth=1.5;ctx.fillRect(x0-11,y-9,7,10);ctx.strokeRect(x0-11,y-9,7,10)}}
+// name tags: text is costly to draw (glyph rasterising, worst while the camera zooms and every size is new), so each tag is drawn once
+// into its own little canvas at the on-screen resolution and stamped from then on
+const CM_LBL=new Map();
+function cmDrawLabel(p){const M=CM,kz=1/Math.max(M.zoom||1,.7),yb=p.y-PH*CFD.S-6,me=p===M.me,tr=ctx.getTransform(),q=clamp(Math.ceil(Math.hypot(tr.a,tr.b)*kz*4)/4,1,4),
+    fr=document.fonts&&document.fonts.status==="loaded"?1:0,key=(p.gk?"GK":p.ab||"")+"|"+p.pos+"|"+p.name+"|"+(me?1:0)+"|"+(p.yc?1:0)+"|"+q+"|"+fr;
+  let c=CM_LBL.get(key);if(!c){if(CM_LBL.size>300)CM_LBL.clear();const W=240,H=30,oc=document.createElement("canvas");oc.width=Math.ceil(W*q);oc.height=Math.ceil(H*q);const g=oc.getContext("2d");g.scale(q,q);
+    cmDrawLabel0({x:W/2,y:24+PH*CFD.S+6,gk:p.gk,ab:p.ab,pos:p.pos,name:p.name,yc:p.yc},g,me);c={cv:oc,W,H};CM_LBL.set(key,c)}
+  ctx.save();ctx.translate(p.x,yb);ctx.scale(kz,kz);ctx.drawImage(c.cv,-c.W/2,-24,c.W,c.H);ctx.restore()}
+function cmDrawLabel0(p,g,me){const M=CM,ab=p.gk?"GK":p.ab||CPOS[p.pos].ab,lc=C_LINECOL[p.gk?"gk":p.pos],y=p.y-PH*CFD.S-12;g.font=`14px ${FONT_D}`;const aw=g.measureText(ab).width+10;g.font=`11px ${FONT_B}`;const nm=me?p.name+" (나)":p.name,nw=g.measureText(nm).width;
+    const w=aw+4+nw,x0=p.x-w/2;g.fillStyle="#000";roundRect(g,x0-1.5,y-12.5,aw+3,19,6);g.fill();g.fillStyle=lc;roundRect(g,x0,y-11,aw,16,5);g.fill();
+    g.textAlign="center";g.fillStyle="#fff";g.font=`14px ${FONT_D}`;g.fillText(ab,x0+aw/2,y+2);
+    g.textAlign="left";outlined(g,nm,x0+aw+4,y+2,me?"#ffcf3d":"#f4eefc",11,FONT_B,3);if(p.yc){g.fillStyle="#ffd23f";g.strokeStyle="#000";g.lineWidth=1.5;g.fillRect(x0-11,y-9,7,10);g.strokeRect(x0-11,y-9,7,10)}}
 function cmRender(t){const M=CM;if(!M)return;const me=M.me,B=M.ball;
   const live=me&&!me.red,dx=live?Math.abs(me.x-B.x):0,dy=live?Math.abs(me.y-B.y):0,zT=clamp(Math.min(W/(dx+520),H/(dy+380)),.55,1),wB=live?clamp(.35+(1-zT)*.6,.35,.5):1;
   M.zoom=M.zoom||1;M.zoom+=(zT-M.zoom)*(zT<M.zoom?.08:.04);const z=M.zoom,vw=W/z,vh=H/z;
