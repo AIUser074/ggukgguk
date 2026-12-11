@@ -1,5 +1,5 @@
 // what is one attribute worth? whole outfield +12 in one stat vs a flat-75 side (same everything else), 40 matches each
-const SV_N=40,N1=()=>Object.assign({},CTAC_DEF,{tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1});
+const SV_N=typeof SVN!=="undefined"?SVN:40,N1=()=>Object.assign({},CTAC_DEF,{tempo:1,pas:1,chan:1,runs:1,cross:1,shoot:1,press:1,line:1,width:1,mark:0,trans:1,combo:1,screen:0,dbl:1});
 const SVK=typeof SVKEYS!=="undefined"?SVKEYS:CSTATS.map(s=>s[0]),SVD=typeof SVDELTA!=="undefined"?SVDELTA:12;
 function perMatch(idx){const k=SVK[Math.floor(idx/SV_N)],i=idx%SV_N,sh=CSHAPES["2-2-2"],sw=i%2,A={name:"S",color:"#fff",phil:"pulse",tac:N1(),shape:sh,lv:75,flat:75},B={name:"N",color:"#000",phil:"pulse",tac:N1(),shape:sh,lv:75,flat:75};
   const m=cmNew({seed:1200+i*17,rec:true,me:null,teams:sw?[B,A]:[A,B]});const a=sw?1:0,o=1-a;for(const p of m.ps)if(p.t===a&&!p.gk){p.st[k]+=SVD;p.iq=null}m._tq=null;
