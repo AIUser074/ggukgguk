@@ -1,4 +1,4 @@
-const {chromium,devices}=require('playwright');const BASE=process.env.BASE||'http://localhost:8766/',S=process.env.SRV??"?server=ws://127.0.0.1:8799",API=process.env.API||'http://127.0.0.1:8799';
+const {chromium,devices}=require('playwright');const BASE=process.env.BASE||'http://localhost:8766/',SV=process.env.SRV??"ws://127.0.0.1:8799",S="?test=1"+(SV?"&server="+SV:""),API=process.env.API||'http://127.0.0.1:8799';
 (async()=>{const b=await chromium.launch();const mk=async(n,o)=>{const c=await b.newContext(o||{viewport:{width:1200,height:900}});const p=await c.newPage();p.on('pageerror',e=>console.log("ERR",n,e.message));await p.addInitScript(()=>{localStorage.setItem('kk-tut','1')});return p};
 const A=await mk("A");await A.goto(BASE+S);await A.waitForTimeout(1500);await A.click('#joinBox .btn.primary');await A.waitForTimeout(800);await A.screenshot({path:'/tmp/am_rooms.png'});await A.click('.rs-make');await A.waitForTimeout(300);
 await A.screenshot({path:'/tmp/am_title_form.png'});

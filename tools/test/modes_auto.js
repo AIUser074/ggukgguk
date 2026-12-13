@@ -9,7 +9,7 @@ const BASE=process.env.BASE||"http://localhost:8766/",SRV=process.env.SRV??"ws:/
     pg.on('pageerror',e=>errs.push(e.message));pg.on('console',c=>{if(c.type()==="error"&&!/WebSocket|net::|favicon|Failed to load/.test(c.text()))errs.push("console: "+c.text())});
     await pg.addInitScript(()=>{localStorage.setItem('kk-tut','1');localStorage.setItem('kk-name','테스트')});
     const room="zza"+m.slice(0,4)+Math.floor(Math.random()*1e4);
-    await pg.goto(`${BASE}?server=${SRV}#${room}`);await pg.waitForTimeout(1500);await pg.click('#joinBox .btn.primary');await pg.waitForTimeout(2500);
+    await pg.goto(`${BASE}?test=1&server=${SRV}#${room}`);await pg.waitForTimeout(1500);await pg.click('#joinBox .btn.primary');await pg.waitForTimeout(2500);
     await pg.evaluate(n=>{for(let k=0;k<n;k++)hostAddBot()},BOTS);await pg.waitForTimeout(800);
     const ok=await pg.evaluate(m=>{if(!MODES[m])return "no mode";hostSelect(m);hostStart();return G.m},m);
     const t0=Date.now();let shot=false,res=null,ph="";

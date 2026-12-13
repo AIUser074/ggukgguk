@@ -31,6 +31,7 @@ window.createNetRoom = function(code){
     const open=()=>{
       if(denied)return;
       const qs2=new URLSearchParams();if(pw)qs2.set("pw",pw);if(mk){qs2.set("new","1");if(mk.name)qs2.set("name",mk.name);if(mk.max)qs2.set("max",mk.max)}else if(pw)qs2.set("new","1");try{if(localStorage.getItem("kk-me")==="1")qs2.set("me","1")}catch(e){}
+      try{if(/[?&]test=1\b/.test(location.search)||sessionStorage.getItem("kk-test")==="1"){qs2.set("t","1");sessionStorage.setItem("kk-test","1")}}catch(e){}
       const qp=qs2.toString()?"?"+qs2:"";
       try{ws=new WebSocket(server.replace(/\/$/,"")+"/room/"+encodeURIComponent(code)+qp)}catch(e){setTimeout(open,retry);return}
       ws.onmessage=ev=>{

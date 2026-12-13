@@ -22,6 +22,13 @@ export default {
       await env.LOGS.get(env.LOGS.idFromName("main")).fetch("https://log/owner", { method: "POST", body: JSON.stringify({ h }) });
       return new Response('{"ok":true}', { headers: cors });
     }
+    if (url.pathname === "/purge") {
+      // delete play-log rows: ?room=a&room=b (those rooms) and/or ?before=ms (everything older). Needs the log key.
+      const cors = { "access-control-allow-origin": "*", "content-type": "application/json; charset=utf-8" };
+      if (!env.LOG_KEY || url.searchParams.get("key") !== env.LOG_KEY) return new Response('{"error":"forbidden"}', { status: 403, headers: cors });
+      const r = await env.LOGS.get(env.LOGS.idFromName("main")).fetch("https://log/purge" + url.search, { method: "POST" });
+      return new Response(r.body, { status: r.status, headers: cors });
+    }
     if (url.pathname === "/rooms") {
       const r = await env.LIST.get(env.LIST.idFromName("list")).fetch("https://list/get");
       return new Response(r.body, { headers: { "access-control-allow-origin": "*", "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -72,7 +79,8 @@ export class Room extends DurableObject {
     let me = q.get("me") === "1";
     if (!me) { const hh = req.headers.get("x-me"); if (hh) me = (await this.owners()).includes(hh); }
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ id, p: null, t0: Date.now(), room: this.room, me });
+    const test = q.get("t") === "1"; // automated tests: never written to the play log
+    server.serializeAttachment({ id, p: null, t0: Date.now(), room: this.room, me, test });
     const peers = [];
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === server) continue;
@@ -171,6 +179,7 @@ export class Room extends DurableObject {
     }
   }
   log(a, kind, data) {
+    if (a && a.test) return;
     try {
       const stub = this.env.LOGS.get(this.env.LOGS.idFromName("main"));
       if (a.me && data && typeof data === "object") data.me = 1;
@@ -222,6 +231,13 @@ export class LogStore extends DurableObject {
       return new Response("ok");
     }
     if (url.pathname === "/owner" && req.method === "POST") { const d = await req.json(); if (d && d.h) sql.exec("INSERT OR REPLACE INTO owner VALUES (?, ?)", String(d.h).slice(0, 64), Date.now()); return new Response("ok"); }
+    if (url.pathname === "/purge" && req.method === "POST") {
+      const rooms = url.searchParams.getAll("room").map(r => String(r).slice(0, 24)).filter(Boolean), before = +(url.searchParams.get("before") || 0);
+      let n = 0;
+      for (const r of rooms) n += sql.exec("DELETE FROM log WHERE room = ?", r).rowsWritten;
+      if (before > 0) n += sql.exec("DELETE FROM log WHERE ts < ?", before).rowsWritten;
+      return new Response(JSON.stringify({ ok: true, deleted: n }));
+    }
     if (url.pathname === "/owners") return new Response(JSON.stringify([...sql.exec("SELECT h FROM owner")].map(r => r.h)));
     if (url.pathname === "/read") {
       const since = +(url.searchParams.get("since") || 0), limit = Math.min(20000, +(url.searchParams.get("limit") || 5000));
