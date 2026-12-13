@@ -179,6 +179,25 @@ function snPlan(){const a=arena();if(!a)return[];const SN_N=snN();if(xtL.snp&&xt
   xtL.snp=L;xtL.snpd=G.sd+"/"+a.id+"/"+SN_N;return L}
 const snIn=(f,q)=>{const cx=q.x+PW/2,cy=q.y+PH/2;return cx>f.x&&cx<f.x+f.w&&cy>f.y&&cy<f.y+f.h};
 function snCur(){const e=eSec();for(const f of snPlan())if(e<f.t+.6)return f;return null}
+// the shot becomes a polaroid: copied off the screen right after the shutter, it slides to the top-right corner with who got in
+function snTake(l){const f=snPlan()[l.k];if(!f)return;const m=ctx.getTransform(),ins=7,fx=f.x+ins,fy=f.y+ins,fw=f.w-ins*2,fh=f.h-ins*2,
+    sx=m.a*(fx-camX)+m.e,sy=m.d*(fy-camY)+m.f,sw=m.a*fw,sh=m.d*fh,c=document.createElement("canvas");c.width=Math.round(fw);c.height=Math.round(fh);const g=c.getContext("2d");
+  g.fillStyle="#2a2040";g.fillRect(0,0,c.width,c.height);const x0=Math.max(0,sx),y0=Math.max(0,sy),x1=Math.min(cv.width,sx+sw),y1=Math.min(cv.height,sy+sh);
+  if(x1>x0+4&&y1>y0+4)try{g.drawImage(cv,x0,y0,x1-x0,y1-y0,(x0-sx)/m.a,(y0-sy)/m.d,(x1-x0)/m.a,(y1-y0)/m.d)}catch(e){}
+  else{g.textAlign="center";g.font=`22px ${FONT_D}`;g.fillStyle="#a99cc8";g.fillText("📸",c.width/2,c.height/2+8)}
+  xtL.photo={c,fx:fx-camX,fy:fy-camY,fw,fh,at:performance.now(),ids:l.ids.slice(),pts:l.pts}
+  for(const p of l.ids){const q=posOf(p);if(q)popup(q.x+PW/2,q.y-24,"+"+l.pts,l.pts>1?"#ffcf3d":"#fff")}}
+function snPolaroid(){const P=xtL.photo;if(!P)return;const age=(performance.now()-P.at)/1000;if(age>3.6){xtL.photo=null;return}
+  const e=t=>1-Math.pow(1-t,3),u=e(Math.min(1,age/.55)),TW=176,TH=TW*P.fh/P.fw,TX=W-TW-30,TY=78,
+    w=P.fw+(TW-P.fw)*u,h=P.fh+(TH-P.fh)*u,x=P.fx+(TX-P.fx)*u,y=P.fy+(TY-P.fy)*u,pad=7*u,cap=34*u,rot=-.06*u,a=age>3.1?Math.max(0,1-(age-3.1)/.5):1;
+  ctx.save();ctx.globalAlpha=a;ctx.translate(x+w/2,y+h/2);ctx.rotate(rot);
+  ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(-w/2-pad+6,-h/2-pad+8,w+pad*2,h+pad*2+cap);
+  ctx.fillStyle="#000";ctx.fillRect(-w/2-pad-3,-h/2-pad-3,w+pad*2+6,h+pad*2+cap+6);ctx.fillStyle="#fffaf0";ctx.fillRect(-w/2-pad,-h/2-pad,w+pad*2,h+pad*2+cap);
+  ctx.drawImage(P.c,-w/2,-h/2,w,h);ctx.strokeStyle="rgba(0,0,0,.4)";ctx.lineWidth=1.5;ctx.strokeRect(-w/2,-h/2,w,h);
+  if(u>.7){const n=P.ids.map(peerName),txt=!n.length?"아무도 없음":(n.length>2?n.slice(0,2).join(" · ")+` 외 ${n.length-2}명`:n.join(" · "));ctx.globalAlpha=a*Math.min(1,(u-.7)/.3);
+    ctx.textAlign="left";ctx.font=`16px ${FONT_B}`;ctx.fillStyle=n.length?"#2a2040":"#9a90b0";const mx=w-(n.length?44:0);let t=txt;while(ctx.measureText(t).width>mx&&t.length>2)t=t.slice(0,-2)+"…";
+    ctx.fillText(t,-w/2,h/2+pad+cap/2+6);if(n.length){ctx.textAlign="right";outlined(ctx,"+"+P.pts,w/2,h/2+pad+cap/2+7,P.pts>1?"#ffcf3d":"#5ef0c0",19,FONT_D,4)}}
+  ctx.restore()}
 addMode("snap",{name:"찰칵",icon:"📸",desc:"사진 프레임 안에 서기 · 혼자면 +3",min:1,maps:true,opts:[],keys:["📸 프레임 안 = +1 · 혼자 = +3 · ",{k:"shove"}," 밀치기"],
   ai:{goal:()=>{const f=snCur();return f?{x:f.cx,y:f.py}:null},prey:()=>{const f=snCur();return f?aliveIds().filter(p=>{const q=posOf(p);return q&&snIn(f,q)}):[]},hit:"shove"}},{key:"sn",
   start(){const n=snN();G.sn={n,sc:{},k:0,last:null,end:G.st+(SN_T0+(n-1)*SN_GAP+2)*1000}},
@@ -187,20 +206,18 @@ addMode("snap",{name:"찰칵",icon:"📸",desc:"사진 프레임 안에 서기 �
       for(const p of ins)s.sc[p]=(s.sc[p]||0)+pts;s.last={k:f.k,ids:ins,pts,at:Date.now()};s.k++}
     if(Date.now()>=s.end)rankEnd(s.sc,v=>v+"점","📸")},
   round(){placeMe(spawnPoint())},
-  tick(){const s=G.sn;if(!s)return;if(s.last&&s.last.at!==xtL.sl){xtL.sl=s.last.at;xtL.flash=performance.now();lsfx("power",.5);
-      for(const p of s.last.ids){const q=posOf(p);if(q)popup(q.x+PW/2,q.y-24,"+"+s.last.pts,s.last.pts>1?"#ffcf3d":"#fff")}}
+  tick(){const s=G.sn;if(!s)return;if(s.last&&s.last.at!==xtL.sl){xtL.sl=s.last.at;xtL.flash=performance.now();xtL.snapPend=s.last;lsfx("power",.5)}
     if(me.y>worldH()+40&&playing()){placeMe(spawnPoint());me.y-=40}},
   deco(t){if(G.ph!=="play")return;const e=eSec(),s=G.sn;for(const f of snPlan()){const pre=f.t-e;if(pre>2.6||pre<-.6)continue;
     const shot=pre<=0,bl=pre<1&&Math.floor(t*10)%2,col=shot?"#fff":bl?"#ff5a6e":"#ffcf3d";
-    ctx.fillStyle=shot?"rgba(255,255,255,.35)":"rgba(255,207,61,.10)";ctx.fillRect(f.x,f.y,f.w,f.h);
+    if(!shot){ctx.fillStyle="rgba(255,207,61,.10)";ctx.fillRect(f.x,f.y,f.w,f.h)}
     ctx.strokeStyle="#000";ctx.lineWidth=9;ctx.setLineDash([18,12]);ctx.strokeRect(f.x,f.y,f.w,f.h);ctx.strokeStyle=col;ctx.lineWidth=5;ctx.stroke();ctx.setLineDash([]);
     ctx.lineWidth=8;for(const [x,y,dx,dy] of [[f.x,f.y,1,1],[f.x+f.w,f.y,-1,1],[f.x,f.y+f.h,1,-1],[f.x+f.w,f.y+f.h,-1,-1]]){ctx.strokeStyle="#000";ctx.beginPath();ctx.moveTo(x,y+dy*34);ctx.lineTo(x,y);ctx.lineTo(x+dx*34,y);ctx.stroke()}
     ctx.textAlign="center";outlined(ctx,shot?"찰칵!":`📸 ${Math.ceil(pre)}`,f.x+f.w/2,f.y-12,col,shot?34:28,FONT_D,6);
-    if(shot&&s&&s.last&&s.last.k===f.k&&!s.last.ids.length)outlined(ctx,"아무도 없음",f.x+f.w/2,f.y+f.h/2,"#a99cc8",20,FONT_B,4)}},
-  overlay(){const s=G.sn;if(!s)return;const SN_N=snN(),f=snCur(),n=Math.min(s.k+1,SN_N);ctx.textAlign="center";outlined(ctx,`📸 ${Math.min(n,SN_N)}/${SN_N}컷`,W/2,40,"#f4eefc",26,FONT_D,6);
+  }},
+  overlay(){const s=G.sn;if(!s)return;if(xtL.snapPend){snTake(xtL.snapPend);xtL.snapPend=null}const SN_N=snN(),f=snCur(),n=Math.min(s.k+1,SN_N);ctx.textAlign="center";outlined(ctx,`📸 ${Math.min(n,SN_N)}/${SN_N}컷`,W/2,40,"#f4eefc",26,FONT_D,6);
     board(s.sc,v=>v+"점",70);
-    if(f){const o=scr(f.cx,f.y+f.h/2);if(o.x<-20||o.x>W+20){const L=o.x<0,ax=L?26:W-26,ay=clamp(o.y,120,H-120);ctx.fillStyle="#ffcf3d";ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.beginPath();
-      ctx.moveTo(ax+(L?-14:14),ay);ctx.lineTo(ax+(L?12:-12),ay-16);ctx.lineTo(ax+(L?12:-12),ay+16);ctx.closePath();ctx.fill();ctx.stroke();outlined(ctx,"📸",ax+(L?30:-30),ay+8,"#fff",20,FONT_D,4)}}
+    snPolaroid();
     const fl=performance.now()-(xtL.flash||-1e9);if(fl<260){ctx.fillStyle=`rgba(255,255,255,${.7*(1-fl/260)})`;ctx.fillRect(0,0,W,H)}
     hint(["📸 프레임 안 = +1 · 혼자 = +3 · ",{k:"shove"}," 밀치기"])}
 });
