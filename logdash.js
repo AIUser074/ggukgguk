@@ -51,8 +51,8 @@ const inDay=(t0,t1,k)=>{if(!k)return true;return dkey(t0)===k||dkey(t1)===k};
 
 // ---------- layout ----------
 function shell(){
-  const el=$("dash");if(el.dataset.ready)return;el.dataset.ready=1;
-  el.innerHTML=`<div id="dfil" class="dfil"></div><div id="dkpi" class="kpi"></div>
+  const el=$("dash");if(el.dataset.ready)return;el.dataset.ready=1;nowTick();setInterval(nowTick,10e3);
+  el.innerHTML=`<div class="card live"><h3 id="hNow">지금</h3><div id="now" class="now"><span class="mut">불러오는 중</span></div></div><div id="dfil" class="dfil"></div><div id="dkpi" class="kpi"></div>
   <div class="grid">
    <div class="card wide"><h3>일별 <small>막대: 아이 · 선: 판 · 클릭: 그날만 보기</small></h3><div class="cv" style="height:220px"><canvas id="cDay"></canvas></div></div>
    <div class="card wide"><h3 id="hLive">동시 접속</h3><div class="cv" style="height:200px"><canvas id="cLive"></canvas></div></div>
@@ -242,6 +242,44 @@ function gantt(day,G,S){
   el.innerHTML=`<div style="overflow-x:auto">${svg}</div><div id="gtip" class="mut" style="font-size:12px;min-height:18px">막대 위에 올리면 내용 · 판 막대 클릭: 게임 상세</div>`;
   el.querySelectorAll(".gt").forEach(r=>{r.onmouseenter=()=>{$("gtip").textContent=r.dataset.t};r.onclick=()=>{$("gtip").textContent=r.dataset.t;if(r.dataset.m){sel.mode=r.dataset.m;draw();$("mdet").scrollIntoView({behavior:"smooth",block:"center"})}}});
 }
+
+// ---------- 지금: open rooms (relay list, every 10 s) + who's in them (last 3 h of logs) ----------
+let nowBusy=false;
+async function nowTick(){
+  if(nowBusy||document.hidden)return;nowBusy=true;
+  const SV=window.SERVER||"https://ggukgguk-relay.jungmin4425.workers.dev",key=(($("key")||{}).value||"").trim();
+  try{
+    const [list,logs]=await Promise.all([fetch(SV+"/rooms").then(r=>r.json()),key?fetch(`${SV}/logs?key=${encodeURIComponent(key)}&since=${Date.now()-3*3600e3}&limit=5000`).then(r=>r.ok?r.json():[]).catch(()=>[]):[]]);
+    const L=logs.sort((a,b)=>a.ts-b.ts),open={},last={},mine=window.kkMyNames?window.kkMyNames():new Set();
+    for(const x of L){const k=x.who+"|"+x.room,d=x.data||{};
+      if(x.kind==="join")open[k]={n:d.n,ts:x.ts,me:!!d.me||mine.has(d.n),room:x.room};else if(x.kind==="leave")delete open[k];
+      if(x.kind==="start")last[x.room]={m:d.m,t0:x.ts,players:d.players,end:null};
+      if(x.kind==="end"&&last[x.room]&&last[x.room].m===d.m)last[x.room].end={t:x.ts,title:d.title,res:d.res||[],sec:d.sec}}
+    const rooms=list.filter(r=>!/^zz/.test(r.room));
+    const tot=rooms.reduce((a,r)=>a+r.n,0);
+    $("hNow").innerHTML=`지금 <small>${tot?`<span class="dot"></span>`:""}열린 방 ${rooms.length} · 접속 ${tot} · 10초마다 갱신 · ${hm(Date.now())}:${String(new Date().getSeconds()).padStart(2,"0")}</small>`;
+    if(!rooms.length){$("now").innerHTML='<div class="mut" style="padding:6px 0">열린 방 없음</div>';nowBusy=false;return}
+    const fmtDur=ms=>{const s=Math.max(0,Math.round(ms/1e3));return s>=60?`${Math.floor(s/60)}분 ${s%60}초`:`${s}초`};
+    $("now").innerHTML=rooms.map(r=>{
+      // names: open joins in this room, newest first, at most the live count (a missed leave can't inflate it)
+      const ppl=Object.values(open).filter(o=>o.room===r.room).sort((a,b)=>b.ts-a.ts).slice(0,r.n);
+      const meIn=ppl.some(p=>p.me),lg=last[r.room];
+      let st,cls;
+      if(r.ph==="play"){st=`▶ 진행 · ${esc(mname(r.mode))}${lg&&lg.m===r.mode&&!lg.end?` · ${fmtDur(Date.now()-lg.t0)}`:""}`;cls="play"}
+      else if(r.ph==="end"){st=`🏁 결과 · ${esc(mname(r.mode))}`;cls="end"}
+      else{st="⏸ 대기";cls="wait"}
+      const prev=lg&&lg.end?`<div class="mut nl">최근: ${esc(lg.end.title)} · ${hm(lg.end.t)}</div>`:lg&&r.ph!=="play"?`<div class="mut nl">최근: ${esc(mname(lg.m))} · ${hm(lg.t0)} 시작</div>`:"";
+      const unknown=Math.max(0,r.n-ppl.length);
+      return `<div class="nr ${cls}">
+        <div class="nh"><b>${esc(r.name||(r.room==="main"?"기본방":"방 "+r.room))}</b>${r.lock?" 🔒":""}${meIn?' <span class="tagme">나</span>':""}<span class="mut nc">${esc(r.room)}</span></div>
+        <div class="nst">${st}</div>
+        <div class="nbar"><i style="width:${Math.min(100,r.n/(r.max||24)*100)}%"></i></div><div class="mut nl">${r.n} / ${r.max||24}명</div>
+        <div class="nppl">${ppl.map(p=>`<span class="pp${p.me?" me":""}" title="${hm(p.ts)} 입장">${esc(p.n)}<small>${fmtMin((Date.now()-p.ts)/1e3)}</small></span>`).join("")}${unknown?`<span class="pp q">+${unknown}</span>`:""}</div>
+        ${prev}</div>`}).join("");
+  }catch(e){$("now").innerHTML='<div class="msg">방 목록 연결 실패</div>'}
+  nowBusy=false;
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&$("now"))nowTick()});
 
 window.kkDash={render(rows){lastRows=rows;if(!$("dash").hidden)draw()},show(){draw()}};
 let rt,lw=innerWidth;addEventListener("resize",()=>{if(Math.abs(innerWidth-lw)<40)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(()=>{if(!$("dash").hidden&&lastRows.length)draw()},250)});
