@@ -91,9 +91,11 @@ function draw(){
   const stays=kidS.map(s=>(s.t1-s.t0)/1e3).sort((a,b)=>a-b),med=stays.length?stays[stays.length>>1]:0;
   const live=allS.filter(s=>s.live&&!isBot(s.n));
   $("dkpi").innerHTML=[
-    [kids.size,"아이"],[fmtMin(playSec),"총 놀이 시간"],[G.length,"판"],[G.length?Math.round(fin/G.length*100)+"%":"-","완주율"],[rpRate+"%","바로 다시 하기"],[peak,"최대 동시 접속"],[fmtMin(med),"머문 시간 (중간값)"],[live.length?`<span style="color:#21b38a">● ${live.length}</span>`:"0","지금 접속 중"]
+    [kids.size,"아이"],[fmtMin(playSec),"총 놀이 시간"],[G.length,"판"],[G.length?Math.round(fin/G.length*100)+"%":"-","완주율"],[rpRate+"%","바로 다시 하기"],[peak,"최대 동시 접속"],[fmtMin(med),"머문 시간 (중간값)"],[`<span id="kLive">${live.length}</span>`,"지금 접속 중"]
   ].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join("");
 
+  // live count from the open-room list (logs can miss a leave), names from the open sessions
+  fetch((window.SERVER||"https://ggukgguk-relay.jungmin4425.workers.dev")+"/rooms").then(r=>r.json()).then(l=>{const n=l.reduce((a,r)=>a+(r.n||0),0),e=$("kLive");if(!e)return;e.innerHTML=n?`<span style="color:#21b38a">● ${n}</span>`:"0";e.parentElement.title=l.map(r=>`${r.name||r.room} ${r.n}명`).join(" · ")+(n&&live.length?" — "+live.map(s=>s.n).join(", "):"")}).catch(()=>{});
   // 1) daily
   const days={};for(const s of allS.filter(s=>!isBot(s.n))){const k=dkey(s.t0);(days[k]||(days[k]={kids:new Set(),g:0,sec:0})).kids.add(s.n);days[k].sec+=(s.t1-s.t0)/1e3}
   for(const g of allG){const k=dkey(g.t0);(days[k]||(days[k]={kids:new Set(),g:0,sec:0})).g++}

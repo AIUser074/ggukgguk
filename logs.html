@@ -39,7 +39,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.s
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="logdash.js"></script>
 <script>
-const SERVER=(new URLSearchParams(location.search).get("server")||"https://ggukgguk-relay.jungmin4425.workers.dev").replace(/^ws/,"http");
+window.SERVER=(new URLSearchParams(location.search).get("server")||"https://ggukgguk-relay.jungmin4425.workers.dev").replace(/^ws/,"http");
 const MODE={soccer:"축구",race:"빨리 오르기",bomb:"폭탄 돌리기",hoops:"농구",sumo:"스모",dodge:"피하기",crown:"왕관 뺏기",bus:"버스",chicken:"치킨",hide:"숨바꼭질",zombie:"좀비",lobby:"대기실"};
 if(window.kkMN)Object.assign(MODE,kkMN);
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -48,7 +48,7 @@ const fmtT=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${
 const day=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()}`};
 $("load").onclick=async()=>{const key=$("key").value.trim();if(!key){$("st").textContent="키를 넣어줘";return}try{localStorage.setItem("kk-logkey",key)}catch(e){}
   $("st").textContent="불러오는 중…";const since=Date.now()-(+$("days").value)*864e5;
-  try{const r=await fetch(`${SERVER}/logs?key=${encodeURIComponent(key)}&since=${since}&limit=20000`);if(!r.ok){$("st").textContent=r.status===403?"키가 틀렸어":"서버 오류 "+r.status;return}
+  try{const r=await fetch(`${window.SERVER}/logs?key=${encodeURIComponent(key)}&since=${since}&limit=20000`);if(!r.ok){$("st").textContent=r.status===403?"키가 틀렸어":"서버 오류 "+r.status;return}
     rows=await r.json();$("dl").disabled=!rows.length;const rooms=[...new Set(rows.map(x=>x.room))];$("room").innerHTML='<option value="">모든 방</option>'+rooms.map(x=>`<option>${esc(x)}</option>`).join("");$("st").textContent=`${rows.length}줄`;render()}
   catch(e){$("st").textContent="연결 실패: "+e.message}};
 $("room").onchange=render;
@@ -60,7 +60,7 @@ const myN=()=>new Set($("mynames").value.split(",").map(s=>s.trim()).filter(Bool
 window.kkMyNames=myN;
 const isMe=x=>!!(x.data&&(x.data.me||(x.data.n&&myN().has(x.data.n))));
 $("markme").onclick=async()=>{const key=$("key").value.trim();if(!key){$("st").textContent="키를 먼저 넣어줘";return}
-  try{const r=await fetch(`${SERVER}/mark?key=${encodeURIComponent(key)}`);if(!r.ok){$("st").textContent=r.status===403?"키가 틀렸어":"오류 "+r.status;return}localStorage.setItem("kk-me","1");$("st").textContent="✅ 이 브라우저·이 와이파이에서 들어오면 '나'로 표시돼 (다른 곳에서도 한 번씩 눌러줘)"}catch(e){$("st").textContent="연결 실패"}};
+  try{const r=await fetch(`${window.SERVER}/mark?key=${encodeURIComponent(key)}`);if(!r.ok){$("st").textContent=r.status===403?"키가 틀렸어":"오류 "+r.status;return}localStorage.setItem("kk-me","1");$("st").textContent="✅ 이 브라우저·이 와이파이에서 들어오면 '나'로 표시돼 (다른 곳에서도 한 번씩 눌러줘)"}catch(e){$("st").textContent="연결 실패"}};
 $("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,1)],{type:"application/json"}));a.download="ggukgguk-log.json";a.click()};
 function render(){if(window.kkDash)kkDash.render(rows);const rf=$("room").value,nm=$("nome").checked,R=rows.filter(x=>(!rf||x.room===rf)&&!(nm&&isMe(x))),J=R.filter(x=>x.kind==="join"),L=R.filter(x=>x.kind==="leave"),S=R.filter(x=>x.kind==="start"),E=R.filter(x=>x.kind==="end"),C=R.filter(x=>x.kind==="chat");
   const names=new Set(J.map(x=>x.data.n).filter(Boolean)),mins=L.reduce((s,x)=>s+(x.data.sec||0),0)/60,peak=Math.max(0,...J.map(x=>x.data.in||0));
