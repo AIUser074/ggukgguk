@@ -8,14 +8,15 @@ const MN={"soccer":"⚽ 축구","race":"🏁 빨리 오르기","bomb":"💣 폭�
 const mname=m=>MN[m]||m;window.kkMN=MN;
 const PAL=["#6b4cff","#ff7a59","#21b38a","#f4b400","#e2477f","#3a9bdc","#8d6e63","#9c5de0","#56a83a","#ff9f1c","#2ec4b6","#c44536"];
 const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
-const col=s=>PAL[hash(s)%PAL.length];
+let KC={};const col=s=>KC[s]||PAL[hash(s)%PAL.length];
+const KPAL=["#6b4cff","#ff7a59","#3a9bdc","#e2477f","#f4b400","#21b38a","#9c5de0","#8d6e63","#56a83a","#c44536","#2ec4b6","#ff9f1c"];
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const hm=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 const dkey=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()}`};
 const dlabel=k=>{const [m,d]=k.split("/").map(Number),y=new Date().getFullYear();const w="일월화수목금토"[new Date(y,m-1,d).getDay()];return `${k} (${w})`};
 const isBot=n=>BOTS.has(n);
 const fmtMin=s=>s>=3600?`${Math.floor(s/3600)}시간 ${Math.round(s%3600/60)}분`:`${Math.round(s/60)}분`;
-let sel={day:null,mode:null,kid:null},charts={},lastRows=[];
+let sel={day:null,mode:null,kid:null,adj:true},charts={},lastRows=[];
 
 // ---------- data ----------
 function prep(rows){
@@ -40,9 +41,12 @@ function prep(rows){
   for(const x of R){if(x.kind==="join")openJ[x.who+"|"+x.room]=x;
     if(x.kind==="leave"){const j=openJ[x.who+"|"+x.room];const sec=(x.data&&x.data.sec)||0;S.push({n:(x.data&&x.data.n)||(j&&j.data.n)||"?",room:x.room,t0:j?j.ts:x.ts-sec*1e3,t1:x.ts});delete openJ[x.who+"|"+x.room]}}
   const now=Date.now();for(const j of Object.values(openJ))if(now-j.ts<3*3600e3)S.push({n:j.data.n,room:j.room,t0:j.ts,t1:now,live:true});
+  for(const g of G){const k=new Set(S.filter(s=>s.room===g.room&&s.t0<=g.t0+5e3&&s.t1>=g.t0&&!isBot(s.n)).map(s=>s.n));for(const r of g.res)if(r.n&&r.n!=="누군가"&&!isBot(r.n)&&!mine.has(r.n))k.add(r.n);g.kids=[...k]}
   const chats=R.filter(x=>x.kind==="chat");
   return {R,G,S,chats};
 }
+// replay rate where every kid counts the same: each kid's own rate, then the mean
+function kidAvg(games){const per={};for(const g of games)for(const k of (g.kids.length?g.kids:["?"])){const p=per[k]||(per[k]=[0,0]);p[1]++;if(g.replay)p[0]++}const r=Object.values(per);return r.length?Math.round(r.reduce((a,p)=>a+p[0]/p[1],0)/r.length*100):0}
 const inDay=(t0,t1,k)=>{if(!k)return true;return dkey(t0)===k||dkey(t1)===k};
 
 // ---------- layout ----------
@@ -53,8 +57,8 @@ function shell(){
    <div class="card wide"><h3>일별 <small>막대: 아이 · 선: 판 · 클릭: 그날만 보기</small></h3><div class="cv" style="height:220px"><canvas id="cDay"></canvas></div></div>
    <div class="card wide"><h3 id="hLive">동시 접속</h3><div class="cv" style="height:200px"><canvas id="cLive"></canvas></div></div>
    <div class="card wide"><h3 id="hGantt">누가 언제 · 어느 방</h3><div id="gantt" class="gantt"></div></div>
-   <div class="card"><h3>게임 인기 <small>클릭: 게임 상세</small></h3><div class="cv" id="popWrap"><canvas id="cPop"></canvas></div></div>
-   <div class="card"><h3>재미 지도 <small>오른쪽 위일수록 인기 · 원 크기: 평균 인원</small></h3><div class="cv" style="height:340px"><canvas id="cFun"></canvas></div></div>
+   <div class="card"><h3 id="hPop">게임 인기</h3><div class="cv" id="popWrap"><canvas id="cPop"></canvas></div></div>
+   <div class="card"><h3 id="hFun">재미 지도</h3><div class="cv" style="height:340px"><canvas id="cFun"></canvas></div></div>
    <div class="card wide" id="mdet" hidden></div>
    <div class="card"><h3>요일 × 시간 <small>놀이 시간(분)</small></h3><div id="heat" class="heat"></div></div>
    <div class="card"><h3>한 번 들어와서 머문 시간</h3><div class="cv" style="height:220px"><canvas id="cStay"></canvas></div></div>
@@ -67,7 +71,8 @@ function shell(){
 function mk(id,cfg){if(charts[id])charts[id].destroy();const c=$(id);if(!c)return;charts[id]=new Chart(c,cfg);return charts[id]}
 function chips(){
   const f=[];if(sel.day)f.push(`<span class="chip">📅 ${esc(dlabel(sel.day))} <b data-x="day">×</b></span>`);if(sel.mode)f.push(`<span class="chip">🎮 ${esc(mname(sel.mode))} <b data-x="mode">×</b></span>`);if(sel.kid)f.push(`<span class="chip">🙂 ${esc(sel.kid)} <b data-x="kid">×</b></span>`);
-  $("dfil").innerHTML=f.length?f.join("")+`<span class="mut" style="font-size:12px">칩 × : 필터 해제</span>`:`<span class="mut" style="font-size:12px">전체 기간 · 그래프 클릭으로 좁혀 보기</span>`;
+  $("dfil").innerHTML=`<span class="seg"><button data-a="1" class="${sel.adj?"on":""}" title="한 아이가 같은 게임을 여러 번 하면 √로 줄여서 셈 · 여러 아이가 한 게임 우대">⚖ 보정</button><button data-a="0" class="${sel.adj?"":"on"}">원래 판 수</button></span>`+(f.length?f.join("")+`<span class="mut" style="font-size:12px">칩 × : 필터 해제</span>`:`<span class="mut" style="font-size:12px">전체 기간 · 그래프 클릭으로 좁혀 보기</span>`);
+  $("dfil").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{sel.adj=b.dataset.a==="1";draw()});
   $("dfil").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{sel[b.dataset.x]=null;draw()});
 }
 
@@ -78,8 +83,9 @@ function draw(){
   const {G:allG,S:allS}=prep(lastRows);
   const G=allG.filter(g=>inDay(g.t0,g.t1,sel.day)),S=allS.filter(s=>inDay(s.t0,s.t1,sel.day));
   const kidS=S.filter(s=>!isBot(s.n));
+  {const t={};for(const s of allS)if(!isBot(s.n))t[s.n]=(t[s.n]||0)+(s.t1-s.t0);for(const g of allG)for(const k of g.kids)if(!(k in t))t[k]=0;KC={};Object.keys(t).sort((a,b)=>t[b]-t[a]).forEach((k,i)=>KC[k]=KPAL[i%KPAL.length])}
   const kids=new Set(kidS.map(s=>s.n)),playSec=kidS.reduce((a,s)=>a+(s.t1-s.t0)/1e3,0),fin=G.filter(g=>g.ended).length;
-  const rp=G.filter(g=>g.replay!=null),rpRate=rp.length?Math.round(rp.filter(g=>g.replay).length/rp.length*100):0;
+  const rp=G.filter(g=>g.replay!=null),rpRate=sel.adj?kidAvg(rp):rp.length?Math.round(rp.filter(g=>g.replay).length/rp.length*100):0;
   // peak concurrency (whole range of S)
   const ev=[];for(const s of kidS){ev.push([s.t0,1]);ev.push([s.t1,-1])}ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let cur=0,peak=0;for(const e of ev){cur+=e[1];peak=Math.max(peak,cur)}
   const stays=kidS.map(s=>(s.t1-s.t0)/1e3).sort((a,b)=>a-b),med=stays.length?stays[stays.length>>1]:0;
@@ -114,23 +120,34 @@ function draw(){
   // 3) gantt: rooms' game strips + each kid's sessions for that day
   gantt(ld,allG,allS);
 
-  // 4) popularity
-  const M={};for(const g of G){const v=M[g.m]||(M[g.m]={n:0,e:0,sec:0,rp:0,rpn:0,pl:0,kw:0,bw:0});v.n++;if(g.ended){v.e++;v.sec+=g.sec||0}v.pl+=g.players;if(g.replay!=null){v.rpn++;if(g.replay)v.rp++}if(g.kidWin===true)v.kw++;if(g.kidWin===false)v.bw++}
-  const mk_=Object.keys(M).sort((a,b)=>M[b].n-M[a].n);
-  $("popWrap").style.height=Math.max(160,mk_.length*24+40)+"px";
-  mk("cPop",{type:"bar",data:{labels:mk_.map(mname),datasets:[
+  // 4) popularity — 보정: each kid's games in a mode count as √n, so one kid replaying 14 times ≈ 3.7, four kids once each = 4
+  const M={};for(const g of G){const v=M[g.m]||(M[g.m]={n:0,e:0,sec:0,rp:0,rpn:0,pl:0,kw:0,bw:0,kc:{},games:[]});v.n++;v.games.push(g);if(g.ended){v.e++;v.sec+=g.sec||0}v.pl+=g.players;if(g.replay!=null){v.rpn++;if(g.replay)v.rp++}if(g.kidWin===true)v.kw++;if(g.kidWin===false)v.bw++;for(const k of g.kids)v.kc[k]=(v.kc[k]||0)+1}
+  for(const v of Object.values(M)){const c=Object.values(v.kc);v.kids=c.length;v.score=c.reduce((a,n)=>a+Math.sqrt(n),0);const tot=c.reduce((a,n)=>a+n,0);v.top=tot?Math.max(...c)/tot:0;v.topKid=Object.keys(v.kc).sort((a,b)=>v.kc[b]-v.kc[a])[0];v.arp=v.rpn?kidAvg(v.games.filter(g=>g.replay!=null)):null}
+  const A=sel.adj,val=m=>A?M[m].score:M[m].n;
+  const mk_=Object.keys(M).sort((a,b)=>val(b)-val(a)||M[b].n-M[a].n);
+  const tipMode=m=>{const v=M[m];return [`판 ${v.n} · 아이 ${v.kids}명`,`완주율 ${Math.round(v.e/v.n*100)}% · 평균 ${v.e?Math.round(v.sec/v.e)+"초":"-"}`,`바로 다시 ${v.rpn?(A?v.arp:Math.round(v.rp/v.rpn*100))+"%":"-"}`,v.kids>1||v.top<1?`최다: ${v.topKid||"-"} ${Math.round(v.top*100)}%`:`혼자: ${v.topKid||"-"}`].join("\n")};
+  $("popWrap").style.height=Math.max(160,mk_.length*24+(A?70:40))+"px";
+  const popClick=(e,a)=>{if(a.length){const m=mk_[a[0].index];sel.mode=sel.mode===m?null:m;draw()}};
+  if(A){const ks=[...new Set(mk_.flatMap(m=>Object.keys(M[m].kc)))].sort((a,b)=>mk_.reduce((s,m)=>s+(M[m].kc[b]||0),0)-mk_.reduce((s,m)=>s+(M[m].kc[a]||0),0));
+    mk("cPop",{type:"bar",data:{labels:mk_.map(mname),datasets:ks.map(k=>({label:k,data:mk_.map(m=>M[m].kc[k]?+Math.sqrt(M[m].kc[k]).toFixed(2):0),backgroundColor:mk_.map(m=>(!sel.mode||sel.mode===m)&&(!sel.kid||sel.kid===k)?col(k):col(k)+"40"),borderColor:"#fffaf2",borderWidth:1,borderRadius:3}))},
+      options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,onClick:popClick,plugins:{legend:{labels:{boxWidth:12,font:{size:11}}},tooltip:{mode:"index",filter:c=>c.raw>0,callbacks:{title:it=>`${it[0].label} · 점수 ${M[mk_[it[0].dataIndex]].score.toFixed(1)}`,label:c=>`${c.dataset.label}: ${M[mk_[c.dataIndex]].kc[c.dataset.label]}판`,afterBody:it=>tipMode(mk_[it[0].dataIndex])}}},
+        scales:{x:{stacked:true,title:{display:true,text:"보정 점수 (아이마다 √판 수)"}},y:{stacked:true}}}});}
+  else mk("cPop",{type:"bar",data:{labels:mk_.map(mname),datasets:[
     {label:"끝까지",data:mk_.map(m=>M[m].e),backgroundColor:mk_.map(m=>!sel.mode||sel.mode===m?"#6b4cff":"#d9d1ff"),borderRadius:4},
     {label:"중간에 끊김",data:mk_.map(m=>M[m].n-M[m].e),backgroundColor:"#ffcbb8",borderRadius:4}]},
-    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,onClick:(e,a)=>{if(a.length){const m=mk_[a[0].index];sel.mode=sel.mode===m?null:m;draw()}},
-      plugins:{tooltip:{callbacks:{afterBody:it=>{const v=M[mk_[it[0].dataIndex]];return `완주율: ${Math.round(v.e/v.n*100)}%\n평균 길이: ${v.e?Math.round(v.sec/v.e)+"초":"-"}\n바로 다시: ${v.rpn?Math.round(v.rp/v.rpn*100)+"%":"-"}`}}}},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,onClick:popClick,
+      plugins:{tooltip:{callbacks:{afterBody:it=>tipMode(mk_[it[0].dataIndex])}}},
       scales:{x:{stacked:true,ticks:{precision:0}},y:{stacked:true}}}});
+  $("hPop").innerHTML=A?'게임 인기 <small>색: 아이별 몫 · 한 아이 몰아치기 보정</small>':'게임 인기 <small>판 수 그대로</small>';
 
   // 5) fun map
   const fm=mk_.filter(m=>M[m].rpn>0);
-  mk("cFun",{type:"bubble",data:{datasets:fm.map(m=>({label:mname(m),data:[{x:M[m].n,y:Math.round(M[m].rp/M[m].rpn*100),r:5+Math.min(18,(M[m].pl/M[m].n)*2.2),m}],backgroundColor:col(m)+"aa",borderColor:col(m)}))},
+  const fy=m=>A?M[m].arp:Math.round(M[m].rp/M[m].rpn*100);
+  $("hFun").innerHTML=A?'재미 지도 <small>오른쪽 위: 여러 아이가 또 한 게임 · 원 크기: 아이 수</small>':'재미 지도 <small>오른쪽 위일수록 인기 · 원 크기: 평균 인원</small>';
+  mk("cFun",{type:"bubble",data:{datasets:fm.map(m=>({label:mname(m),data:[{x:+val(m).toFixed(2),y:fy(m),r:A?4+Math.min(18,M[m].kids*3.2):5+Math.min(18,(M[m].pl/M[m].n)*2.2),m}],backgroundColor:col(m)+"aa",borderColor:col(m)}))},
     options:{responsive:true,maintainAspectRatio:false,onClick:(e,a)=>{if(a.length){const m=fm[a[0].datasetIndex];sel.mode=sel.mode===m?null:m;draw()}},
-      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const m=fm[c.datasetIndex],v=M[m];return `${mname(m)} · ${v.n}판 · 바로 다시 ${c.raw.y}% · 평균 ${(v.pl/v.n).toFixed(1)}명`}}}},
-      scales:{x:{beginAtZero:true,suggestedMax:Math.max(4,...fm.map(m=>M[m].n))*1.15+1,title:{display:true,text:"판 수"},ticks:{precision:0}},y:{min:-12,max:112,title:{display:true,text:"바로 다시 하기 %"},ticks:{callback:v=>v>=0&&v<=100?v+"%":""}}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${mname(fm[c.datasetIndex])} · 바로 다시 ${c.raw.y}%`,afterLabel:c=>tipMode(fm[c.datasetIndex])}}},
+      scales:{x:{beginAtZero:true,suggestedMax:Math.max(4,...fm.map(val))*1.15+1,title:{display:true,text:A?"보정 점수":"판 수"},ticks:{precision:0}},y:{min:-12,max:112,title:{display:true,text:A?"바로 다시 하기 % (아이 평균)":"바로 다시 하기 %"},ticks:{callback:v=>v>=0&&v<=100?v+"%":""}}}},
     plugins:[{id:"lbl",afterDatasetsDraw(c){const x=c.ctx,box=[],ca=c.chartArea;x.save();x.font="11px system-ui";x.fillStyle="#2b1f4f";
       const ord=c.data.datasets.map((d,i)=>i).sort((a,b)=>c.data.datasets[b].data[0].x-c.data.datasets[a].data[0].x);
       for(const i of ord){const p=c.getDatasetMeta(i).data[0];if(!p)continue;const t=c.data.datasets[i].label.replace(/^\S+\s/,""),w=x.measureText(t).width,r=p.options.radius;
@@ -179,7 +196,7 @@ function modeDetail(G,M){
   const wins={};for(const g of E)if(g.winner){const k=/팀 우승/.test(g.title)?g.title.replace(/^\S+\s/,"").replace(/!$/,""):g.winner;wins[k]=(wins[k]||0)+1}
   const wk=Object.keys(wins).sort((a,b)=>wins[b]-wins[a]).slice(0,8);
   el.innerHTML=`<h3>${esc(mname(m))} 상세 <small><b data-close style="cursor:pointer">닫기 ×</b></small></h3>
-   <div class="kpi" style="margin-top:4px"><div><b>${v.n}</b><small>판</small></div><div><b>${Math.round(v.e/v.n*100)}%</b><small>완주율</small></div><div><b>${v.e?Math.round(v.sec/v.e)+"초":"-"}</b><small>평균 길이</small></div><div><b>${v.rpn?Math.round(v.rp/v.rpn*100)+"%":"-"}</b><small>바로 다시 하기</small></div><div><b>${(v.pl/v.n).toFixed(1)}</b><small>평균 인원 (봇 포함)</small></div></div>
+   <div class="kpi" style="margin-top:4px"><div><b>${v.n}</b><small>판</small></div><div><b>${Math.round(v.e/v.n*100)}%</b><small>완주율</small></div><div><b>${v.e?Math.round(v.sec/v.e)+"초":"-"}</b><small>평균 길이</small></div><div><b>${v.rpn?(sel.adj?v.arp:Math.round(v.rp/v.rpn*100))+"%":"-"}</b><small>바로 다시 하기${sel.adj?" (아이 평균)":""}</small></div><div><b>${v.kids}</b><small>해본 아이</small></div><div><b>${Math.round(v.top*100)}%</b><small>최다 한 아이 몫 (${esc(v.topKid||"-")})</small></div><div><b>${(v.pl/v.n).toFixed(1)}</b><small>평균 인원 (봇 포함)</small></div></div>
    <div class="grid" style="margin-top:8px"><div><div class="cv" style="height:200px"><canvas id="cMLen"></canvas></div></div><div><div class="cv" style="height:200px"><canvas id="cMWin"></canvas></div></div></div>
    <div class="mut" style="font-size:12px;margin-top:6px">${L.slice(-12).reverse().map(g=>`${hm(g.t0)} ${g.ended?"■ "+esc(g.title):"<span style='color:#c44536'>끊김</span>"}`).join(" · ")}</div>`;
   el.querySelector("[data-close]").onclick=()=>{sel.mode=null;draw()};
