@@ -1,0 +1,229 @@
+// 꾹꾹 대기실 기록 — 대시보드 탭.
+// Counts only the kids: drops my connections (📍 mark or my nicknames, and everything those connections logged),
+// games I was in, test rooms (zz…), and everything before REAL_FROM (all of that was my own testing).
+(function(){
+const REAL_FROM=new Date("2026-12-14T00:00:00+09:00").getTime();
+const BOTS=new Set(["봇 뭉치","봇 콩떡","봇 호떡","봇 감자","봇 두유","봇 깨비","봇 몽실","봇 쫀득","봇 꿀떡","봇 만두"]);
+const MN={"soccer":"⚽ 축구","race":"🏁 빨리 오르기","bomb":"💣 폭탄 돌리기","crown":"👑 왕관 쟁탈","hoops":"🏀 농구","sumo":"🥊 밀어내기","dodge":"💩 똥피하기","tag":"🏃 술래잡기","gems":"💎 보석 쟁탈전","race2":"🏎️ 장애물 레이스","hex":"🟨 사라지는 발판","ox":"⭕ OX 퀴즈","catch":"🎨 캐치마인드","liar":"🤥 라이어 게임","liar2":"🖌️ 라이어 그림","tail":"🦊 꼬리잡기","rope":"🪢 줄넘기","meteor":"☄️ 운석 생존","party":"🎉 파티 모드","hide":"🔦 숨바꼭질","bumper":"🚗 범퍼카","zombie":"🧟 좀비 술래","paint":"🎨 땅따먹기","cops":"👮 경찰과 도둑","bomber":"💧 물풍선","rlgl":"🌸 무궁화꽃","props":"🪑 프롭헌트","glass":"🥛 유리다리","lava":"🌋 차오르는 용암","koth":"⛰ 왕의 언덕","sqtug":"🪢 줄다리기","sqmingle":"💃 짝짓기","sqglass":"🥛 유리다리 (탑다운)","sqduel":"🦑 오징어 결투","sqs":"🦑 오징어게임","tank":"🛡 탱크 결투","west":"🤠 서부 결투","lms":"🕵 라스트 맨 스탠딩","maze":"🧭 미로 탈출","brt":"🏆 배틀로얄","bp":"🪂 배틀로얄 (플랫포머)","trs":"👑 왕관 쟁탈","bus":"🚌 막차","obby":"🏁 우당탕 레이스","chicken":"🐔 함정 설치 레이스","kart":"🏎️ 꾹꾹 카트","tsoc":"🥅 탑다운 축구","mole":"🔨 두더지 밟기","frz":"🧊 얼음땡","snap":"📸 찰칵","bal":"🎈 풍선 지키기","curl":"🥌 꾹꾹 컬링","memo":"🧠 색깔 기억 발판","train":"🐥 꾹꾹 기차","mine":"⛏ 보물 광산","wall":"🧱 다가오는 벽","disas":"🌪 재난 생존","relay":"🏃 팀 릴레이","dball":"🏐 피구","lobby":"대기실"};
+const mname=m=>MN[m]||m;window.kkMN=MN;
+const PAL=["#6b4cff","#ff7a59","#21b38a","#f4b400","#e2477f","#3a9bdc","#8d6e63","#9c5de0","#56a83a","#ff9f1c","#2ec4b6","#c44536"];
+const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
+const col=s=>PAL[hash(s)%PAL.length];
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const hm=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const dkey=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()}`};
+const dlabel=k=>{const [m,d]=k.split("/").map(Number),y=new Date().getFullYear();const w="일월화수목금토"[new Date(y,m-1,d).getDay()];return `${k} (${w})`};
+const isBot=n=>BOTS.has(n);
+const fmtMin=s=>s>=3600?`${Math.floor(s/3600)}시간 ${Math.round(s%3600/60)}분`:`${Math.round(s/60)}분`;
+let sel={day:null,mode:null,kid:null},charts={},lastRows=[];
+
+// ---------- data ----------
+function prep(rows){
+  const mine=window.kkMyNames?window.kkMyNames():new Set();
+  const meWho=new Set(rows.filter(x=>x.data&&(x.data.me||(x.data.n&&mine.has(x.data.n)))).map(x=>x.who));
+  const roomF=$("room").value;
+  let R=rows.filter(x=>x.ts>=REAL_FROM&&!/^zz/.test(x.room)&&!meWho.has(x.who)&&(!roomF||x.room===roomF)).sort((a,b)=>a.ts-b.ts);
+  // games: pair each start with the end that follows it in the same room
+  const games=[],open={};
+  for(const x of R){const d=x.data||{};
+    if(x.kind==="start"){if(open[x.room])open[x.room].next=x.ts;const g={room:x.room,m:d.m,t0:x.ts,t1:null,sec:null,ended:false,res:[],players:d.players||0,title:""};games.push(g);open[x.room]=g}
+    else if(x.kind==="end"){const g=open[x.room];if(g&&g.m===d.m&&!g.ended&&!g.next){g.ended=true;g.t1=x.ts;g.sec=d.sec;g.res=d.res||[];g.title=d.title||"";open[x.room]=null}}}
+  for(const g of games){if(!g.t1)g.t1=Math.min(g.next||Infinity,g.t0+90e3,Date.now())}
+  // games with me in the results are mine, not the kids'
+  const G=games.filter(g=>!g.res.some(r=>mine.has(r.n)));
+  // replay: after a finished game, the next game in that room within 3 min is the same mode
+  const byRoom={};for(const g of G)(byRoom[g.room]||(byRoom[g.room]=[])).push(g);
+  for(const l of Object.values(byRoom))for(let i=0;i<l.length;i++){const g=l[i],n=l[i+1];g.replay=g.ended&&n&&n.t0-g.t1<180e3?n.m===g.m:null}
+  for(const g of G){const w=g.res[0];g.winner=w?w.n:null;g.kidWin=w?!isBot(w.n)&&!/팀/.test(g.title):null;if(/팀 우승/.test(g.title))g.kidWin=null}
+  // sessions: join → its leave (same connection); still-open joins run to now
+  const S=[],openJ={};
+  for(const x of R){if(x.kind==="join")openJ[x.who+"|"+x.room]=x;
+    if(x.kind==="leave"){const j=openJ[x.who+"|"+x.room];const sec=(x.data&&x.data.sec)||0;S.push({n:(x.data&&x.data.n)||(j&&j.data.n)||"?",room:x.room,t0:j?j.ts:x.ts-sec*1e3,t1:x.ts});delete openJ[x.who+"|"+x.room]}}
+  const now=Date.now();for(const j of Object.values(openJ))if(now-j.ts<3*3600e3)S.push({n:j.data.n,room:j.room,t0:j.ts,t1:now,live:true});
+  const chats=R.filter(x=>x.kind==="chat");
+  return {R,G,S,chats};
+}
+const inDay=(t0,t1,k)=>{if(!k)return true;return dkey(t0)===k||dkey(t1)===k};
+
+// ---------- layout ----------
+function shell(){
+  const el=$("dash");if(el.dataset.ready)return;el.dataset.ready=1;
+  el.innerHTML=`<div id="dfil" class="dfil"></div><div id="dkpi" class="kpi"></div>
+  <div class="grid">
+   <div class="card wide"><h3>일별 <small>막대: 아이 · 선: 판 · 클릭: 그날만 보기</small></h3><div class="cv" style="height:220px"><canvas id="cDay"></canvas></div></div>
+   <div class="card wide"><h3 id="hLive">동시 접속</h3><div class="cv" style="height:200px"><canvas id="cLive"></canvas></div></div>
+   <div class="card wide"><h3 id="hGantt">누가 언제 · 어느 방</h3><div id="gantt" class="gantt"></div></div>
+   <div class="card"><h3>게임 인기 <small>클릭: 게임 상세</small></h3><div class="cv" id="popWrap"><canvas id="cPop"></canvas></div></div>
+   <div class="card"><h3>재미 지도 <small>오른쪽 위일수록 인기 · 원 크기: 평균 인원</small></h3><div class="cv" style="height:340px"><canvas id="cFun"></canvas></div></div>
+   <div class="card wide" id="mdet" hidden></div>
+   <div class="card"><h3>요일 × 시간 <small>놀이 시간(분)</small></h3><div id="heat" class="heat"></div></div>
+   <div class="card"><h3>한 번 들어와서 머문 시간</h3><div class="cv" style="height:220px"><canvas id="cStay"></canvas></div></div>
+   <div class="card"><h3>아이별 놀이 시간 <small>클릭: 그 아이만 강조</small></h3><div class="cv" id="kidWrap"><canvas id="cKid"></canvas></div></div>
+   <div class="card"><h3>우승 · 아이 vs 봇</h3><div class="cv" style="height:240px"><canvas id="cWin"></canvas></div></div>
+   <div class="card"><h3>새로 온 아이 vs 다시 온 아이</h3><div class="cv" style="height:220px"><canvas id="cNew"></canvas></div></div>
+   <div class="card"><h3>판 시작 → 끝까지</h3><div class="cv" style="height:220px"><canvas id="cEnd"></canvas></div></div>
+  </div><p class="mut" style="font-size:12px;margin-top:14px">제외: 내 접속(📍 표시·내 닉네임)·내가 낀 판·테스트 방(zz…)·12/14 이전(내 테스트) · 봇은 아이 수에서 빠짐</p>`;
+}
+function mk(id,cfg){if(charts[id])charts[id].destroy();const c=$(id);if(!c)return;charts[id]=new Chart(c,cfg);return charts[id]}
+function chips(){
+  const f=[];if(sel.day)f.push(`<span class="chip">📅 ${esc(dlabel(sel.day))} <b data-x="day">×</b></span>`);if(sel.mode)f.push(`<span class="chip">🎮 ${esc(mname(sel.mode))} <b data-x="mode">×</b></span>`);if(sel.kid)f.push(`<span class="chip">🙂 ${esc(sel.kid)} <b data-x="kid">×</b></span>`);
+  $("dfil").innerHTML=f.length?f.join("")+`<span class="mut" style="font-size:12px">칩 × : 필터 해제</span>`:`<span class="mut" style="font-size:12px">전체 기간 · 그래프 클릭으로 좁혀 보기</span>`;
+  $("dfil").querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{sel[b.dataset.x]=null;draw()});
+}
+
+// ---------- draw ----------
+function draw(){
+  if(typeof Chart==="undefined"){$("dash").innerHTML='<p class="msg">그래프 라이브러리 로딩 실패</p>';return}
+  shell();chips();
+  const {G:allG,S:allS}=prep(lastRows);
+  const G=allG.filter(g=>inDay(g.t0,g.t1,sel.day)),S=allS.filter(s=>inDay(s.t0,s.t1,sel.day));
+  const kidS=S.filter(s=>!isBot(s.n));
+  const kids=new Set(kidS.map(s=>s.n)),playSec=kidS.reduce((a,s)=>a+(s.t1-s.t0)/1e3,0),fin=G.filter(g=>g.ended).length;
+  const rp=G.filter(g=>g.replay!=null),rpRate=rp.length?Math.round(rp.filter(g=>g.replay).length/rp.length*100):0;
+  // peak concurrency (whole range of S)
+  const ev=[];for(const s of kidS){ev.push([s.t0,1]);ev.push([s.t1,-1])}ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let cur=0,peak=0;for(const e of ev){cur+=e[1];peak=Math.max(peak,cur)}
+  const stays=kidS.map(s=>(s.t1-s.t0)/1e3).sort((a,b)=>a-b),med=stays.length?stays[stays.length>>1]:0;
+  const live=allS.filter(s=>s.live&&!isBot(s.n));
+  $("dkpi").innerHTML=[
+    [kids.size,"아이"],[fmtMin(playSec),"총 놀이 시간"],[G.length,"판"],[G.length?Math.round(fin/G.length*100)+"%":"-","완주율"],[rpRate+"%","바로 다시 하기"],[peak,"최대 동시 접속"],[fmtMin(med),"머문 시간 (중간값)"],[live.length?`<span style="color:#21b38a">● ${live.length}</span>`:"0","지금 접속 중"]
+  ].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join("");
+
+  // 1) daily
+  const days={};for(const s of allS.filter(s=>!isBot(s.n))){const k=dkey(s.t0);(days[k]||(days[k]={kids:new Set(),g:0,sec:0})).kids.add(s.n);days[k].sec+=(s.t1-s.t0)/1e3}
+  for(const g of allG){const k=dkey(g.t0);(days[k]||(days[k]={kids:new Set(),g:0,sec:0})).g++}
+  const dk=Object.keys(days).sort((a,b)=>{const [m1,d1]=a.split("/").map(Number),[m2,d2]=b.split("/").map(Number);return m1-m2||d1-d2});
+  mk("cDay",{type:"bar",data:{labels:dk.map(dlabel),datasets:[
+    {type:"bar",label:"아이",data:dk.map(k=>days[k].kids.size),backgroundColor:dk.map(k=>!sel.day||sel.day===k?"#6b4cff":"#d9d1ff"),borderRadius:6,maxBarThickness:56,yAxisID:"y",order:2},
+    {type:"line",label:"판",data:dk.map(k=>days[k].g),borderColor:"#ff7a59",backgroundColor:"#ff7a59",tension:.3,yAxisID:"y2",pointRadius:5,order:1}]},
+    options:{responsive:true,maintainAspectRatio:false,onClick:(e,a)=>{if(a.length){const k=dk[a[0].index];sel.day=sel.day===k?null:k;draw()}},
+      plugins:{tooltip:{callbacks:{afterBody:it=>{const k=dk[it[0].dataIndex];return `놀이 시간: ${fmtMin(days[k].sec)}\n아이: ${[...days[k].kids].join(", ")}`}}}},
+      scales:{y:{beginAtZero:true,ticks:{precision:0},title:{display:true,text:"아이"}},y2:{beginAtZero:true,position:"right",grid:{display:false},ticks:{precision:0},title:{display:true,text:"판"}}}}});
+
+  // 2) live concurrency for one day (selected, else latest)
+  const ld=sel.day||dk[dk.length-1];$("hLive").innerHTML=`동시 접속 <small>${ld?esc(dlabel(ld)):""} · 방별 색</small>`;
+  const dS=allS.filter(s=>!isBot(s.n)&&inDay(s.t0,s.t1,ld));
+  if(dS.length){
+    const lo=Math.floor(Math.min(...dS.map(s=>s.t0))/60e3)*60e3-10*60e3,hi=Math.max(...dS.map(s=>s.t1))+10*60e3,step=60e3;
+    const rooms=[...new Set(dS.map(s=>s.room))],xs=[];for(let t=lo;t<=hi;t+=step)xs.push(t);
+    mk("cLive",{type:"line",data:{labels:xs.map(hm),datasets:rooms.map(r=>({label:r==="main"?"main (기본방)":"방 "+r,data:xs.map(t=>dS.filter(s=>s.room===r&&s.t0<=t&&s.t1>t).length),borderColor:col(r),backgroundColor:col(r)+"55",fill:true,stepped:true,pointRadius:0,borderWidth:1.5}))},
+      options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
+        plugins:{tooltip:{callbacks:{footer:it=>{const t=xs[it[0].dataIndex];const who=dS.filter(s=>s.t0<=t&&s.t1>t).map(s=>s.n);return who.length?"접속: "+[...new Set(who)].join(", "):""}}}},
+        scales:{x:{ticks:{maxTicksLimit:14,autoSkip:true}},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+  } else mk("cLive",{type:"line",data:{labels:[],datasets:[]}});
+
+  // 3) gantt: rooms' game strips + each kid's sessions for that day
+  gantt(ld,allG,allS);
+
+  // 4) popularity
+  const M={};for(const g of G){const v=M[g.m]||(M[g.m]={n:0,e:0,sec:0,rp:0,rpn:0,pl:0,kw:0,bw:0});v.n++;if(g.ended){v.e++;v.sec+=g.sec||0}v.pl+=g.players;if(g.replay!=null){v.rpn++;if(g.replay)v.rp++}if(g.kidWin===true)v.kw++;if(g.kidWin===false)v.bw++}
+  const mk_=Object.keys(M).sort((a,b)=>M[b].n-M[a].n);
+  $("popWrap").style.height=Math.max(160,mk_.length*24+40)+"px";
+  mk("cPop",{type:"bar",data:{labels:mk_.map(mname),datasets:[
+    {label:"끝까지",data:mk_.map(m=>M[m].e),backgroundColor:mk_.map(m=>!sel.mode||sel.mode===m?"#6b4cff":"#d9d1ff"),borderRadius:4},
+    {label:"중간에 끊김",data:mk_.map(m=>M[m].n-M[m].e),backgroundColor:"#ffcbb8",borderRadius:4}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,onClick:(e,a)=>{if(a.length){const m=mk_[a[0].index];sel.mode=sel.mode===m?null:m;draw()}},
+      plugins:{tooltip:{callbacks:{afterBody:it=>{const v=M[mk_[it[0].dataIndex]];return `완주율: ${Math.round(v.e/v.n*100)}%\n평균 길이: ${v.e?Math.round(v.sec/v.e)+"초":"-"}\n바로 다시: ${v.rpn?Math.round(v.rp/v.rpn*100)+"%":"-"}`}}}},
+      scales:{x:{stacked:true,ticks:{precision:0}},y:{stacked:true}}}});
+
+  // 5) fun map
+  const fm=mk_.filter(m=>M[m].rpn>0);
+  mk("cFun",{type:"bubble",data:{datasets:fm.map(m=>({label:mname(m),data:[{x:M[m].n,y:Math.round(M[m].rp/M[m].rpn*100),r:5+Math.min(18,(M[m].pl/M[m].n)*2.2),m}],backgroundColor:col(m)+"aa",borderColor:col(m)}))},
+    options:{responsive:true,maintainAspectRatio:false,onClick:(e,a)=>{if(a.length){const m=fm[a[0].datasetIndex];sel.mode=sel.mode===m?null:m;draw()}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>{const m=fm[c.datasetIndex],v=M[m];return `${mname(m)} · ${v.n}판 · 바로 다시 ${c.raw.y}% · 평균 ${(v.pl/v.n).toFixed(1)}명`}}}},
+      scales:{x:{beginAtZero:true,suggestedMax:Math.max(4,...fm.map(m=>M[m].n))*1.15+1,title:{display:true,text:"판 수"},ticks:{precision:0}},y:{min:-12,max:112,title:{display:true,text:"바로 다시 하기 %"},ticks:{callback:v=>v>=0&&v<=100?v+"%":""}}}},
+    plugins:[{id:"lbl",afterDatasetsDraw(c){const x=c.ctx,box=[],ca=c.chartArea;x.save();x.font="11px system-ui";x.fillStyle="#2b1f4f";
+      const ord=c.data.datasets.map((d,i)=>i).sort((a,b)=>c.data.datasets[b].data[0].x-c.data.datasets[a].data[0].x);
+      for(const i of ord){const p=c.getDatasetMeta(i).data[0];if(!p)continue;const t=c.data.datasets[i].label.replace(/^\S+\s/,""),w=x.measureText(t).width,r=p.options.radius;
+        for(const [lx,ly] of [[p.x+r+3,p.y+4],[p.x-r-3-w,p.y+4],[p.x-w/2,p.y-r-4],[p.x-w/2,p.y+r+12]]){const b=[lx,ly-10,lx+w,ly+2];if(lx<ca.left||lx+w>ca.right)continue;if(box.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;box.push(b);x.fillText(t,lx,ly);break}}
+      x.restore()}}]});
+
+  // 6) mode detail
+  modeDetail(G,M);
+
+  // 7) heatmap weekday × hour (whole range)
+  heat(allS.filter(s=>!isBot(s.n)));
+
+  // 8) stay distribution
+  const bins=[[0,60,"1분 미만"],[60,300,"1~5분"],[300,900,"5~15분"],[900,1800,"15~30분"],[1800,3600,"30~60분"],[3600,1e9,"1시간+"]];
+  mk("cStay",{type:"bar",data:{labels:bins.map(b=>b[2]),datasets:[{label:"접속",data:bins.map(b=>stays.filter(s=>s>=b[0]&&s<b[1]).length),backgroundColor:["#ffcbb8","#ffb199","#c9bcff","#a593ff","#7d66ff","#6b4cff"],borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+
+  // 9) per kid
+  const K={};for(const s of kidS){const v=K[s.n]||(K[s.n]={sec:0,rooms:new Set()});v.sec+=(s.t1-s.t0)/1e3;v.rooms.add(s.room)}
+  const kw={};for(const g of G)if(g.winner&&!isBot(g.winner))kw[g.winner]=(kw[g.winner]||0)+1;
+  const kn=Object.keys(K).sort((a,b)=>K[b].sec-K[a].sec);
+  $("kidWrap").style.height=Math.max(140,kn.length*30+40)+"px";
+  mk("cKid",{type:"bar",data:{labels:kn,datasets:[{label:"놀이 시간(분)",data:kn.map(n=>Math.round(K[n].sec/60)),backgroundColor:kn.map(n=>!sel.kid||sel.kid===n?col(n):"#e4dccd"),borderRadius:6}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,onClick:(e,a)=>{if(a.length){const n=kn[a[0].index];sel.kid=sel.kid===n?null:n;draw()}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`${c.raw}분`,afterLabel:c=>{const n=kn[c.dataIndex];return `우승 ${kw[n]||0}번 · 방 ${K[n].rooms.size}곳`}}}},scales:{x:{beginAtZero:true,title:{display:true,text:"분"}}}}});
+
+  // 10) wins kid vs bot vs team
+  const kidW=G.filter(g=>g.kidWin===true).length,botW=G.filter(g=>g.kidWin===false).length,teamW=G.filter(g=>g.ended&&g.kidWin===null).length;
+  mk("cWin",{type:"doughnut",data:{labels:["아이 우승","봇 우승","팀전·기타"],datasets:[{data:[kidW,botW,teamW],backgroundColor:["#6b4cff","#ffb199","#e4dccd"],borderWidth:2,borderColor:"#fffaf2"}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:"58%",plugins:{legend:{position:"right"}}}});
+
+  // 11) new vs returning per day
+  const seen=new Set(),nr=dk.map(k=>{const ks=[...days[k].kids];const n=ks.filter(x=>!seen.has(x));ks.forEach(x=>seen.add(x));return {n:n.length,r:ks.length-n.length,names:n}});
+  mk("cNew",{type:"bar",data:{labels:dk.map(dlabel),datasets:[{label:"처음",data:nr.map(v=>v.n),backgroundColor:"#21b38a",borderRadius:4,maxBarThickness:56},{label:"다시 옴",data:nr.map(v=>v.r),backgroundColor:"#6b4cff",borderRadius:4,maxBarThickness:56}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{tooltip:{callbacks:{afterBody:it=>{const v=nr[it[0].dataIndex];return v.names.length?"처음: "+v.names.join(", "):""}}}},scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+
+  // 12) completion funnel by hour of day
+  const hrs=[...Array(24).keys()].filter(h=>G.some(g=>new Date(g.t0).getHours()===h));
+  mk("cEnd",{type:"bar",data:{labels:hrs.map(h=>h+"시"),datasets:[{label:"끝까지",data:hrs.map(h=>G.filter(g=>g.ended&&new Date(g.t0).getHours()===h).length),backgroundColor:"#6b4cff",borderRadius:4},{label:"중간에 끊김",data:hrs.map(h=>G.filter(g=>!g.ended&&new Date(g.t0).getHours()===h).length),backgroundColor:"#ffcbb8",borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
+}
+
+function modeDetail(G,M){
+  const el=$("mdet");if(!sel.mode||!M[sel.mode]){el.hidden=true;return}el.hidden=false;
+  const m=sel.mode,v=M[m],L=G.filter(g=>g.m===m),E=L.filter(g=>g.ended);
+  const wins={};for(const g of E)if(g.winner){const k=/팀 우승/.test(g.title)?g.title.replace(/^\S+\s/,"").replace(/!$/,""):g.winner;wins[k]=(wins[k]||0)+1}
+  const wk=Object.keys(wins).sort((a,b)=>wins[b]-wins[a]).slice(0,8);
+  el.innerHTML=`<h3>${esc(mname(m))} 상세 <small><b data-close style="cursor:pointer">닫기 ×</b></small></h3>
+   <div class="kpi" style="margin-top:4px"><div><b>${v.n}</b><small>판</small></div><div><b>${Math.round(v.e/v.n*100)}%</b><small>완주율</small></div><div><b>${v.e?Math.round(v.sec/v.e)+"초":"-"}</b><small>평균 길이</small></div><div><b>${v.rpn?Math.round(v.rp/v.rpn*100)+"%":"-"}</b><small>바로 다시 하기</small></div><div><b>${(v.pl/v.n).toFixed(1)}</b><small>평균 인원 (봇 포함)</small></div></div>
+   <div class="grid" style="margin-top:8px"><div><div class="cv" style="height:200px"><canvas id="cMLen"></canvas></div></div><div><div class="cv" style="height:200px"><canvas id="cMWin"></canvas></div></div></div>
+   <div class="mut" style="font-size:12px;margin-top:6px">${L.slice(-12).reverse().map(g=>`${hm(g.t0)} ${g.ended?"■ "+esc(g.title):"<span style='color:#c44536'>끊김</span>"}`).join(" · ")}</div>`;
+  el.querySelector("[data-close]").onclick=()=>{sel.mode=null;draw()};
+  mk("cMLen",{type:"bar",data:{labels:E.map(g=>hm(g.t0)),datasets:[{label:"판 길이(초)",data:E.map(g=>g.sec),backgroundColor:E.map(g=>g.kidWin===false?"#ffb199":"#6b4cff"),borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:"판마다 길이 (주황: 봇 우승)"},tooltip:{callbacks:{afterLabel:c=>E[c.dataIndex].title}}},scales:{y:{beginAtZero:true}}}});
+  mk("cMWin",{type:"bar",data:{labels:wk,datasets:[{label:"우승",data:wk.map(k=>wins[k]),backgroundColor:wk.map(k=>isBot(k)?"#ffb199":col(k)),borderRadius:4}]},
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:"우승 횟수"}},scales:{x:{beginAtZero:true,ticks:{precision:0}}}}});
+}
+
+function heat(S){
+  const H=Array.from({length:7},()=>Array(24).fill(0));
+  for(const s of S){for(let t=s.t0;t<s.t1;){const d=new Date(t),nx=new Date(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours()+1).getTime(),e=Math.min(nx,s.t1);H[(d.getDay()+6)%7][d.getHours()]+=(e-t)/60e3;t=e}}
+  const mx=Math.max(1,...H.flat()),hs=[...Array(17).keys()].map(i=>i+7);
+  let h=`<div class="hrow"><span></span>${hs.map(x=>`<span class="hh">${x%3===0?x:""}</span>`).join("")}</div>`;
+  "월화수목금토일".split("").forEach((w,i)=>{h+=`<div class="hrow"><span class="hw">${w}</span>${hs.map(x=>{const v=H[i][x],a=v?(.15+.85*v/mx):0;return `<span class="hc" style="background:${v?`rgba(107,76,255,${a.toFixed(2)})`:"#f1ebe0"}" data-t="${w}요일 ${x}시 · ${Math.round(v)}분"></span>`}).join("")}</div>`});
+  const el=$("heat");el.innerHTML=h+`<div id="htip" class="mut" style="font-size:12px;height:18px;margin-top:4px">칸 위에 올리면 시간</div>`;
+  el.querySelectorAll(".hc").forEach(c=>{c.onmouseenter=c.onclick=()=>{$("htip").textContent=c.dataset.t}});
+}
+
+function gantt(day,G,S){
+  $("hGantt").innerHTML=`누가 언제 · 어느 방 <small>${day?esc(dlabel(day)):""} · 위: 방마다 한 판씩 · 아래: 아이마다 접속</small>`;
+  const el=$("gantt"),g=G.filter(x=>inDay(x.t0,x.t1,day)),s=S.filter(x=>!isBot(x.n)&&inDay(x.t0,x.t1,day));
+  if(!s.length&&!g.length){el.innerHTML='<p class="mut">기록 없음</p>';return}
+  const lo=Math.min(...s.map(x=>x.t0),...g.map(x=>x.t0))-5*60e3,hi=Math.max(...s.map(x=>x.t1),...g.map(x=>x.t1))+5*60e3;
+  const rooms=[...new Set(g.map(x=>x.room))],kids=[...new Set(s.map(x=>x.n))];
+  const nar=(el.clientWidth||900)<600,LW=nar?86:118,W=Math.max(320,el.clientWidth||900),RH=22,top=22,rows=rooms.length+kids.length,H=top+rows*RH+(rooms.length?10:0)+6;
+  const X=t=>LW+(t-lo)/(hi-lo)*(W-LW-8);
+  let svg=`<svg width="${W}" height="${H}" style="display:block">`;
+  // hour/half-hour ticks
+  const step=(hi-lo)>4*3600e3?3600e3:(hi-lo)>90*60e3?30*60e3:10*60e3;
+  for(let t=Math.ceil(lo/step)*step;t<hi;t+=step)svg+=`<line x1="${X(t)}" x2="${X(t)}" y1="${top-4}" y2="${H}" stroke="#eee5d6"/><text x="${X(t)}" y="12" font-size="10" text-anchor="middle" fill="#7a6f8f">${hm(t)}</text>`;
+  let y=top;
+  for(const r of rooms){svg+=`<text x="4" y="${y+15}" font-size="11" fill="${col(r)}" font-weight="600">${esc(r==="main"?"main 방":"방 "+r)}</text>`;
+    for(const x of g.filter(q=>q.room===r)){const x0=X(x.t0),w=Math.max(2,X(x.t1)-x0);svg+=`<rect class="gt" x="${x0}" y="${y+3}" width="${w}" height="${RH-6}" rx="3" fill="${col(x.m)}" opacity="${x.ended?1:.35}" data-t="${esc(hm(x.t0)+" "+mname(x.m)+(x.ended?" · "+x.sec+"초 · "+x.title:" · 끊김"))}" data-m="${esc(x.m)}"/>`}
+    y+=RH}
+  if(rooms.length){svg+=`<line x1="0" x2="${W}" y1="${y+5}" y2="${y+5}" stroke="#e4dccd"/>`;y+=10}
+  for(const k of kids){const dim=sel.kid&&sel.kid!==k;svg+=`<text x="4" y="${y+15}" font-size="12" fill="${dim?"#c9bfae":"#2b1f4f"}">${esc(k.length>(nar?6:8)?k.slice(0,nar?6:8)+"…":k)}</text>`;
+    for(const x of s.filter(q=>q.n===k)){const x0=X(x.t0),w=Math.max(3,X(x.t1)-x0);svg+=`<rect class="gt" x="${x0}" y="${y+4}" width="${w}" height="${RH-8}" rx="7" fill="${col(x.room)}" opacity="${dim?.18:.85}" data-t="${esc(k+" · "+(x.room==="main"?"main 방":"방 "+x.room)+" · "+hm(x.t0)+"~"+(x.live?"지금":hm(x.t1))+" · "+fmtMin((x.t1-x.t0)/1e3))}"/>`}
+    y+=RH}
+  svg+="</svg>";
+  el.innerHTML=`<div style="overflow-x:auto">${svg}</div><div id="gtip" class="mut" style="font-size:12px;min-height:18px">막대 위에 올리면 내용 · 판 막대 클릭: 게임 상세</div>`;
+  el.querySelectorAll(".gt").forEach(r=>{r.onmouseenter=()=>{$("gtip").textContent=r.dataset.t};r.onclick=()=>{$("gtip").textContent=r.dataset.t;if(r.dataset.m){sel.mode=r.dataset.m;draw();$("mdet").scrollIntoView({behavior:"smooth",block:"center"})}}});
+}
+
+window.kkDash={render(rows){lastRows=rows;if(!$("dash").hidden)draw()},show(){draw()}};
+let rt,lw=innerWidth;addEventListener("resize",()=>{if(Math.abs(innerWidth-lw)<40)return;lw=innerWidth;clearTimeout(rt);rt=setTimeout(()=>{if(!$("dash").hidden&&lastRows.length)draw()},250)});
+})();

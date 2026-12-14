@@ -15,6 +15,13 @@ table{width:100%;border-collapse:collapse;background:var(--card);border:1px soli
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:600;color:var(--mut);font-size:12px}th.n{text-align:right}
 td.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.scroll{max-height:520px;overflow:auto;border-radius:12px}
 .msg{color:#b00}
+.tabs{display:flex;gap:6px;margin:14px 0 4px}.tabs button{background:#fff;color:var(--ink);border-color:var(--line)}.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}.card.wide{grid-column:1/-1}
+.card h3{font-size:15px;margin:0 0 8px}.card h3 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}.cv{position:relative}
+.dfil{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;min-height:26px}.chip{background:#ece6ff;border-radius:99px;padding:3px 10px;font-size:13px}.chip b{cursor:pointer;margin-left:4px;color:var(--acc)}
+.heat{font-size:11px}.hrow{display:grid;grid-template-columns:22px repeat(17,1fr);gap:3px;margin-bottom:3px}.hc{height:22px;border-radius:4px;cursor:default}.hc:hover{outline:2px solid var(--ink)}.hh{text-align:center;color:var(--mut)}.hw{color:var(--mut);line-height:22px}
+.gantt rect.gt{cursor:pointer}.gantt rect.gt:hover{stroke:#2b1f4f;stroke-width:1.5}
+@media (max-width:720px){.grid{grid-template-columns:1fr}.w{padding:12px 10px 50px}}
 </style></head><body><div class="w">
 <h1>꾹꾹 대기실 기록</h1>
 <div class="bar">
@@ -25,11 +32,15 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.s
   <input id="mynames" placeholder="내 닉네임 (쉼표로 여러 개)" style="width:190px" title="이 닉네임으로 남은 기록도 '나'로 봐 (예전 기록 포함)"><label class="mut"><input type="checkbox" id="nome" checked> 나 빼고 보기</label><button class="g" id="markme" title="지금 이 브라우저와 지금 쓰는 인터넷(와이파이)에서 들어온 접속을 기록에 '나'로 표시해">📍 여기를 '나'로 표시</button>
   <span id="st" class="mut"></span>
 </div>
-<div id="out"></div>
+<div class="tabs"><button id="tDash" class="on">📊 대시보드</button><button id="tRaw">📋 표·타임라인</button></div>
+<div id="dash"><p class="mut" style="margin-top:14px">키 넣고 불러오기</p></div><div id="out" hidden></div>
 </div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="logdash.js"></script>
 <script>
 const SERVER=(new URLSearchParams(location.search).get("server")||"https://ggukgguk-relay.jungmin4425.workers.dev").replace(/^ws/,"http");
 const MODE={soccer:"축구",race:"빨리 오르기",bomb:"폭탄 돌리기",hoops:"농구",sumo:"스모",dodge:"피하기",crown:"왕관 뺏기",bus:"버스",chicken:"치킨",hide:"숨바꼭질",zombie:"좀비",lobby:"대기실"};
+if(window.kkMN)Object.assign(MODE,kkMN);
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let rows=[];try{$("key").value=localStorage.getItem("kk-logkey")||""}catch(e){}
 const fmtT=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
@@ -39,16 +50,18 @@ $("load").onclick=async()=>{const key=$("key").value.trim();if(!key){$("st").tex
   try{const r=await fetch(`${SERVER}/logs?key=${encodeURIComponent(key)}&since=${since}&limit=20000`);if(!r.ok){$("st").textContent=r.status===403?"키가 틀렸어":"서버 오류 "+r.status;return}
     rows=await r.json();$("dl").disabled=!rows.length;const rooms=[...new Set(rows.map(x=>x.room))];$("room").innerHTML='<option value="">모든 방</option>'+rooms.map(x=>`<option>${esc(x)}</option>`).join("");$("st").textContent=`${rows.length}줄`;render()}
   catch(e){$("st").textContent="연결 실패: "+e.message}};
-$("room").onchange=render;$("nome").onchange=render;
+$("room").onchange=render;
+const tab=v=>{$("tDash").classList.toggle("on",v);$("tRaw").classList.toggle("on",!v);$("dash").hidden=!v;$("out").hidden=v;if(v&&rows.length)kkDash.show()};$("tDash").onclick=()=>tab(true);$("tRaw").onclick=()=>tab(false);$("nome").onchange=render;
 // earlier records (before the 📍 mark) carry no flag: a nickname list marks them too
-try{$("mynames").value=localStorage.getItem("kk-mynames")||""}catch(e){}
+try{$("mynames").value=localStorage.getItem("kk-mynames")||"민,민이"}catch(e){$("mynames").value="민,민이"}
 $("mynames").oninput=()=>{try{localStorage.setItem("kk-mynames",$("mynames").value)}catch(e){}render()};
 const myN=()=>new Set($("mynames").value.split(",").map(s=>s.trim()).filter(Boolean));
+window.kkMyNames=myN;
 const isMe=x=>!!(x.data&&(x.data.me||(x.data.n&&myN().has(x.data.n))));
 $("markme").onclick=async()=>{const key=$("key").value.trim();if(!key){$("st").textContent="키를 먼저 넣어줘";return}
   try{const r=await fetch(`${SERVER}/mark?key=${encodeURIComponent(key)}`);if(!r.ok){$("st").textContent=r.status===403?"키가 틀렸어":"오류 "+r.status;return}localStorage.setItem("kk-me","1");$("st").textContent="✅ 이 브라우저·이 와이파이에서 들어오면 '나'로 표시돼 (다른 곳에서도 한 번씩 눌러줘)"}catch(e){$("st").textContent="연결 실패"}};
 $("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,1)],{type:"application/json"}));a.download="ggukgguk-log.json";a.click()};
-function render(){const rf=$("room").value,nm=$("nome").checked,R=rows.filter(x=>(!rf||x.room===rf)&&!(nm&&isMe(x))),J=R.filter(x=>x.kind==="join"),L=R.filter(x=>x.kind==="leave"),S=R.filter(x=>x.kind==="start"),E=R.filter(x=>x.kind==="end"),C=R.filter(x=>x.kind==="chat");
+function render(){if(window.kkDash)kkDash.render(rows);const rf=$("room").value,nm=$("nome").checked,R=rows.filter(x=>(!rf||x.room===rf)&&!(nm&&isMe(x))),J=R.filter(x=>x.kind==="join"),L=R.filter(x=>x.kind==="leave"),S=R.filter(x=>x.kind==="start"),E=R.filter(x=>x.kind==="end"),C=R.filter(x=>x.kind==="chat");
   const names=new Set(J.map(x=>x.data.n).filter(Boolean)),mins=L.reduce((s,x)=>s+(x.data.sec||0),0)/60,peak=Math.max(0,...J.map(x=>x.data.in||0));
   // modes: started vs finished, average length, how many players
   const M={};for(const x of S){const k=x.data.m;(M[k]||(M[k]={s:0,e:0,sec:0,pl:0}));M[k].s++;M[k].pl+=x.data.players||0}
@@ -64,4 +77,5 @@ function render(){const rf=$("room").value,nm=$("nome").checked,R=rows.filter(x=
   <h2>모드별</h2><table><tr><th>모드</th><th class="n">시작</th><th class="n">끝까지</th><th class="n">완주율</th><th class="n">평균 길이</th><th class="n">평균 인원</th></tr>${mrows||'<tr><td colspan=6 class="mut">기록 없음</td></tr>'}</table>
   <h2>날짜별</h2><table><tr><th>날짜</th><th class="n">입장</th><th class="n">닉네임 수</th><th class="n">판</th><th class="n">채팅</th></tr>${drows}</table>
   <h2>타임라인 (최근 800줄)</h2><div class="scroll"><table>${feed}</table></div>`}
+if($("key").value)$("load").click();
 </script></body></html>
