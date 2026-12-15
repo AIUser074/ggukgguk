@@ -9,7 +9,7 @@ const TOPT={
   lava:["cap",[60,80,120],80],disas:["cap",[60,90,120,180],90],bumper:["cap",[60,90,150],150],
   hex:["cap",[60,120,180],180],rope:["cap",[60,120,180],180],meteor:["cap",[60,120,180],180],wall:["cap",[60,120,180],180],memo:["cap",[60,120,180],180],
   sqmingle:["cap",[120,180,240],240],sqglass:["cap",[60,120,180],180],west:["cap",[120,180,240],240],tank:["cap",[120,180,240],240],
-  ox:["cap",[120,180,300],300],obby:["cap",[120,180,240],240],kart:["cap",[180,240,300],300],chicken:["cap",[300,600,900],900]};
+  ox:["cap",[120,180,300],300],obby:["cap",[120,180,240],240],kart:["cap",[180,240,300],300],chicken:["cap",[150,180,300],180]};
 const CAP_BASE={};
 (function(){for(const m in TOPT){if(!MODES[m])continue;const [kind,vals,d]=TOPT[m],k="tm_"+m;XOPT[k]=d;if(G.opt[k]===undefined)G.opt[k]=d;
     MODES[m].opts=(MODES[m].opts||[]).filter(o=>o.k!==k).concat([{k,label:kind==="cap"?"제한 시간":"시간",vals,fmt:v=>v>=120&&v%60===0?v/60+"분":v+"초"}]);

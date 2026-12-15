@@ -4,7 +4,7 @@
 // Pieces stay for the rest of the game, so the course gets nastier every round. Points only count when SOME make it and
 // SOME don't. Finish +10, first +5, alone +5, every kill by your trap +3. First to 50 (or best after 10 rounds) wins.
 XKEYS.push("ch");XTOPICS.push("chp","chl","chf","chd");
-const CH={SAFE:320,CROWD:170,PICK:8000,PLACE:15000,RACE:35000,SCORE:5500,GO:2200,WIN:50,ROUNDS:10};
+const CH={SAFE:320,CROWD:170,PICK:6000,PLACE:11000,RACE:25000,SCORE:4000,GO:2000,WIN:30,ROUNDS:3};
 const CH_ITEMS={
   saw:{i:"🪚",n:"톱날",d:"왔다갔다 · 닿으면 아웃",w:24,kill:1,q:"Q 가로/세로"},
   ham:{i:"🔨",n:"흔들 망치",d:"휘둘러서 날려버림",w:22,kill:1},
@@ -197,7 +197,7 @@ addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"함정 설�
     if(s.ph==="race")for(const p of s.fin){const q=posOf(p);if(q){ctx.textAlign="center";outlined(ctx,s.fin[0]===p?"🥇":"🏁",q.x+PW/2,q.y-34,"#ffcf3d",22,FONT_D,4)}}},
   overlay(){const s=G.ch;if(!s)return;chVignette();const now=Date.now(),ps=allPeers(),el=now-s.t0;
     const order=ps.slice().sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0));ctx.fillStyle="rgba(18,13,34,.78)";roundRect(ctx,14,14,250,40+order.length*24,12);ctx.fill();ctx.textAlign="left";
-    outlined(ctx,`🐔 ${s.r}판 · ${CH.WIN}점 먼저`,26,40,"#ffcf3d",18,FONT_D,4);order.forEach((p,i)=>{const sc=s.sc[p]||0;ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(26,52+i*24,150,14);ctx.fillStyle=p===myPeer?"#ffcf3d":peerColor(p);ctx.fillRect(26,52+i*24,150*Math.min(1,sc/CH.WIN),14);
+    outlined(ctx,`🐔 ${s.r}/${CH.ROUNDS}판 · ${CH.WIN}점 먼저`,26,40,"#ffcf3d",18,FONT_D,4);order.forEach((p,i)=>{const sc=s.sc[p]||0;ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(26,52+i*24,150,14);ctx.fillStyle=p===myPeer?"#ffcf3d":peerColor(p);ctx.fillRect(26,52+i*24,150*Math.min(1,sc/CH.WIN),14);
       outlined(ctx,`${peerName(p).slice(0,6)} ${sc}`,182,64+i*24,"#fff",14,FONT_B,3)});
     ctx.textAlign="center";const bar=(dur,col)=>{const u=clamp(1-el/dur,0,1);ctx.fillStyle="rgba(0,0,0,.4)";ctx.fillRect(W/2-160,62,320,8);ctx.fillStyle=col;ctx.fillRect(W/2-160,62,320*u,8)};
     if(s.ph==="pick"){ctx.fillStyle="rgba(14,8,28,.6)";ctx.fillRect(0,0,W,H);outlined(ctx,"🎁 함정 고르기!",W/2,44,"#fff",30,FONT_D,6);bar(CH.PICK,"#ffcf3d");if(s.note)outlined(ctx,s.note,W/2,110,"#ff9a6e",20,FONT_D,5);const of=s.of[myPeer]||[],mine=s.pk[myPeer];
@@ -268,7 +268,7 @@ physics=function(b,dt,want){if(b!==me||!chOn())return _physCh(b,dt,want);const s
 // walls are solid from the sides (their top is a normal platform)
 function chWalls(prevX){const a=chArena();for(const w of a.walls){if(me.x+PW<=w.x+2||me.x>=w.x+w.w-2||me.y+PH<=w.y+4||me.y>=w.y+w.h)continue;
     const fromL=prevX+PW/2<w.x+w.w/2;me.x=fromL?w.x-PW+2:w.x+w.w-2;if(me.s==="tumble")me.vx=-me.vx*.4;else me.vx=0}}
-if(typeof HARD_CAP!=="undefined")HARD_CAP.chicken=900;
+if(typeof HARD_CAP!=="undefined")HARD_CAP.chicken=180;
 if(typeof MUS_OF!=="undefined")MUS_OF.chicken="obby";
 (function(){const g=MODE_GROUPS.find(g=>g[1].includes("obby"));if(g&&!g[1].includes("chicken"))g[1].push("chicken")})();
 
