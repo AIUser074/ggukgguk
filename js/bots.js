@@ -12,7 +12,7 @@ const lvl=()=>clamp(G.opt.bl??1,0,2);
 
 // ---------- roster (in G so a new host can bring them back) ----------
 function hostAddBot(){if(!isHost)return;G.bots=G.bots||[];if(G.bots.length>=8){toast("봇은 8명까지");return}
-  const used=new Set(G.bots.map(b=>b.n));const n=BOT_NAMES.find(x=>!used.has(x))||"봇 "+(G.bots.length+1);
+  const used=new Set(G.bots.map(b=>b.n).concat(allPeers().filter(p=>!isBot(p)).map(p=>peerName(p))));const n=BOT_NAMES.find(x=>!used.has(x))||"봇 "+(G.bots.length+1);
   let k=1;while(G.bots.some(b=>b.id==="~b"+k))k++;
   G.bots.push({id:"~b"+k,n,c:COLORS[Math.floor(Math.random()*COLORS.length)],hat:1+Math.floor(Math.random()*(HATS.length-1)),eye:Math.floor(Math.random()*EYES.length)});
   pushPresence(true);uiDirty();panelKey=""}

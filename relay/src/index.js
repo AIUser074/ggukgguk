@@ -172,7 +172,7 @@ export class Room extends DurableObject {
     if (G && typeof G === "object") {
       if (G.r !== g0.r && G.m && G.m !== "lobby" && G.ph === "play") { this.gT = Date.now(); this.log(a, "start", { m: G.m, mp: G.mp ?? null, r: G.r, players: G.n0 ?? null }); }
       if (G.ph === "end" && g0.ph !== "end" && G.res) {
-        const l = Array.isArray(G.res.l) ? G.res.l.slice(0, 8).map(x => ({ n: name(x && x.n), v: x && x.v != null ? String(x.v).slice(0, 20) : null })) : [];
+        const l = Array.isArray(G.res.l) ? G.res.l.slice(0, 8).map(x => { const o = { n: name(x && x.n), v: x && x.v != null ? String(x.v).slice(0, 20) : null }; if (x && x.b === 1) o.b = 1; return o; }) : [];
         this.log(a, "end", { m: G.m, r: G.r, sec: this.gT ? Math.round((Date.now() - this.gT) / 1000) : null, title: String(G.res.t || "").slice(0, 60), res: l });
       }
       this.g = { r: G.r, ph: G.ph, m: G.m };

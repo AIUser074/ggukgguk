@@ -137,7 +137,7 @@ function hostStart(){
 // bigger rooms get bigger maps (top-down maps scale their grid by this; ~same space per person)
 function mapScale(n){return n<=4?.85:n<=6?1:n<=9?1.15:n<=13?1.3:n<=18?1.45:1.6}
 const mapS=()=>clamp(+G.ms||1,.8,1.7);
-function hostEnd(res,title){G.ph="end";G.res={t:title,l:res};G.end=Date.now()+8000;pushPresence(true);uiDirty()}
+function hostEnd(res,title){const bn=new Set((G.bots||[]).map(b=>b.n)),hn=new Set(allPeers().filter(p=>!(typeof isBot==="function"&&isBot(p))).map(p=>peerName(p)));if(Array.isArray(res))res=res.map(x=>x&&bn.has(x.n)&&!hn.has(x.n)?Object.assign({},x,{b:1}):x);G.ph="end";G.res={t:title,l:res};G.end=Date.now()+8000;pushPresence(true);uiDirty()}
 function hostToLobby(){if(!isHost)return;Object.assign(G,{m:"lobby",ph:"free",r:G.r+1,res:null,bomb:null,crown:null,end:0,fin:[],out:[],ot:{},bk:null,sh:null});pushPresence(true);uiDirty()}
 function fixTeams(){ // keep picks, put newcomers on the smaller team, forget people who left
   const ps=allPeers();let ch=false;

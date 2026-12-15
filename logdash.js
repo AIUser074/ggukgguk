@@ -3,7 +3,6 @@
 // games I was in, test rooms (zz…), and everything before REAL_FROM (all of that was my own testing).
 (function(){
 const REAL_FROM=new Date("2026-12-14T00:00:00+09:00").getTime();
-const BOTS=new Set(["봇 뭉치","봇 콩떡","봇 호떡","봇 감자","봇 두유","봇 깨비","봇 몽실","봇 쫀득","봇 꿀떡","봇 만두"]);
 const MN={"soccer":"⚽ 축구","race":"🏁 빨리 오르기","bomb":"💣 폭탄 돌리기","crown":"👑 왕관 쟁탈","hoops":"🏀 농구","sumo":"🥊 밀어내기","dodge":"💩 똥피하기","tag":"🏃 술래잡기","gems":"💎 보석 쟁탈전","race2":"🏎️ 장애물 레이스","hex":"🟨 사라지는 발판","ox":"⭕ OX 퀴즈","catch":"🎨 캐치마인드","liar":"🤥 라이어 게임","liar2":"🖌️ 라이어 그림","tail":"🦊 꼬리잡기","rope":"🪢 줄넘기","meteor":"☄️ 운석 생존","party":"🎉 파티 모드","hide":"🔦 숨바꼭질","bumper":"🚗 범퍼카","zombie":"🧟 좀비 술래","paint":"🎨 땅따먹기","cops":"👮 경찰과 도둑","bomber":"💧 물풍선","rlgl":"🌸 무궁화꽃","props":"🪑 프롭헌트","glass":"🥛 유리다리","lava":"🌋 차오르는 용암","koth":"⛰ 왕의 언덕","sqtug":"🪢 줄다리기","sqmingle":"💃 짝짓기","sqglass":"🥛 유리다리 (탑다운)","sqduel":"🦑 오징어 결투","sqs":"🦑 오징어게임","tank":"🛡 탱크 결투","west":"🤠 서부 결투","lms":"🕵 라스트 맨 스탠딩","maze":"🧭 미로 탈출","brt":"🏆 배틀로얄","bp":"🪂 배틀로얄 (플랫포머)","trs":"👑 왕관 쟁탈","bus":"🚌 막차","obby":"🏁 우당탕 레이스","chicken":"🐔 함정 설치 레이스","kart":"🏎️ 꾹꾹 카트","tsoc":"🥅 탑다운 축구","mole":"🔨 두더지 밟기","frz":"🧊 얼음땡","snap":"📸 찰칵","bal":"🎈 풍선 지키기","curl":"🥌 꾹꾹 컬링","memo":"🧠 색깔 기억 발판","train":"🐥 꾹꾹 기차","mine":"⛏ 보물 광산","wall":"🧱 다가오는 벽","disas":"🌪 재난 생존","relay":"🏃 팀 릴레이","dball":"🏐 피구","lobby":"대기실"};
 const mname=m=>MN[m]||m;window.kkMN=MN;
 const PAL=["#6b4cff","#ff7a59","#21b38a","#f4b400","#e2477f","#3a9bdc","#8d6e63","#9c5de0","#56a83a","#ff9f1c","#2ec4b6","#c44536"];
@@ -14,7 +13,9 @@ const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,
 const hm=ts=>{const d=new Date(ts);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 const dkey=ts=>{const d=new Date(ts);return `${d.getMonth()+1}/${d.getDate()}`};
 const dlabel=k=>{const [m,d]=k.split("/").map(Number),y=new Date().getFullYear();const w="일월화수목금토"[new Date(y,m-1,d).getDay()];return `${k} (${w})`};
-const isBot=n=>BOTS.has(n);
+// bots never connect, so joins/leaves are always people. In game results a bot is tagged b:1 (new logs);
+// older results have no tag, so an entry with no connection in that room during the game counts as a bot.
+const rBot=r=>!!(r&&r.bot);
 const fmtMin=s=>s>=3600?`${Math.floor(s/3600)}시간 ${Math.round(s%3600/60)}분`:`${Math.round(s/60)}분`;
 let sel={day:null,mode:null,kid:null,adj:true},charts={},lastRows=[];
 
@@ -35,13 +36,15 @@ function prep(rows){
   // replay: after a finished game, the next game in that room within 3 min is the same mode
   const byRoom={};for(const g of G)(byRoom[g.room]||(byRoom[g.room]=[])).push(g);
   for(const l of Object.values(byRoom))for(let i=0;i<l.length;i++){const g=l[i],n=l[i+1];g.replay=g.ended&&n&&n.t0-g.t1<180e3?n.m===g.m:null}
-  for(const g of G){const w=g.res[0];g.winner=w?w.n:null;g.kidWin=w?!isBot(w.n)&&!/팀/.test(g.title):null;if(/팀 우승/.test(g.title))g.kidWin=null}
   // sessions: join → its leave (same connection); still-open joins run to now
   const S=[],openJ={};
   for(const x of R){if(x.kind==="join")openJ[x.who+"|"+x.room]=x;
     if(x.kind==="leave"){const j=openJ[x.who+"|"+x.room];const sec=(x.data&&x.data.sec)||0;S.push({n:(x.data&&x.data.n)||(j&&j.data.n)||"?",room:x.room,t0:j?j.ts:x.ts-sec*1e3,t1:x.ts});delete openJ[x.who+"|"+x.room]}}
   const now=Date.now();for(const j of Object.values(openJ))if(now-j.ts<3*3600e3)S.push({n:j.data.n,room:j.room,t0:j.ts,t1:now,live:true});
-  for(const g of G){const k=new Set(S.filter(s=>s.room===g.room&&s.t0<=g.t0+5e3&&s.t1>=g.t0&&!isBot(s.n)).map(s=>s.n));for(const r of g.res)if(r.n&&r.n!=="누군가"&&!isBot(r.n)&&!mine.has(r.n))k.add(r.n);g.kids=[...k]}
+  for(const g of G){const hum=new Set(S.filter(s=>s.room===g.room&&s.t0<=g.t1+5e3&&s.t1>=g.t0-5e3).map(s=>s.n));
+    for(const r of g.res)r.bot=r.b===1||(r.b==null&&!!r.n&&r.n!=="누군가"&&!hum.has(r.n));
+    const k=new Set(S.filter(s=>s.room===g.room&&s.t0<=g.t0+5e3&&s.t1>=g.t0).map(s=>s.n));for(const r of g.res)if(r.n&&r.n!=="누군가"&&!r.bot&&!mine.has(r.n))k.add(r.n);g.kids=[...k];
+    const w=g.res[0];g.winner=w?w.n:null;g.winBot=rBot(w);g.kidWin=w?!g.winBot&&!/팀/.test(g.title):null;if(/팀 우승/.test(g.title))g.kidWin=null}
   const chats=R.filter(x=>x.kind==="chat");
   return {R,G,S,chats};
 }
@@ -82,14 +85,14 @@ function draw(){
   shell();chips();
   const {G:allG,S:allS}=prep(lastRows);
   const G=allG.filter(g=>inDay(g.t0,g.t1,sel.day)),S=allS.filter(s=>inDay(s.t0,s.t1,sel.day));
-  const kidS=S.filter(s=>!isBot(s.n));
-  {const t={};for(const s of allS)if(!isBot(s.n))t[s.n]=(t[s.n]||0)+(s.t1-s.t0);for(const g of allG)for(const k of g.kids)if(!(k in t))t[k]=0;KC={};Object.keys(t).sort((a,b)=>t[b]-t[a]).forEach((k,i)=>KC[k]=KPAL[i%KPAL.length])}
+  const kidS=S;
+  {const t={};for(const s of allS)t[s.n]=(t[s.n]||0)+(s.t1-s.t0);for(const g of allG)for(const k of g.kids)if(!(k in t))t[k]=0;KC={};Object.keys(t).sort((a,b)=>t[b]-t[a]).forEach((k,i)=>KC[k]=KPAL[i%KPAL.length])}
   const kids=new Set(kidS.map(s=>s.n)),playSec=kidS.reduce((a,s)=>a+(s.t1-s.t0)/1e3,0),fin=G.filter(g=>g.ended).length;
   const rp=G.filter(g=>g.replay!=null),rpRate=sel.adj?kidAvg(rp):rp.length?Math.round(rp.filter(g=>g.replay).length/rp.length*100):0;
   // peak concurrency (whole range of S)
   const ev=[];for(const s of kidS){ev.push([s.t0,1]);ev.push([s.t1,-1])}ev.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let cur=0,peak=0;for(const e of ev){cur+=e[1];peak=Math.max(peak,cur)}
   const stays=kidS.map(s=>(s.t1-s.t0)/1e3).sort((a,b)=>a-b),med=stays.length?stays[stays.length>>1]:0;
-  const live=allS.filter(s=>s.live&&!isBot(s.n));
+  const live=allS.filter(s=>s.live);
   $("dkpi").innerHTML=[
     [kids.size,"아이"],[fmtMin(playSec),"총 놀이 시간"],[G.length,"판"],[G.length?Math.round(fin/G.length*100)+"%":"-","완주율"],[rpRate+"%","바로 다시 하기"],[peak,"최대 동시 접속"],[fmtMin(med),"머문 시간 (중간값)"],[`<span id="kLive">${live.length}</span>`,"지금 접속 중"]
   ].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join("");
@@ -97,7 +100,7 @@ function draw(){
   // live count from the open-room list (logs can miss a leave), names from the open sessions
   fetch((window.SERVER||"https://ggukgguk-relay.jungmin4425.workers.dev")+"/rooms").then(r=>r.json()).then(l=>{const n=l.reduce((a,r)=>a+(r.n||0),0),e=$("kLive");if(!e)return;e.innerHTML=n?`<span style="color:#21b38a">● ${n}</span>`:"0";e.parentElement.title=l.map(r=>`${r.name||r.room} ${r.n}명`).join(" · ")+(n&&live.length?" — "+live.map(s=>s.n).join(", "):"")}).catch(()=>{});
   // 1) daily
-  const days={};for(const s of allS.filter(s=>!isBot(s.n))){const k=dkey(s.t0);(days[k]||(days[k]={kids:new Set(),g:0,sec:0})).kids.add(s.n);days[k].sec+=(s.t1-s.t0)/1e3}
+  const days={};for(const s of allS){const k=dkey(s.t0);(days[k]||(days[k]={kids:new Set(),g:0,sec:0})).kids.add(s.n);days[k].sec+=(s.t1-s.t0)/1e3}
   for(const g of allG){const k=dkey(g.t0);(days[k]||(days[k]={kids:new Set(),g:0,sec:0})).g++}
   const dk=Object.keys(days).sort((a,b)=>{const [m1,d1]=a.split("/").map(Number),[m2,d2]=b.split("/").map(Number);return m1-m2||d1-d2});
   mk("cDay",{type:"bar",data:{labels:dk.map(dlabel),datasets:[
@@ -109,7 +112,7 @@ function draw(){
 
   // 2) live concurrency for one day (selected, else latest)
   const ld=sel.day||dk[dk.length-1];$("hLive").innerHTML=`동시 접속 <small>${ld?esc(dlabel(ld)):""} · 방별 색</small>`;
-  const dS=allS.filter(s=>!isBot(s.n)&&inDay(s.t0,s.t1,ld));
+  const dS=allS.filter(s=>inDay(s.t0,s.t1,ld));
   if(dS.length){
     const lo=Math.floor(Math.min(...dS.map(s=>s.t0))/60e3)*60e3-10*60e3,hi=Math.max(...dS.map(s=>s.t1))+10*60e3,step=60e3;
     const rooms=[...new Set(dS.map(s=>s.room))],xs=[];for(let t=lo;t<=hi;t+=step)xs.push(t);
@@ -160,7 +163,7 @@ function draw(){
   modeDetail(G,M);
 
   // 7) heatmap weekday × hour (whole range)
-  heat(allS.filter(s=>!isBot(s.n)));
+  heat(allS);
 
   // 8) stay distribution
   const bins=[[0,60,"1분 미만"],[60,300,"1~5분"],[300,900,"5~15분"],[900,1800,"15~30분"],[1800,3600,"30~60분"],[3600,1e9,"1시간+"]];
@@ -169,7 +172,7 @@ function draw(){
 
   // 9) per kid
   const K={};for(const s of kidS){const v=K[s.n]||(K[s.n]={sec:0,rooms:new Set()});v.sec+=(s.t1-s.t0)/1e3;v.rooms.add(s.room)}
-  const kw={};for(const g of G)if(g.winner&&!isBot(g.winner))kw[g.winner]=(kw[g.winner]||0)+1;
+  const kw={};for(const g of G)if(g.winner&&!g.winBot)kw[g.winner]=(kw[g.winner]||0)+1;
   const kn=Object.keys(K).sort((a,b)=>K[b].sec-K[a].sec);
   $("kidWrap").style.height=Math.max(140,kn.length*30+40)+"px";
   mk("cKid",{type:"bar",data:{labels:kn,datasets:[{label:"놀이 시간(분)",data:kn.map(n=>Math.round(K[n].sec/60)),backgroundColor:kn.map(n=>!sel.kid||sel.kid===n?col(n):"#e4dccd"),borderRadius:6}]},
@@ -195,7 +198,7 @@ function draw(){
 function modeDetail(G,M){
   const el=$("mdet");if(!sel.mode||!M[sel.mode]){el.hidden=true;return}el.hidden=false;
   const m=sel.mode,v=M[m],L=G.filter(g=>g.m===m),E=L.filter(g=>g.ended);
-  const wins={};for(const g of E)if(g.winner){const k=/팀 우승/.test(g.title)?g.title.replace(/^\S+\s/,"").replace(/!$/,""):g.winner;wins[k]=(wins[k]||0)+1}
+  const wins={};const wb=new Set();for(const g of E)if(g.winner){const k=/팀 우승/.test(g.title)?g.title.replace(/^\S+\s/,"").replace(/!$/,""):g.winner+(g.winBot?" (봇)":"");if(g.winBot)wb.add(k);wins[k]=(wins[k]||0)+1}
   const wk=Object.keys(wins).sort((a,b)=>wins[b]-wins[a]).slice(0,8);
   el.innerHTML=`<h3>${esc(mname(m))} 상세 <small><b data-close style="cursor:pointer">닫기 ×</b></small></h3>
    <div class="kpi" style="margin-top:4px"><div><b>${v.n}</b><small>판</small></div><div><b>${Math.round(v.e/v.n*100)}%</b><small>완주율</small></div><div><b>${v.e?Math.round(v.sec/v.e)+"초":"-"}</b><small>평균 길이</small></div><div><b>${v.rpn?(sel.adj?v.arp:Math.round(v.rp/v.rpn*100))+"%":"-"}</b><small>바로 다시 하기${sel.adj?" (아이 평균)":""}</small></div><div><b>${v.kids}</b><small>해본 아이</small></div><div><b>${Math.round(v.top*100)}%</b><small>최다 한 아이 몫 (${esc(v.topKid||"-")})</small></div><div><b>${(v.pl/v.n).toFixed(1)}</b><small>평균 인원 (봇 포함)</small></div></div>
@@ -204,7 +207,7 @@ function modeDetail(G,M){
   el.querySelector("[data-close]").onclick=()=>{sel.mode=null;draw()};
   mk("cMLen",{type:"bar",data:{labels:E.map(g=>hm(g.t0)),datasets:[{label:"판 길이(초)",data:E.map(g=>g.sec),backgroundColor:E.map(g=>g.kidWin===false?"#ffb199":"#6b4cff"),borderRadius:4}]},
     options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:"판마다 길이 (주황: 봇 우승)"},tooltip:{callbacks:{afterLabel:c=>E[c.dataIndex].title}}},scales:{y:{beginAtZero:true}}}});
-  mk("cMWin",{type:"bar",data:{labels:wk,datasets:[{label:"우승",data:wk.map(k=>wins[k]),backgroundColor:wk.map(k=>isBot(k)?"#ffb199":col(k)),borderRadius:4}]},
+  mk("cMWin",{type:"bar",data:{labels:wk,datasets:[{label:"우승",data:wk.map(k=>wins[k]),backgroundColor:wk.map(k=>wb.has(k)?"#ffb199":col(k)),borderRadius:4}]},
     options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},title:{display:true,text:"우승 횟수"}},scales:{x:{beginAtZero:true,ticks:{precision:0}}}}});
 }
 
@@ -220,7 +223,7 @@ function heat(S){
 
 function gantt(day,G,S){
   $("hGantt").innerHTML=`누가 언제 · 어느 방 <small>${day?esc(dlabel(day)):""} · 위: 방마다 한 판씩 · 아래: 아이마다 접속</small>`;
-  const el=$("gantt"),g=G.filter(x=>inDay(x.t0,x.t1,day)),s=S.filter(x=>!isBot(x.n)&&inDay(x.t0,x.t1,day));
+  const el=$("gantt"),g=G.filter(x=>inDay(x.t0,x.t1,day)),s=S.filter(x=>inDay(x.t0,x.t1,day));
   if(!s.length&&!g.length){el.innerHTML='<p class="mut">기록 없음</p>';return}
   const lo=Math.min(...s.map(x=>x.t0),...g.map(x=>x.t0))-5*60e3,hi=Math.max(...s.map(x=>x.t1),...g.map(x=>x.t1))+5*60e3;
   const rooms=[...new Set(g.map(x=>x.room))],kids=[...new Set(s.map(x=>x.n))];
