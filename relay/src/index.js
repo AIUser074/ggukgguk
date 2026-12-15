@@ -170,12 +170,13 @@ export class Room extends DurableObject {
     if (typeof p.e === "string" && p.e && p.et && p.et !== old.et) this.log(a, "chat", { n: name(p.n), text: String(p.e).slice(0, 60) });
     const G = p.G, g0 = this.g || {};
     if (G && typeof G === "object") {
-      if (G.r !== g0.r && G.m && G.m !== "lobby" && G.ph === "play") { this.gT = Date.now(); this.log(a, "start", { m: G.m, mp: G.mp ?? null, r: G.r, players: G.n0 ?? null }); }
-      if (G.ph === "end" && g0.ph !== "end" && G.res) {
+      if (G.r !== g0.r && G.m && G.m !== "lobby" && G.ph === "play") { this.gT = Date.now(); this.log(a, "start", { m: G.m, mp: G.mp ?? null, r: G.r, players: G.n0 ?? null, pt: ptOf(G) }); }
+      const rt = G.res ? String(G.res.t || "").slice(0, 60) : "";
+      if (G.ph === "end" && G.res && (g0.ph !== "end" || rt !== g0.rt)) {
         const l = Array.isArray(G.res.l) ? G.res.l.slice(0, 8).map(x => { const o = { n: name(x && x.n), v: x && x.v != null ? String(x.v).slice(0, 20) : null }; if (x && x.b === 1) o.b = 1; return o; }) : [];
-        this.log(a, "end", { m: G.m, r: G.r, sec: this.gT ? Math.round((Date.now() - this.gT) / 1000) : null, title: String(G.res.t || "").slice(0, 60), res: l });
+        this.log(a, "end", { m: G.m, r: G.r, sec: this.gT ? Math.round((Date.now() - this.gT) / 1000) : null, title: rt, res: l, pt: ptOf(G) });
       }
-      this.g = { r: G.r, ph: G.ph, m: G.m };
+      this.g = { r: G.r, ph: G.ph, m: G.m, rt: G.ph === "end" && G.res ? String(G.res.t || "").slice(0, 60) : "" };
     }
   }
   log(a, kind, data) {
@@ -192,6 +193,8 @@ const name = n => String(n ?? "").slice(0, 16);
 const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
 // room names are shown to everyone (kids): strip control characters, cap the length, blank out swear words
 const BAD = ["씨발","시발","ㅅㅂ","ㅆㅂ","씹","병신","ㅂㅅ","좆","존나","졸라","개새","새끼","니애미","느금","애미","에미","섹스","야동","fuck","shit","bitch","sex"];
+// party mode: which game of the run this is ("2/5"), or "fin" for the final podium; null outside a party
+const ptOf = G => { const p = G && G.pt; if (!p || !p.on) return null; return p.fin ? "fin" : `${p.i | 0}/${p.n | 0}`; };
 const clean = t => { let s = String(t ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 16); for (const w of BAD) s = s.replace(new RegExp(w, "gi"), "*".repeat(w.length)); return s; };
 async function sha(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 
