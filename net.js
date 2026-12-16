@@ -37,6 +37,7 @@ window.createNetRoom = function(code){
       ws.onmessage=ev=>{
         let d;try{d=JSON.parse(ev.data)}catch(e){return}
         if(!d)return;
+        if(d.t==="fbok"){if(typeof window.kkFbOk==="function")window.kkFbOk();return}
         if(d.t==="denied"){denied=true;try{ws.close()}catch(e){}if(typeof window.kkDenied==="function")window.kkDenied(d.why);return}
         if(d.t==="cfg"){setCfg(d.cfg);return}
         if(d.t==="hi"){setCfg(d.cfg);uid=String(d.id);table.clear();for(const [id,p] of d.peers||[])table.set(String(id),{p,t:Date.now()});retry=500;dirty=true;setConn(true);firePeers()}
@@ -52,6 +53,7 @@ window.createNetRoom = function(code){
     const tx=o=>{if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))};
     sendPresence=p=>tx({t:"p",p});
     sendEvent=(topic,data)=>tx({t:"e",topic,data});
+    window.kkSendRaw=o=>{if(ws&&ws.readyState===1){ws.send(JSON.stringify(o));return true}return false};
     window.kkSendCfg=c=>{tx({t:"cfg",cfg:c});if(c&&typeof c.pw==="string"){pw=c.pw;try{sessionStorage.setItem("kk-pw",JSON.stringify({room:code,pw}))}catch(e){}}};
     setInterval(()=>tx({t:"ping",ts:performance.now()}),2000);
     // the relay keeps everyone's latest presence, so no heartbeat is needed: silence just means standing still

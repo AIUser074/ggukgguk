@@ -135,6 +135,27 @@ export class Room extends DurableObject {
       this.report(true).catch(() => {});
       return;
     }
+    // in-game feedback (💬 button) and the one-tap rating on the results card; logged only, never broadcast
+    if (d.t === "fb" && d.fb && typeof d.fb === "object") {
+      const now = Date.now(), f = d.fb;
+      if ((a.fbN | 0) >= 12 || now - (a.fbT || 0) < 8000) return;
+      const cat = ["fun", "bug", "change", "idea", "etc"].includes(f.cat) ? f.cat : null; if (!cat) return;
+      const text = cleanTxt(f.text, 100), chips = Array.isArray(f.chips) ? f.chips.slice(0, 6).map(c => cleanTxt(c, 14)).filter(Boolean) : [];
+      if (!text && !chips.length && cat !== "fun") return;
+      const c = f.ctx && typeof f.ctx === "object" ? f.ctx : {};
+      a.fbN = (a.fbN | 0) + 1; a.fbT = now; ws.serializeAttachment(a);
+      this.log(a, "fb", { n: name(f.n || (a.p && a.p.n)), cat, m: f.m ? String(f.m).slice(0, 16) : null, chips, text,
+        ctx: { ph: c.ph ? String(c.ph).slice(0, 8) : null, r: Number.isFinite(c.r) ? c.r : null, v: c.v ? String(c.v).slice(0, 8) : null, dev: c.dev ? String(c.dev).slice(0, 24) : null, err: c.err ? String(c.err).slice(0, 140) : null } });
+      ws.send(JSON.stringify({ t: "fbok" }));
+      return;
+    }
+    if (d.t === "rate" && d.m && (d.v | 0) >= 1 && (d.v | 0) <= 4) {
+      const key = String(d.m).slice(0, 16) + "|" + (d.r | 0);
+      if (a.rateK === key || (a.rateN | 0) >= 60) return;
+      a.rateK = key; a.rateN = (a.rateN | 0) + 1; ws.serializeAttachment(a);
+      this.log(a, "rate", { n: name(a.p && a.p.n), m: String(d.m).slice(0, 16), v: d.v | 0, r: d.r | 0, pt: typeof d.pt === "string" ? d.pt.slice(0, 8) : null });
+      return;
+    }
     if (d.t === "e" && typeof d.topic === "string") {
       this.broadcast(JSON.stringify({ t: "e", topic: d.topic.slice(0, 32), data: d.data, from: a.id }));
     }
@@ -195,6 +216,8 @@ const clampN = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
 const BAD = ["씨발","시발","ㅅㅂ","ㅆㅂ","씹","병신","ㅂㅅ","좆","존나","졸라","개새","새끼","니애미","느금","애미","에미","섹스","야동","fuck","shit","bitch","sex"];
 // party mode: which game of the run this is ("2/5"), or "fin" for the final podium; null outside a party
 const ptOf = G => { const p = G && G.pt; if (!p || !p.on) return null; return p.fin ? "fin" : `${p.i | 0}/${p.n | 0}`; };
+// free text kids type: control chars out, long digit runs (phone numbers) masked, swear words blanked
+const cleanTxt = (t, n) => { let s = String(t ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, n); s = s.replace(/\d[\d\s-]{5,}\d/g, m => "#".repeat(m.length)); for (const w of BAD) s = s.replace(new RegExp(w, "gi"), "*".repeat(w.length)); return s; };
 const clean = t => { let s = String(t ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 16); for (const w of BAD) s = s.replace(new RegExp(w, "gi"), "*".repeat(w.length)); return s; };
 async function sha(t) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
 
