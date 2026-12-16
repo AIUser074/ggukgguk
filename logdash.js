@@ -48,7 +48,9 @@ function prep(rows){
     const w=g.res[0];g.winner=w?w.n:null;g.winBot=rBot(w);g.kidWin=w?!g.winBot&&!/팀/.test(g.title):null;if(/팀 우승/.test(g.title))g.kidWin=null}
   const chats=R.filter(x=>x.kind==="chat");
   const FB=R.filter(x=>x.kind==="fb"&&x.data).map(x=>({ts:x.ts,room:x.room,...x.data}));
-  const RT=R.filter(x=>x.kind==="rate"&&x.data&&x.data.m).map(x=>({ts:x.ts,...x.data}));
+  // one vote per kid per game round (a reconnect lets the same kid vote again; keep the latest)
+  const rtm=new Map();for(const x of R)if(x.kind==="rate"&&x.data&&x.data.m)rtm.set(`${x.room}|${x.data.n}|${x.data.m}|${x.data.r}`,{ts:x.ts,...x.data});
+  const RT=[...rtm.values()];
   return {R,G,S,chats,FB,RT};
 }
 // replay rate where every kid counts the same: each kid's own rate, then the mean
