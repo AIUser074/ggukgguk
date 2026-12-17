@@ -44,7 +44,7 @@ const CZ=(()=>{
   // one junk jamo between syllables is skipped (시ㅋ발)
   const esc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
   const HRE=new RegExp([...pats].sort((a,b)=>b.length-a.length).map(p=>[...p].map(esc).join("[ㄱ-ㅣ]?")).join("|"));
-  const ABBR=/ㄷㅊ|ㄴㅇㅁ|ㄴㅇㅂ|ㄴㄱㅁ|ㄴㅁ[ㄹ]|ㅈㄲ|ㅉㄲ|[ㅅㅆ]{2}|ㅂㅈ|[ㅅㅆ][ㅂㅃ]|ㅂ[ㅅㅆ]|ㅄ|ㅈㄹ|ㅉㄹ|ㅈㄴ|ㅉㄴ|ㄲㅈ|ㅁㅊ|[ㅅㅆ]ㄹㄱ|ㄱㅅㄲ|ㅅㄲ|ㄴㄱㅁ|(^|[^ㅏ-ㅣ])ㅗ+($|[^ㅏ-ㅣ])/;
+  const ABBR=/ㄷㅊ|ㄴㅇㅁ|ㄴㅇㅂ|ㄴㄱㅁ|ㄴㅁ|ㅈㄲ|ㅉㄲ|[ㅅㅆ]{2}|ㅂㅈ|[ㅅㅆ][ㅂㅃ]|ㅂ[ㅅㅆ]|ㅄ|ㅈㄹ|ㅉㄹ|ㅈㄴ|ㅉㄴ|ㄲㅈ|ㅁㅊ|[ㅅㅆ]ㄹㄱ|ㄱㅅㄲ|ㅅㄲ|ㄴㄱㅁ|(^|[^ㅏ-ㅣ])ㅗ+($|[^ㅏ-ㅣ])/;
   const ENG_C=["fuk","fxck","fk","nieom","neugeum","neugum","eomchang","boji","jaji","bozi","jazi","jona","jiral","byeongsin","sekseu","sex","porn","penis","pussy","boob","dick","fuck","fck","fuq","fvck","phuck","shit","bitch","bich","btch","ashole","cunt","stfu","motherf","fag","sibal","shibal","sibar","ssibal","jotna","byungsin","bungsin"];
   const ENG_R=["nigger","nigga","dickhead"];
   const LEET={"1":"i","!":"i","|":"i","0":"o","3":"e","4":"a","@":"a","5":"s","$":"s","7":"t","+":"t","8":"b"};
