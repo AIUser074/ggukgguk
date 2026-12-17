@@ -79,7 +79,8 @@ function sync(){const s=document.getElementById("fbSend");if(!s)return;const t=(
   s.disabled=!st.cat||(st.cat!=="fun"&&!t.trim()&&!st.chips.size)||Date.now()-sendT<8000}
 function send(){
   if(!st.cat||Date.now()-sendT<8000)return;
-  const text=((document.getElementById("fbText")||{}).value||"").trim().slice(0,100);
+  let text=((document.getElementById("fbText")||{}).value||"").trim().slice(0,100);
+  if(typeof CZ!=="undefined"&&CZ.hit(text))text=censor(text);
   const msg={t:"fb",fb:{cat:st.cat,m:st.cat==="idea"?null:(st.m||null),chips:[...st.chips],text,n:typeof me!=="undefined"?me.name:"",
     ctx:{ph:typeof G!=="undefined"?G.ph:null,r:typeof G!=="undefined"?G.r:null,v:VER,dev:dev(),err:st.cat==="bug"?lastErr:""}}};
   const ok=typeof window.kkSendRaw==="function"&&window.kkSendRaw(msg);

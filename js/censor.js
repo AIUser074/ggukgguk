@@ -35,12 +35,17 @@ const CZ=(()=>{
   const dec=s=>{let o="";for(const ch of s){if(isS(ch)){const [c,v,j]=split(ch);o+=c+v+j}else o+=ch}return o};
   const OK=["시발점","시보리","시발역","시발택시","시바견","시바이누","지랄견","등신대","졸라서","졸라맨","졸랐"];
   const EXACT=/씹[새세섀쌔년놈창할질알치덕련럴]|조까(?!지)|틀딱|한남충|김치녀|맘충|급식충|짱깨|쪽바리|찐따|(?<!언)니미(?![션워안니])|좆까|좃까|쓔발|슈발|슈바|쓔바|씹[ㄱ-ㅣ]?[새년놈]|새퀴|섀키|쌔끼|쌔키|새끼|색기|색히|새기야/; // 씹- words: folding ㅆ→ㅅ would turn 씹새 into 십세 (ten years old) // real words that contain a match
+  // sexual words, "go die", family insults, 시발 euphemisms — each with the everyday words it would collide with let through
+  // (보지 마 / 자지 마 = don't look / don't sleep, 게이지 = gauge, 디지털, 사발면, 야스오)
+  const X2=/보지(?![마말않못도는요])|자지(?![마말않못도는요])|잠지|딸딸이|자위|떡치|섹(?![시션터])|^야스$|야스(?=[해하])|창녀|걸레|니엄(?!청)|니에미|니어미|니애비|니아비|니부모|니미(?![션워안니])|느그(?=[엄애아어부모집])|느금|애미|애비|에미(?![넴레])|엠창|앰창|엄창|뒤[져질]|디[져질]|죽어라|죽어버려|뒤져버려|자살해|빨리죽어|꺼져|애자(?!일)|야발|사발(?!면)|ㅈ까|ㅈ가|ㅈ같|좆|씨부|시부랄|ㅅㅂㄹ/;
+  // 게이 as an insult, but not the 할게/돌릴게 ending followed by 이 (prev syllable ends in ㄹ), 게이지 or 게이머
+  const gay=o=>{const re=/게이(?![머트지밍])/g;let m;while((m=re.exec(o))){const p=o[m.index-1];if(!(p&&isS(p)&&split(p)[2]==="ㄹ"))return true}return false};
   const pats=new Set();for(const w of WORDS){const f=fz(w);pats.add(f);const s=[...f];if(s.length===2&&s.every(isS)){pats.add(split(s[0])[0]+s[1]);pats.add(s[0]+split(s[1])[0])}}
   // one junk jamo between syllables is skipped (시ㅋ발)
   const esc=c=>c.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
   const HRE=new RegExp([...pats].sort((a,b)=>b.length-a.length).map(p=>[...p].map(esc).join("[ㄱ-ㅣ]?")).join("|"));
-  const ABBR=/[ㅅㅆ][ㅂㅃ]|ㅂ[ㅅㅆ]|ㅄ|ㅈㄹ|ㅉㄹ|ㅈㄴ|ㅉㄴ|ㄲㅈ|ㅁㅊ|[ㅅㅆ]ㄹㄱ|ㄱㅅㄲ|ㅅㄲ|ㄴㄱㅁ|(^|[^ㅏ-ㅣ])ㅗ+($|[^ㅏ-ㅣ])/;
-  const ENG_C=["fuck","fck","fuq","fvck","phuck","shit","bitch","bich","btch","ashole","cunt","stfu","motherf","fag","sibal","shibal","sibar","ssibal","jotna","byungsin","bungsin"];
+  const ABBR=/ㄴㅇㅁ|ㄴㅇㅂ|ㄴㄱㅁ|ㄴㅁ[ㄹ]|ㅈㄲ|ㅉㄲ|[ㅅㅆ]{2}|ㅂㅈ|[ㅅㅆ][ㅂㅃ]|ㅂ[ㅅㅆ]|ㅄ|ㅈㄹ|ㅉㄹ|ㅈㄴ|ㅉㄴ|ㄲㅈ|ㅁㅊ|[ㅅㅆ]ㄹㄱ|ㄱㅅㄲ|ㅅㄲ|ㄴㄱㅁ|(^|[^ㅏ-ㅣ])ㅗ+($|[^ㅏ-ㅣ])/;
+  const ENG_C=["sex","porn","penis","pussy","boob","dick","fuck","fck","fuq","fvck","phuck","shit","bitch","bich","btch","ashole","cunt","stfu","motherf","fag","sibal","shibal","sibar","ssibal","jotna","byungsin","bungsin"];
   const ENG_R=["nigger","nigga","dickhead"];
   const LEET={"1":"i","!":"i","|":"i","0":"o","3":"e","4":"a","@":"a","5":"s","$":"s","7":"t","+":"t","8":"b"};
   function hangulHit(t,kbMode){const t0=t;
@@ -53,7 +58,7 @@ const CZ=(()=>{
     const A=[];for(const ch of s){const L=A[A.length-1];if(isS(ch)&&L&&isS(L)){const [c,v,j]=split(ch),[pc,pv,pj]=split(L);if(c==="ㅇ"&&(FV[v]||v)===(FV[pv]||pv)){if(!j)continue;if(!pj&&JONG.includes(j)){A[A.length-1]=mk(pc,pv,j);continue}}}A.push(ch)}
     let o=A.join("");
     const raw=[...t0].filter(c=>isS(c)||isJ(c)).join("");
-    if(!kbMode&&(ABBR.test(o)||ABBR.test(raw)))return true;if(EXACT.test(o))return true;{const o2=o.replace(/([가-힣])[ㄱ-ㅣ]+(?=[가-힣])/g,"$1");let d1=dec(o),d2=dec(o2);for(const w of OK){d1=d1.split(dec(w)).join("·");d2=d2.split(dec(w)).join("·")}if(JRE.some(r=>r.test(d1)||r.test(d2)))return true}
+    if(!kbMode&&(ABBR.test(o)||ABBR.test(raw)))return true;if(EXACT.test(o)||X2.test(o)||gay(o)||X2.test(o.replace(/([가-힣])[ㄱ-ㅣ]+(?=[가-힣])/g,"$1")))return true;{const o2=o.replace(/([가-힣])[ㄱ-ㅣ]+(?=[가-힣])/g,"$1");let d1=dec(o),d2=dec(o2);for(const w of OK){d1=d1.split(dec(w)).join("·");d2=d2.split(dec(w)).join("·")}if(JRE.some(r=>r.test(d1)||r.test(d2)))return true}
     let f=fz(o);for(const w of OK)f=f.split(fz(w)).join("·");
     return HRE.test(f)}
   function engHit(t){const s=t.toLowerCase().replace(/[^a-z0-9!|@$+]/g,"");if(!s)return false;let r="";for(const c of s)r+=LEET[c]||c;r=r.replace(/[^a-z]/g,"");
@@ -61,7 +66,8 @@ const CZ=(()=>{
   const norm=t=>{t=t.normalize("NFC");let o="";for(const ch of t){const c=ch.charCodeAt(0);
       if(c>=0x1100&&c<=0x1112)o+=CHO[c-0x1100];else if(c>=0x1161&&c<=0x1175)o+=JUNG[c-0x1161];else if(c>=0x11A8&&c<=0x11C2)o+=JONG[c-0x11A8+1];
       else if(isS(ch)||isJ(ch))o+=ch;else o+=ch.normalize("NFKC")}return o};
-  function hit(t){t=norm(t);return hangulHit(t)||engHit(t)||(/[a-zA-Z]{2,}/.test(t)&&hangulHit(kb(t),true))}
+  const MIX=/bottle\s*(신|sin)|bottle\s*god|병\s*sin|시\s*bal|씨\s*bal|ㅅ\s*bal/i;
+  function hit(t){t=norm(t);if(MIX.test(t))return true;return hangulHit(t)||engHit(t)||(/[a-zA-Z]{2,}/.test(t)&&hangulHit(kb(t),true))}
   const NICE=["사랑해","야호","고마워","최고야","행복해","멋져","귀여워","반가워","힘내","짱이야","좋아해","응원해","잘했어","신난다","룰루랄라","방가방가","히히","감사합니다","오예","화이팅"];
   const cache=new Map();
   function censor(s){if(!s)return s;const c=cache.get(s);if(c!==undefined)return c;let out=s;
