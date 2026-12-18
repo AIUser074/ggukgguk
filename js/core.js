@@ -18,13 +18,13 @@ function newG(){return{h:null,m:"lobby",sel:"soccer",opt:{win:3,len:1,fuse:1,goa
   ms:1,sc:[0,0],gl:-1,glT:0,win:-1,fin:[],out:[],ot:{},bk:null,sh:null,bomb:null,crown:null,res:null}}
 const ELIM={bomb:1,sumo:1,dodge:1};
 let G=newG();
-let isHost=false,hostPeer=null,lastHostG=null,seenRound=-1,handoff=null;
+let isHost=false,hostPeer=null,lastHostG=null,lastHostT=0,seenRound=-1,handoff=null;
 const ball={x:W/2,y:200,vx:0,vy:0}; // everyone simulates it; the host's copy wins
 let ballStill=0,lastDt=1/60;
 
 function peerName(id){return id===myPeer?me.name:clean(others.get(id)?.p?.n)||"누군가"}
 function peerColor(id){return id===myPeer?me.color:safeColor(others.get(id)?.p?.c)}
-function allPeers(){return [myPeer,...others.keys()].sort()}
+function allPeers(){return [myPeer,...[...others.keys()].filter(id=>!peerStale(id))].sort()}
 function isOut(id){return !!ELIM[G.m]&&G.ph!=="free"&&G.out.includes(id)}
 function playing(){return G.ph==="play"&&Date.now()>=G.st}
 
@@ -38,6 +38,7 @@ async function initRoom(){
   for(const t of ["finish","team","pass","pick","steal","drop","fall","hit","bpick","shoot","bsteal","bdrop"])room.on(t,m=>{if(isHost&&!m.sameTab)hostHandle(t,String(m.peer),m.data||{})});
   room.on("kick",m=>{const d=m.data||{};if(!m.sameTab&&m.peer===hostPeer&&d.t===myPeer)leaveRoom("강퇴됨")});
   setInterval(uiStatus,1000);
+  setInterval(()=>{if(entered&&connected)electHost()},1000); // a host can go silent without leaving
   pushPresence(true);
 }
 function send(topic,data){if(room&&connected)room.emit(topic,data).catch(()=>{})}
@@ -55,33 +56,42 @@ function onPeers(ch){
     if(o){
       if(pr.e&&pr.et&&pr.et!==o.lastEt){o.lastEt=pr.et;addLog(clean(pr.n)||"누군가",safeColor(pr.c),clean(pr.e,30))}
       if(o.p!==pr)addSample(o,pr);
+      if(pr.t!==o.lastT){o.lastT=pr.t;o.seen=performance.now()}
       o.p=pr;
     }else{
-      const o2={p:pr,dx:pr.x,dy:pr.y,lastEt:pr.et,buf:[],offs:[]};addSample(o2,pr);others.set(id,o2);
+      const o2={p:pr,dx:pr.x,dy:pr.y,lastEt:pr.et,buf:[],offs:[],lastT:pr.t,seen:performance.now()};addSample(o2,pr);others.set(id,o2);
       if(entered)toast(`${clean(pr.n)||"누군가"} 입장`);
     }
   }
   for(const k of [...others.keys()])if(!live.has(k)&&!k.startsWith("~")){if(entered)toast(`${peerName(k)} 퇴장`);others.delete(k)}
   if(me.holding&&me.holding!=="__dummy"&&!others.has(me.holding))me.holding=null;
   electHost();
-  if(!isHost&&hostPeer){const hg=others.get(hostPeer)?.p?.G;if(hg&&typeof hg==="object"){lastHostG=hg;adoptG(hg)}}
+  if(!isHost&&hostPeer){const ho=others.get(hostPeer),hg=ho?.p?.G;if(hg&&typeof hg==="object"&&!peerStale(hostPeer)){lastHostG=hg;lastHostT=ho.p.t||Date.now();adoptG(hg)}}
   uiDirty();
 }
 // Whoever publishes G is host (lowest id wins a clash). G.h lets a host hand the role to someone else.
 // With no host around (they left), the lowest id takes over and continues from the last state seen.
+// A peer is stale when nothing new has come from it for 12 s (a phone tab frozen in the background keeps its
+// socket open and its last presence, G included, sits on the relay) — it can't be host and isn't counted.
+function peerStale(id){if(id===myPeer)return false;const o=others.get(id);if(!o)return true;
+  const now=performance.now();if(now-(o.seen||now)>12000)return true;
+  return typeof o.p.t==="number"&&Date.now()-o.p.t>25000&&now-(o.seen||now)>3000}
 function electHost(){
   if(!connected||!entered)return;
-  const ids=new Set([myPeer,...others.keys()]);
-  const claims=[];if(isHost)claims.push(myPeer);
-  for(const [id,o] of others)if(o.p.G&&typeof o.p.G==="object")claims.push(id);
+  const ids=new Set([myPeer,...[...others.keys()].filter(id=>!peerStale(id))]);
+  const claims=[];if(isHost)claims.push([myPeer,+G.hs||0]);
+  for(const [id,o] of others)if(o.p.G&&typeof o.p.G==="object"&&!peerStale(id))claims.push([id,+o.p.G.hs||0]);
   let h;
-  if(claims.length){claims.sort();const top=claims[0];const g=top===myPeer?G:others.get(top).p.G;h=g&&g.h&&ids.has(g.h)?g.h:top}
+  if(claims.length){claims.sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1));const top=claims[0][0];const g=top===myPeer?G:others.get(top).p.G;h=g&&g.h&&ids.has(g.h)?g.h:top}
   else if(handoff&&Date.now()<handoff.until&&ids.has(handoff.to))h=handoff.to; // mid-handover: wait for the new host to speak up
   else h=[...ids].sort()[0];
   if(h!==hostPeer){const old=hostPeer;hostPeer=h;if(old)toast(h===myPeer?"👑 방장: 나":`방장: ${peerName(h)} 👑`)}
   const was=isHost;isHost=hostPeer===myPeer;
   if(was&&!isHost)lastHostG=JSON.parse(JSON.stringify(packG()));
-  if(isHost&&!was){if(lastHostG)adoptG(lastHostG);G.h=myPeer;handoff=null;pushPresence(true)}
+  if(isHost&&!was){if(lastHostG)adoptG(lastHostG);G.h=myPeer;G.hs=Date.now();handoff=null;
+    // the round I'd continue came from a host that went silent a while ago (frozen tab, long reconnect): drop it
+    if(G.ph!=="free"&&G.m!=="lobby"&&lastHostT&&Date.now()-lastHostT>12000)hostToLobby();
+    pushPresence(true)}
 }
 function adoptG(hg){
   let g;try{g=Object.assign(newG(),JSON.parse(JSON.stringify(hg)))}catch(e){return}
