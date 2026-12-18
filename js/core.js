@@ -75,7 +75,8 @@ function onPeers(ch){
 // socket open and its last presence, G included, sits on the relay) — it can't be host and isn't counted.
 function peerStale(id){if(id===myPeer)return false;const o=others.get(id);if(!o)return true;
   const now=performance.now();if(now-(o.seen||now)>12000)return true;
-  return typeof o.p.t==="number"&&Date.now()-o.p.t>25000&&now-(o.seen||now)>3000}
+  // its last presence is already old and no heartbeat (every 3 s) has followed since I joined → frozen, no need to wait 12 s
+  return typeof o.p.t==="number"&&Date.now()-o.p.t>8000&&now-(o.seen||now)>3500}
 function electHost(){
   if(!connected||!entered)return;
   const ids=new Set([myPeer,...[...others.keys()].filter(id=>!peerStale(id))]);
@@ -90,7 +91,7 @@ function electHost(){
   if(was&&!isHost)lastHostG=JSON.parse(JSON.stringify(packG()));
   if(isHost&&!was){if(lastHostG)adoptG(lastHostG);G.h=myPeer;G.hs=Date.now();handoff=null;
     // the round I'd continue came from a host that went silent a while ago (frozen tab, long reconnect): drop it
-    if(G.ph!=="free"&&G.m!=="lobby"&&lastHostT&&Date.now()-lastHostT>12000)hostToLobby();
+    if(G.ph!=="free"&&G.m!=="lobby"&&lastHostT&&Date.now()-lastHostT>8000)hostToLobby();
     pushPresence(true)}
 }
 function adoptG(hg){
