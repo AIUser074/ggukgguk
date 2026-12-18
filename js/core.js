@@ -59,7 +59,7 @@ function onPeers(ch){
       if(pr.t!==o.lastT){o.lastT=pr.t;o.seen=performance.now()}
       o.p=pr;
     }else{
-      const o2={p:pr,dx:pr.x,dy:pr.y,lastEt:pr.et,buf:[],offs:[],lastT:pr.t,seen:performance.now()};addSample(o2,pr);others.set(id,o2);
+      const o2={p:pr,dx:pr.x,dy:pr.y,lastEt:pr.et,buf:[],offs:[],lastT:pr.t,firstT:pr.t,seen:performance.now()};addSample(o2,pr);others.set(id,o2);
       if(entered)toast(`${clean(pr.n)||"누군가"} 입장`);
     }
   }
@@ -71,12 +71,14 @@ function onPeers(ch){
 }
 // Whoever publishes G is host (lowest id wins a clash). G.h lets a host hand the role to someone else.
 // With no host around (they left), the lowest id takes over and continues from the last state seen.
-// A peer is stale when nothing new has come from it for 12 s (a phone tab frozen in the background keeps its
+// A peer is stale when it has gone quiet (see peerStale) (a phone tab frozen in the background keeps its
 // socket open and its last presence, G included, sits on the relay) — it can't be host and isn't counted.
 function peerStale(id){if(id===myPeer)return false;const o=others.get(id);if(!o)return true;
-  const now=performance.now();if(now-(o.seen||now)>12000)return true;
-  // its last presence is already old and no heartbeat (every 3 s) has followed since I joined → frozen, no need to wait 12 s
-  return typeof o.p.t==="number"&&Date.now()-o.p.t>8000&&now-(o.seen||now)>3500}
+  const now=performance.now(),quiet=now-(o.seen||now);
+  // someone I've been playing with who went quiet (app switch, screen off): give them 20 s
+  if(quiet>20000)return true;
+  // already silent when I arrived and no heartbeat (every 3 s) since → a frozen tab from long ago, don't make people wait
+  return o.lastT===o.firstT&&typeof o.p.t==="number"&&Date.now()-o.p.t>8000&&quiet>3500}
 function electHost(){
   if(!connected||!entered)return;
   const ids=new Set([myPeer,...[...others.keys()].filter(id=>!peerStale(id))]);
@@ -91,7 +93,7 @@ function electHost(){
   if(was&&!isHost)lastHostG=JSON.parse(JSON.stringify(packG()));
   if(isHost&&!was){if(lastHostG)adoptG(lastHostG);G.h=myPeer;G.hs=Date.now();handoff=null;
     // the round I'd continue came from a host that went silent a while ago (frozen tab, long reconnect): drop it
-    if(G.ph!=="free"&&G.m!=="lobby"&&lastHostT&&Date.now()-lastHostT>8000)hostToLobby();
+    if(G.ph!=="free"&&G.m!=="lobby"&&lastHostT&&Date.now()-lastHostT>30000)hostToLobby();
     pushPresence(true)}
 }
 function adoptG(hg){
