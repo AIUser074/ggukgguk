@@ -60,7 +60,7 @@ function tdCollide(M,R,ghost,bounce){
 function tdBodies(h,now){ // players don't overlap; bumper cars bounce off each other
   const cfg=h.cfg||{},R=cfg.r||FR;if((me.z||0)>16)return;
   const f=feet(me.x,me.y);
-  for(const [p,o] of others){if(isOut(p)||isHid(p)||(+o.p.z||0)>16||(h.hidden&&h.hidden({peer:p})))continue;const g=feet(o.dx,o.dy);if(!isFinite(g.x)||!isFinite(g.y))continue;let dx=f.x-g.x,dy=f.y-g.y;const d=Math.hypot(dx,dy);if(d>=R*2+12&&xtL.tc)xtL.tc[p]=0;if(d>=R*2||d<.01)continue;
+  for(const [p,o] of others){if(peerStale(p)||isOut(p)||isHid(p)||(+o.p.z||0)>16||(h.hidden&&h.hidden({peer:p})))continue;const g=feet(o.dx,o.dy);if(!isFinite(g.x)||!isFinite(g.y))continue;let dx=f.x-g.x,dy=f.y-g.y;const d=Math.hypot(dx,dy);if(d>=R*2+12&&xtL.tc)xtL.tc[p]=0;if(d>=R*2||d<.01)continue;
     dx/=d;dy/=d;const push=(R*2-d)*.5;me.x+=dx*push;me.y+=dy*push;
     if(cfg.bump){ // the faster one (the rammer) decides the hit for both and tells the other: positions on the other screen lag, so it can't judge it itself
       const vo=(+o.p.vx||0)*dx+(+o.p.vy||0)*dy,vm=me.vx*dx+me.vy*dy,c=vo-vm; // closing speed (n points from them to me)
@@ -199,7 +199,7 @@ function tdRender(t,now){
   const add=(c,peer,gx,gy,z)=>{c.peer=peer;c.gx=gx;c.gy=gy;c.y=gy-z;c.x=gx;c.z=z;c.noSh=true;if(h.color){const k=h.color(peer);if(k)c.color=k}if(h.zom&&h.zom(peer))c.zom=1;
     const f=feet(gx,gy);if(peer!==myPeer&&!iAmOut&&M.bush.length&&inBush(M,f)&&Math.hypot(f.x-viewer.x,f.y-viewer.y)>90){c.hide=1}
     if(h.hidden&&h.hidden(c))c.hide=1;if(isHid(peer))c.hide=1;if(!c.hide)list.push({k:f.y,c})};
-  for(const [peer,o] of others){const p=o.p;if(isOut(peer)&&!iAmOut&&!(Date.now()-(+p.fa||0)<1000))continue;
+  for(const [peer,o] of others){const p=o.p;if(peerStale(peer))continue;if(isOut(peer)&&!iAmOut&&!(Date.now()-(+p.fa||0)<1000))continue;
     add({f:p.f,s:p.s==="held"||p.s==="squash"?"ok":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
       moving:Math.hypot(+p.vx||0,+p.vy||0)>30,im:p.im,og:1,fa:+p.fa||0,ka:+p.ka||0,kf:+p.kf||0,sp:shoveAge(o,p),ghost:isOut(peer),host:peer===hostPeer},peer,o.dx,o.dy,+p.z||0)}
   if(h.crowd)for(const n of h.crowd()){const c={f:n.f,s:"ok",color:n.color||"#c8b8a0",name:"",moving:n.mv,og:1,sp:-1e9,npc:1};c.peer=n.id;c.gx=n.x;c.gy=n.y;c.y=n.y;c.x=n.x;c.z=0;c.noSh=true;list.push({k:n.y+PH-8,c})}

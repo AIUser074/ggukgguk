@@ -141,7 +141,7 @@ function drawOffscreen(){
   if(typeof xtOverlay==="function")xtOverlay();
   if(worldW()<=W)return;
   const marks=[];
-  for(const [peer,o] of others){if(isOut(peer))continue;const x=o.dx+PW/2;if(x<camX-10||x>camX+W+10)marks.push({x,y:o.dy,c:safeColor(o.p.c),n:clean(o.p.n)||"",b:G.m==="bomb"&&G.bomb&&G.bomb.hd===peer})}
+  for(const [peer,o] of others){if(isOut(peer)||peerStale(peer))continue;const x=o.dx+PW/2;if(x<camX-10||x>camX+W+10)marks.push({x,y:o.dy,c:safeColor(o.p.c),n:clean(o.p.n)||"",b:G.m==="bomb"&&G.bomb&&G.bomb.hd===peer})}
   if(G.m==="crown"&&G.crown){const c=G.crown,hx=c.hd&&c.hd!==myPeer?(others.get(c.hd)?.dx??0)+PW/2:c.x;if(!c.hd||c.hd!==myPeer)if(hx<camX||hx>camX+W)marks.push({x:hx,y:c.hd?others.get(c.hd)?.dy??300:c.y,c:"#ffcf3d",n:"👑",k:1})}
   for(const m of marks){
     const left=m.x<camX,ax=left?18:W-18,ay=clamp(m.y-camY+20,70,H-70),d=Math.round(Math.abs((left?camX:camX+W)-m.x)/40);

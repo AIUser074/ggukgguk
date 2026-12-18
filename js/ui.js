@@ -11,7 +11,7 @@ function uiStatus(){
   const ping=room&&room.ping?room.ping():0;
   dot.className="dot "+(!connected?"bad":ping>160?"bad":ping>80?"mid":"ok");
   $("stat").title=connected?`연결됨 · 핑 ${ping||"?"}ms`:"연결 중…";
-  st.textContent=!room?"연결 실패":!connected?"연결 중…":`👥 ${others.size+1}`+(G.m!=="lobby"?`  ${MODES[G.m].icon}`:"");
+  st.textContent=!room?"연결 실패":!connected?"연결 중…":`👥 ${[...others.keys()].filter(id=>!peerStale(id)).length+1}`+(G.m!=="lobby"?`  ${MODES[G.m].icon}`:"");
 }
 function toast(msg){
   const box=$("toasts");if(!box)return;

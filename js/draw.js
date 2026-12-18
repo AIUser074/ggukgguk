@@ -379,7 +379,7 @@ function drawRaceHud(wall){
   ctx.textAlign="left";outlined(ctx,"기록 "+fmtMs(G.ph==="play"?el:0),16,36,"#f4eefc",22);
   const finIdx=G.fin.findIndex(f=>f[2]===myPeer);
   let rank;if(finIdx>=0)rank=finIdx+1;else{rank=G.fin.length+1;for(const [peer,o] of others)if(!G.fin.some(f=>f[2]===peer)&&o.dy<me.y)rank++}
-  const total=others.size+1,hm=Math.max(0,Math.round((RH-40-PH-me.y)/40)),hmax=Math.round((RH-40-FINISH_Y)/40);
+  const total=allPeers().length,hm=Math.max(0,Math.round((RH-40-PH-me.y)/40)),hmax=Math.round((RH-40-FINISH_Y)/40);
   ctx.textAlign="center";outlined(ctx,`${rank}등 / ${total}명 · ${hm}m / ${hmax}m`,W/2,36,rank===1?"#ffcf3d":"#f4eefc",20);
   const inv=[];const now=performance.now();if(me.feather)inv.push(`더블점프 ×${me.feather}`);if(now<(me.boostUntil||0))inv.push(`부스트 ${((me.boostUntil-now)/1000).toFixed(1)}초`);
   if(inv.length){ctx.textAlign="center";outlined(ctx,inv.join("  ·  "),W/2,62,"#ff9a4d",17,FONT_B,4)}
@@ -387,7 +387,7 @@ function drawRaceHud(wall){
   ctx.fillStyle="rgba(18,13,34,.8)";roundRect(ctx,mx-10,top-10,20,bot-top+20,10);ctx.fill();
   const toY=y=>top+(clamp((y-FINISH_Y)/(RH-FINISH_Y),0,1))*(bot-top);
   ctx.fillStyle="#ffcf3d";ctx.fillRect(mx-12,top-4,24,4);
-  for(const [,o] of others){ctx.fillStyle=safeColor(o.p.c);ctx.beginPath();ctx.arc(mx,toY(o.dy),6,0,7);ctx.fill()}
+  for(const [id,o] of others){if(peerStale(id))continue;ctx.fillStyle=safeColor(o.p.c);ctx.beginPath();ctx.arc(mx,toY(o.dy),6,0,7);ctx.fill()}
   ctx.fillStyle=me.color;ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(mx,toY(me.y),8,0,7);ctx.fill();ctx.stroke();
   if(G.fin.length){let y=70;ctx.textAlign="left";G.fin.slice(0,8).forEach((f,i)=>{outlined(ctx,`${i+1}등 ${clean(f[0])} ${fmtMs(+f[1]||0)}`,16,y,i===0?"#ffcf3d":"#f4eefc",17,FONT_B,4);y+=24})}
 }
@@ -413,7 +413,7 @@ function render(t,now){
   const team=p=>MODES[G.m]&&MODES[G.m].team&&G.tm?G.tm[p]:undefined;
   const bombHd=G.m==="bomb"&&G.bomb&&playing()?G.bomb.hd:null,crownHd=G.m==="crown"&&G.crown?G.crown.hd:null;
   const iAmOut=isOut(myPeer);
-  for(const [peer,o] of others){const p=o.p;const mine=me.holding===peer;if(!iAmOut&&isOut(peer)&&!mine)continue; // ghosts are only seen by other ghosts
+  for(const [peer,o] of others){const p=o.p;const mine=me.holding===peer;if(peerStale(peer)&&!mine)continue;if(!iAmOut&&isOut(peer)&&!mine)continue; // ghosts are only seen by other ghosts
     list.push({x:mine?me.x:o.dx,y:mine?me.y-PH+6:o.dy,f:p.f,s:mine?"held":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
       moving:Math.abs(p.x-o.dx)>2||Math.abs(+p.vx||0)>40,im:p.im,vy:+p.vy||0,og:p.og,sp:shoveAge(o,p),team:team(peer),z:p.s==="held"||mine?1:0,ghost:isOut(peer),host:peer===hostPeer,bomb:bombHd===peer,crown:crownHd===peer,peer})}
   if(dummy)list.push({x:dummy.x,y:dummy.y,f:dummy.f,s:dummy.s,color:dummy.color,hat:0,eye:1,name:"허수아비",moving:Math.abs(dummy.vx)>20,im:now<(dummy.immune||0),z:dummy.s==="held"?1:0});

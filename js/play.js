@@ -286,7 +286,7 @@ function updateDummy(dt,now){
 function targets(){
   const now=performance.now();
   const c=[];
-  for(const [peer,o] of others)if(!isOut(peer))c.push({peer,x:o.dx,y:o.dy,s:o.p.s,im:o.p.im});
+  for(const [peer,o] of others)if(!isOut(peer)&&!peerStale(peer))c.push({peer,x:o.dx,y:o.dy,s:o.p.s,im:o.p.im});
   if(dummy)c.push({peer:"__dummy",x:dummy.x,y:dummy.y,s:dummy.s,im:now<(dummy.immune||0)});
   return c;
 }
