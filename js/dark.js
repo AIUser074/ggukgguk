@@ -143,7 +143,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
   solids(){const s=G.dk;if(!s||!s.pl||!dkIt(myPeer))return null;const M=tdMap(),out=[];M.pals.forEach((o,i)=>{if(s.pl[i]===1)out.push(o)});return out},
   make(R){return dkMapExtras(makeHouse(R),R)},
   arena(){return tdMap()},
-  start(){const pick=G.opt.dkk,ps0=shuffled(allPeers()),ps=ps0.includes(pick)?[pick,...ps0.filter(p=>p!==pick)]:ps0,k=ps.length>=8?2:1;
+  start(){const pick=G.opt.dkk,ps0=shuffled(allPeers()),ps=ps0.includes(pick)?[pick,...ps0.filter(p=>p!==pick)]:ps0,k=1;
     G.dk={k:ps.slice(0,k),g:tdMap().gens.map(()=>0),pl:tdMap().pals.map(()=>0),pb:{},ps:{},fx:{},lf:{},cg:{},hu:{},hits:{},esc:{},im:{},bo:{},ks:{},sc:{},open:0,need:0,end:G.st+tmo("dark",150)*1000,ev:null};
     G.dk.need=Math.min(G.dk.g.length,dkNeed())},
   host(){const s=G.dk;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers(),gap=Math.min(500,now-(s.lh||now));s.lh=now;
@@ -352,7 +352,35 @@ function dkBot1(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
 // 생존자: only knows where the 술래 is from the heartbeat range or sight; stops working early, runs through pallets/windows
 //   (drops the pallet once past), hides when out of sight, rescues only when the 술래 isn't by the cage, takes the door away from it.
 // running from the 술래 when others are around: don't run the same way as them — spread out, so it can only chase one
-function dkFlee(b,threats,f,M){const br=b.br;
+// flee by direction: look down 24 directions for how far the way is open, prefer away from the 술래, long open runs
+// (no dead ends), not brushing past the 술래, not into a teammate; hold the heading a moment so it doesn't zigzag
+function dkRayLen(M,x,y,dx,dy,max){let l=0;for(;l<max;l+=22){if(!tdFree(M,x+dx*(l+22),y+dy*(l+22),FR+3))break}return l}
+// flee to a place in the house I reach well before the 술래 (real walking distance through doors), far from it
+function dkPathLen(M,ax,ay,bx,by){const P=tdPath(M,ax,ay,bx,by);if(!P||!P.length)return Math.hypot(bx-ax,by-ay)*1.8;let L=0,x=ax,y=ay;for(const [px,py] of P){L+=Math.hypot(px-x,py-y);x=px;y=py}return L+Math.hypot(bx-x,by-y)}
+function dkFleeGoal(b,ai,threats,f,M,now){
+  const pts=M.fleePts||(M.fleePts=(()=>{const a=[];for(let x=140;x<M.w-90;x+=240)for(let y=140;y<M.h-90;y+=210)if(tdFree(M,x,y,FR+10))a.push({x,y});return a})());
+  if(ai.fg&&now<(ai.fgT||0)&&Math.hypot(ai.fg.x-f.x,ai.fg.y-f.y)>70)return ai.fg;
+  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isOut(p)).map(fOf).filter(Boolean);let best=null,bs=-1e9;
+  for(const q of pts){const e=Math.hypot(q.x-f.x,q.y-f.y);if(e<220||e>1150)continue;
+    const pm=dkPathLen(M,f.x,f.y,q.x,q.y);let pk=1e9;for(const z of threats)pk=Math.min(pk,dkPathLen(M,z.x,z.y,q.x,q.y));
+    if(pm>pk-80)continue;let sc=(pk-pm)*1.2+Math.min(pk,1000)*.4-pm*.15;
+    for(const m of mates)sc-=Math.max(0,260-Math.hypot(m.x-q.x,m.y-q.y))*1.5;
+    if(ai.fg&&Math.hypot(ai.fg.x-q.x,ai.fg.y-q.y)<60)sc+=120;if(sc>bs){bs=sc;best=q}}
+  ai.fg=best;ai.fgT=now+1000;return best}
+function dkFlee(b,threats,f,M){if(window.DKFLEE===1)return dkFleeOld(b,threats,f,M);const ai=aiOf(b),now=Date.now();
+  if(window.DKFLEE!==2){const g=dkFleeGoal(b,ai,threats,f,M,now);if(g){tdSteer(b,g.x,g.y,{near:30});return}}
+  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(fOf).filter(g=>g&&Math.hypot(g.x-f.x,g.y-f.y)<260);
+  if(!ai.fd||now>(ai.fdT||0)){let best=null,bs=-1e9;
+    for(let k=0;k<24;k++){const a=k/24*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a),L=dkRayLen(M,f.x,f.y,dx,dy,440);
+      let sc=Math.min(L,440)*.9-(L<110?400:0)-(L<60?600:0);
+      for(const z of threats){const zx=z.x-f.x,zy=z.y-f.y,zd=Math.hypot(zx,zy)||1;sc-=((dx*zx+dy*zy)/zd)*260; // away from it
+        const along=Math.max(0,Math.min(L,dx*zx+dy*zy)),px=f.x+dx*along,py=f.y+dy*along,miss=Math.hypot(z.x-px,z.y-py);if(along>0&&miss<140)sc-=(140-miss)*4} // don't run past it
+      for(const m of mates){const mx=f.x+dx*160,my=f.y+dy*160;sc-=Math.max(0,180-Math.hypot(m.x-mx,m.y-my))*1.2}
+      if(ai.fd){sc+=(dx*ai.fd.x+dy*ai.fd.y)*90}
+      if(sc>bs){bs=sc;best={x:dx,y:dy,L}}}
+    ai.fd=best;ai.fdT=now+(best&&best.L>200?450:250)}
+  if(ai.fd){const L=dkRayLen(M,f.x,f.y,ai.fd.x,ai.fd.y,60);if(L<40){ai.fdT=0}tdJoy={x:ai.fd.x,y:ai.fd.y}}}
+function dkFleeOld(b,threats,f,M){const br=b.br;
   const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(p=>{const g=fOf(p),o=others.get(p);if(!g)return null;const vx=o?+o.p.vx||0:0,vy=o?+o.p.vy||0:0;return{x:g.x,y:g.y,px:g.x+vx*.7,py:g.y+vy*.7}}).filter(m=>m&&Math.hypot(m.x-f.x,m.y-f.y)<240);
   if(!mates.length||window.DKNOSPREAD)return tdFlee(b,threats,f,M);
   if(!br.fl||br.flT<=0){br.flT=.5;const bias=(aiHash(b.id)%16)/16*Math.PI*2;let best=null,bs=-1e9;
@@ -391,13 +419,13 @@ function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
     if(best){const o=best.o,sx=o.v?Math.sign(o.cx-th.g.x)||1:0,sy=o.v?0:Math.sign(o.cy-th.g.y)||1,past=o.v?(f.x-o.cx)*sx>18:(f.y-o.cy)*sy>18;
       if(!past){tdSteer(b,o.cx+sx*70,o.cy+sy*70,{near:12});return}
       if(best.pal){const kIn=dkPalZ(o,th.g.x,th.g.y),side=o.v?(th.g.x-o.cx)*sx:(th.g.y-o.cy)*sy;if((side<0&&th.d<200)||kIn){aiPress(b,"grab");}}}
-    if(th.d>150&&!th.los&&spotUse()==="in"&&Math.random()<lastDt*5){ai.hidAt=now;aiPress(b,"grab");return}
+
     dkFlee(b,known.map(o=>o.g),f,M);return}
   // the 술래 is close but hasn't got me: stop working, slip away or hide
   // coming my way (getting closer) or looking at me: leave; otherwise keep working through the heartbeat
   const closing=th&&th.toward>90; // the 술래 itself is heading my way (not me walking towards it)
   const avoid0=th&&(th.d<340||(th.d<440&&(th.los||closing)));if(avoid0){ai.avT=now+1400;if(ai.gg!=null)(ai.ban||(ai.ban={}))["g"+ai.gg]=now+8000}
-  if(th&&(avoid0||(now<(ai.avT||0)&&th.d<500))){if(spotUse()==="in"&&!th.los&&th.d<360&&Math.random()<lastDt*3){ai.hidAt=now;aiPress(b,"grab");return}
+  if(th&&(avoid0||(now<(ai.avT||0)&&th.d<500))){
     ai.lbl="피함";dkFlee(b,[th.g],f,M);return}
   if(s.open){if(ai.gate==null||now>(ai.gateT||0)){const gs=M.gates.map((g,i)=>({i,sc:D(g,f)+(th&&D(g,th.g)<500?900:0)+(ai.gate===i?-150:0)})).sort((a,c)=>a.sc-c.sc);ai.gate=gs[0].i;ai.gateT=now+3000}
     const g=M.gates[ai.gate];ai.lbl="탈출";tdSteer(b,g.x,g.y,{near:10});return}
