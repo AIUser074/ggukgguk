@@ -55,11 +55,11 @@ function dkNearPal(f,st){const M=tdMap(),s=G.dk;let bi=-1,bd=DK.PL_R;M.pals.forE
 function dkMapExtras(M,R){ // machines spread over the rooms, a door in the middle of the left and right walls
   dkProps(M,R);
   const pts=[];for(let tr=0;tr<400&&pts.length<40;tr++){const x=80+R()*(M.w-160),y=110+R()*(M.h-200);if(tdFree(M,x,y,58)&&tdFree(M,x,y+46,FR+8)&&!M.pals.concat(M.wins).some(o=>Math.hypot((o.cx||o.x+o.w/2)-x,(o.cy||o.y+o.h/2)-y)<130))pts.push({x,y})}
-  const n=6,gens=[];for(let i=0;i<n&&pts.length;i++){let best=0,bd=-1;for(let j=0;j<pts.length;j++){const p=pts[j];
+  const n=8,gens=[];for(let i=0;i<n&&pts.length;i++){let best=0,bd=-1;for(let j=0;j<pts.length;j++){const p=pts[j];
       let d=Math.min(...gens.map(g=>Math.hypot(g.x-p.x,g.y-p.y)),Math.hypot(p.x-M.w/2,p.y-M.h/2)*1.4);if(!gens.length)d=Math.hypot(p.x-M.w/2,p.y-M.h/2)+R()*50;if(d>bd){bd=d;best=j}}
     gens.push(pts.splice(best,1)[0])}
   gens.forEach((g,i)=>M.rocks.push({x:g.x,y:g.y,r:30,gi:i,draw:dkDrawGen}));
-  M.gens=gens;const gy=Math.round(M.h/2/50)*50;M.gates=[{x:58,y:gy,s:-1},{x:M.w-58,y:gy,s:1}];M.lights=[];return M}
+  M.gens=gens;M.gensAll=gens;const gy=Math.round(M.h/2/50)*50;M.gates=[{x:58,y:gy,s:-1},{x:M.w-58,y:gy,s:1}];M.lights=[];return M}
 // a little machine: dark cabinet, a dial, a lever, two lamps; it shakes and puffs while being fixed, glows green when done
 function dkDrawGen(k){const s=G.dk,v=s?s.g[k.gi]||0:0,done=v>=1,on=s&&Date.now()-(s.fx[k.gi]||0)<600,t=performance.now()/1000,j=on?Math.sin(t*40)*1.2:0,x=k.x+j,y=k.y;
   ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x,y+4,40,12,0,0,7);ctx.fill();
@@ -73,7 +73,14 @@ function dkDrawGen(k){const s=G.dk,v=s?s.g[k.gi]||0:0,done=v>=1,on=s&&Date.now()
   ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x+18,y-31,5,0,7);ctx.fill();ctx.fillStyle="#ff6a5a";ctx.beginPath();ctx.arc(x+18,y-31,3.5,0,7);ctx.fill();
   if(on&&!done)for(let i=0;i<3;i++){const u=(t*1.3+i/3)%1;ctx.fillStyle=`rgba(230,230,240,${.5*(1-u)})`;ctx.beginPath();ctx.arc(x-20+i*6+Math.sin(u*6+i)*4,y-66-u*34,5+u*7,0,7);ctx.fill()}}
 // machines to fix by survivor count (fast-forward balance 2026-12-22, 술래 1.32배: about half the survivors get out)
-const DK_NEED=[2,2,2,4,6,6,6];
+const DK_NEED=[2,2,2,4,6,6,6],DK_SPARE=2;
+// which machines are in play this round (host picks, everyone filters the map to them)
+function dkPickGa(M,count){const all=M.gensAll||M.gens,idx=all.map((_,i)=>i);if(count>=idx.length)return idx;
+  const out=[idx.splice(Math.floor(Math.random()*idx.length),1)[0]];
+  while(out.length<count){let bi=0,bd=-1;idx.forEach((j,k)=>{const d=Math.min(...out.map(o=>Math.hypot(all[o].x-all[j].x,all[o].y-all[j].y)))+Math.random()*40;if(d>bd){bd=d;bi=k}});out.push(idx.splice(bi,1)[0])}
+  return out.sort((a,b)=>a-b)}
+function dkApplyGa(M){const s=G.dk;if(!M||!M.gensAll||!s||!s.ga)return;const key=G.r+":"+s.ga.join(",");if(M._ga===key)return;M._ga=key;
+  M.gens=s.ga.map(i=>M.gensAll[i]).filter(Boolean);M.rocks=M.rocks.filter(r=>r.draw!==dkDrawGen);M.gens.forEach((g,i)=>M.rocks.push({x:g.x,y:g.y,r:30,gi:i,draw:dkDrawGen}))}
 function dkNeed(){const n=Math.max(1,dkSurv().length);return DK_NEED[Math.min(n,DK_NEED.length-1)]}
 function dkOver(){const s=G.dk,sv=dkSurv(),esc=sv.filter(dkEsc),caught=sv.filter(p=>isOut(p)&&!dkEsc(p)),n=sv.length||1,win=esc.length*2>=n;
   const R=[...esc.map(p=>({n:peerName(p),v:"🚪 탈출"})),...s.k.filter(p=>allPeers().includes(p)).map(p=>({n:peerName(p),v:`👹 술래 · ${s.sc[p]|0}명 가둠`})),
@@ -147,7 +154,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
   arena(){return tdMap()},
   start(){const pick=G.opt.dkk,ps0=shuffled(allPeers()),ps=ps0.includes(pick)?[pick,...ps0.filter(p=>p!==pick)]:ps0,k=1;
     G.dk={k:ps.slice(0,k),g:tdMap().gens.map(()=>0),pl:tdMap().pals.map(()=>0),pb:{},ps:{},fx:{},lf:{},cg:{},hu:{},hits:{},esc:{},im:{},bo:{},ks:{},sc:{},open:0,need:0,end:G.st+tmo("dark",150)*1000,ev:null};
-    G.dk.need=Math.min(G.dk.g.length,dkNeed())},
+    {const need=dkNeed(),M=tdMap();G.dk.ga=dkPickGa(M,Math.min((M.gensAll||M.gens).length,need+DK_SPARE));G.dk.g=G.dk.ga.map(()=>0);dkApplyGa(M);G.dk.need=Math.min(G.dk.g.length,need)}},
   host(){const s=G.dk;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers(),gap=Math.min(500,now-(s.lh||now));s.lh=now;
     if(!s.k.some(p=>ps.includes(p))){dkOver();return} // the 술래 left: the survivors win
     spotHostTick(s,XT.dark.spot);
@@ -493,3 +500,5 @@ setInterval(()=>{const on=G.m==="dark"&&G.ph==="play",b=document.querySelector('
 {const _hsDk=hostSelect;hostSelect=function(m){if(m==="dark"&&isHost&&(!G.opt.dkk||(G.opt.dkk!=="r"&&!allPeers().includes(G.opt.dkk))))G.opt.dkk="r";return _hsDk(m)}}
 (function(){for(const x of MODE_GROUPS){const i=x[1].indexOf("dark");if(i>=0)x[1].splice(i,1)}const g=MODE_GROUPS.find(x=>x[0].includes("파티"))||MODE_GROUPS.find(x=>x[0].includes("숨기·술래"));if(g&&!g[1].includes("dark"))g[1].push("dark");
   if(typeof TRACKS!=="undefined")TRACKS.dark=TRACKS.dark||TRACKS.hide||TRACKS.zombie;if(typeof NO_AGG!=="undefined")NO_AGG.add("dark")})();
+
+{const _tdMapDk=tdMap;tdMap=function(){const M=_tdMapDk.apply(this,arguments);if(G.m==="dark")dkApplyGa(M);return M}}
