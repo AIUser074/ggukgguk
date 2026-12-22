@@ -79,7 +79,7 @@ function dkOver(){const s=G.dk,sv=dkSurv(),esc=sv.filter(dkEsc),caught=sv.filter
   if(!win){const k=R.filter(r=>r.v.startsWith("👹"));R.splice(0,R.length,...k,...R.filter(r=>!r.v.startsWith("👹")))}
   hostEnd(R,win?`🚪 생존자 승리 · ${esc.length}/${n} 탈출`:`👹 술래 승리 · ${n-esc.length}/${n} 못 나감`)}
 function dkStrike(t,from,now,g,grab){const s=G.dk;s.ks[from]=now+DK.STUN;
-  if(!s.hu[t]&&!grab){s.hu[t]=1;s.bo[t]=now+DK.BOOST;s.im[t]=now+900;s.ev={k:"hurt",t,by:from,at:now};return}
+  if(!s.hu[t]&&!grab){s.hu[t]=1;s.bo[t]=now+DK.BOOST;s.im[t]=now+DK.BOOST;s.ev={k:"hurt",t,by:from,at:now};return}
   const n=(s.hits[t]|0)+1;s.hits[t]=n;delete s.hu[t];s.sc[from]=(s.sc[from]|0)+1;
   if(n>=3){dkOut(t,now);s.ev={k:"out",t,by:from,at:now};return}
   s.cg[t]={t:now,n,x:Math.round(g.x),y:Math.round(g.y)};s.ev={k:"cage",t,by:from,at:now}}
@@ -120,7 +120,7 @@ function dkPanel(t){const k=dkK();ctx.save();ctx.scale(k,k);const s=G.dk,now=Dat
 // a hurt survivor runs hot: a red pulse behind them, heat haze rising, a little shiver (world layer: only seen where it's lit)
 function dkDrawHurt(c,t){const x=c.gx+PW/2,y=c.gy+PH-c.z,ph=(c.peer||"").length*1.7,p=.5+.5*Math.sin(t*7+ph);
   ctx.save();const g=ctx.createRadialGradient(x,y-26,6,x,y-26,58);g.addColorStop(0,`rgba(255,60,40,${.35+.3*p})`);g.addColorStop(1,"rgba(255,40,30,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y-26,58,0,7);ctx.fill();ctx.restore();
-  const j=Math.sin(t*38+ph)*1.3;ctx.save();ctx.translate(j,0);drawChar(ctx,c,t);ctx.restore();
+  const im=G.dk&&Date.now()<(G.dk.im[c.peer]||0),j=Math.sin(t*38+ph)*1.3;ctx.save();ctx.translate(j,0);if(im)ctx.globalAlpha=Math.floor(t*12)%2?.35:.9;drawChar(ctx,c,t);ctx.restore();
   ctx.save();ctx.globalCompositeOperation="lighter";const g2=ctx.createRadialGradient(x,y-24,4,x,y-24,30);g2.addColorStop(0,`rgba(255,70,40,${.18+.22*p})`);g2.addColorStop(1,"rgba(255,40,20,0)");ctx.fillStyle=g2;ctx.beginPath();ctx.arc(x,y-24,30,0,7);ctx.fill();ctx.restore();
   ctx.save();ctx.lineCap="round";for(let i=0;i<3;i++){const u=(t*.9+i/3+ph)%1,hx=x-14+i*14,hy=y-PH-8-u*34;ctx.globalAlpha=(1-u)*.85;ctx.strokeStyle="#ff6a4a";ctx.lineWidth=3;
     ctx.beginPath();for(let k=0;k<=6;k++){const yy=hy-k*3,xx=hx+Math.sin(k*1.2+t*6+i)*4;k?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.stroke()}
