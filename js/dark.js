@@ -37,6 +37,39 @@ function dkOver(){const s=G.dk,sv=dkSurv(),esc=sv.filter(dkEsc),caught=sv.filter
   if(!win){const k=R.filter(r=>r.v.startsWith("👹"));R.splice(0,R.length,...k,...R.filter(r=>!r.v.startsWith("👹")))}
   hostEnd(R,win?`🚪 생존자 승리 · ${esc.length}/${n} 탈출`:`👹 술래 승리 · ${n-esc.length}/${n} 못 나감`)}
 function dkOut(p,now){const s=G.dk;delete s.cg[p];if(!G.out.includes(p)){G.out.push(p);G.ot[p]=now-G.st}}
+// on small screens the canvas is shrunk a lot; HUD bits grow back by this much
+const dkK=()=>{const c=typeof cv!=="undefined"&&cv&&cv.clientWidth?cv.clientWidth/W:1;return c<.8?Math.min(1.9,.8/c):1};
+// "근처" made visible: a ring on the floor around everything you can stand by; inside it the ring lights up and fills
+function dkRing(x,y,r,col,on,fill){ctx.save();ctx.lineWidth=on?5:3;ctx.setLineDash(on?[]:[10,8]);ctx.strokeStyle=on?col:"rgba(255,255,255,.45)";
+  ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,0,7);ctx.stroke();ctx.setLineDash([]);
+  if(on){ctx.fillStyle=col.replace(")",",.16)").replace("rgb","rgba");ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,0,7);ctx.fill()}
+  if(fill>0){ctx.lineWidth=7;ctx.strokeStyle=col;ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,-Math.PI/2,-Math.PI/2+Math.min(1,fill)*Math.PI*2);ctx.stroke()}ctx.restore()}
+function dkBar(x,y,v,col,icon){const k=dkK();ctx.save();ctx.translate(x,y);ctx.scale(k,k);x=0;y=0;const w=86;ctx.fillStyle="#000";roundRect(ctx,x-w/2-2,y-2,w+4,16,8);ctx.fill();ctx.fillStyle="rgba(255,255,255,.18)";roundRect(ctx,x-w/2,y,w,12,6);ctx.fill();
+  ctx.fillStyle=col;roundRect(ctx,x-w/2,y,Math.max(8,w*Math.min(1,v)),12,6);ctx.fill();if(icon){ctx.textAlign="center";outlined(ctx,icon,x-w/2-16,y+12,"#fff",17,FONT_D,3)}ctx.restore()}
+function dkRings(t,X,Y){const s=G.dk,M=tdMap(),f=feet(me.x,me.y),now=Date.now(),H2=xtL.help||{},near=(x,y)=>Math.hypot(x-f.x,y-f.y)<520;
+  M.gens.forEach((g,i)=>{if(s.g[i]>=1||!near(g.x,g.y+40))return;const on=xtL.fixing===i;dkRing(X(g.x),Y(g.y+40),DK.FIX_R,"rgb(255,207,61)",on,0);
+    if(on)dkBar(X(f.x)+8,Y(f.y)-104-36*dkK(),s.g[i],"#ffcf3d","⚙")});
+  for(const p of dkSurv()){if(p===myPeer||isOut(p))continue;const c=s.cg[p],g=c?{x:c.x,y:c.y}:dkHurt(p)?fOf(p):null;if(!g||!near(g.x,g.y))continue;
+    const h=Math.max(0,H2[p]||0),T=c?DK.FREE_T:DK.HEAL_T,on=h>0;dkRing(X(g.x),Y(g.y),DK.HELP_R,c?"rgb(94,240,192)":"rgb(255,150,170)",on,h/T);
+    ctx.textAlign="center";outlined(ctx,c?"구출":"치료",X(g.x),Y(g.y)+DK.HELP_R*.72+12+10*dkK(),c?"#5ef0c0":"#ffa0b4",Math.round(16*dkK()),FONT_D,4)}
+  if(s.open)for(const g of M.gates){if(!near(g.x,g.y))continue;dkRing(X(g.x),Y(g.y),DK.GATE_R,"rgb(94,240,192)",Math.hypot(g.x-f.x,g.y-f.y)<DK.GATE_R,0)}}
+// top-left: machines as slots that fill up, then every survivor on a line with their state, then the 술래
+function dkPanel(t){const k=dkK();ctx.save();ctx.scale(k,k);const s=G.dk,now=Date.now(),sv=dkSurv(),x0=12,y0=12,w=236;
+  const rows=sv.length,h=58+rows*24+30;ctx.fillStyle="rgba(14,10,28,.78)";roundRect(ctx,x0,y0,w,h,14);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.stroke();
+  let y=y0+30;ctx.textAlign="left";
+  if(s.open){outlined(ctx,"🚪 탈출문 열림",x0+12,y+4,"#5ef0c0",20,FONT_D,4)}
+  else{outlined(ctx,"⚙",x0+12,y+4,"#fff",18,FONT_D,3);const vals=s.g.slice().sort((a,b)=>b-a).slice(0,s.need);
+    vals.forEach((v,i)=>{const cx=x0+50+i*36,cy=y-2;ctx.fillStyle="#000";ctx.beginPath();ctx.arc(cx,cy,14,0,7);ctx.fill();ctx.fillStyle="#2e2844";ctx.beginPath();ctx.arc(cx,cy,12,0,7);ctx.fill();
+      if(v>=1){ctx.fillStyle="#5ef0c0";ctx.beginPath();ctx.arc(cx,cy,12,0,7);ctx.fill();ctx.textAlign="center";outlined(ctx,"✓",cx,cy+6,"#fff",16,FONT_D,3);ctx.textAlign="left"}
+      else if(v>0){ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,12,-Math.PI/2,-Math.PI/2+v*Math.PI*2);ctx.closePath();ctx.fill()}})}
+  y+=24;ctx.fillStyle="rgba(255,255,255,.14)";ctx.fillRect(x0+10,y-8,w-20,2);
+  for(const p of sv){y+=24;const esc=dkEsc(p),out=isOut(p)&&!esc,cg=dkCaged(p),hu=dkHurt(p),me_=p===myPeer;
+    const [ic,col]=esc?["🚪","#ffcf3d"]:out?["✖","#8a84a0"]:cg?["⛓","#ff5a6e"]:hu?["🩸","#ffa0b4"]:["🙂","#f4eefc"];
+    ctx.textAlign="left";outlined(ctx,ic,x0+12,y+4,"#fff",17,FONT_D,3);let nm=peerName(p);if(nm.length>7)nm=nm.slice(0,7)+"…";
+    outlined(ctx,nm+(me_?" (나)":""),x0+40,y+4,col,16,FONT_B,3);
+    if(cg){const c=s.cg[p],u=1-clamp((now-c.t)/DK.CAGE[Math.min(1,c.n-1)],0,1);ctx.fillStyle="#000";roundRect(ctx,x0+w-78,y-6,64,10,5);ctx.fill();ctx.fillStyle=u<.35?"#ff5a6e":"#ffcf3d";roundRect(ctx,x0+w-77,y-5,62*u,8,4);ctx.fill()}
+    else if(!esc&&!out&&s.hits[p])outlined(ctx,"⛓".repeat(Math.min(2,s.hits[p])),x0+w-44,y+4,"#ff5a6e",13,FONT_D,3)}
+  y+=30;ctx.textAlign="left";outlined(ctx,"👹 "+s.k.map(p=>{const n=peerName(p);return n.length>8?n.slice(0,8)+"…":n}).join(", ")+(dkIt(myPeer)?" (나)":""),x0+12,y,"#ff7a86",16,FONT_B,3);ctx.restore()}
 addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪 탈출 · 술래는 2대에 감옥 (탑다운)",min:2,elim:true,opts:[],
   keys:["⚙ 기계 옆에 서기 = 수리 · 동료 옆에 서기 = 치료·구출 · 👹 술래는 터치"]},{key:"dk",td:true,
   cfg:{spd:.9},
@@ -137,6 +170,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
       ctx.strokeStyle="#000";ctx.lineWidth=7;ctx.beginPath();ctx.arc(x,y-34,30,0,7);ctx.stroke();ctx.strokeStyle="#c8c0d8";ctx.lineWidth=4;ctx.stroke();
       for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(x+k*11,y-62);ctx.lineTo(x+k*11,y-6);ctx.stroke()}
       ctx.strokeStyle=u<.35?"#ff5a6e":"#ffcf3d";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y-34,38,-Math.PI/2,-Math.PI/2+u*Math.PI*2);ctx.stroke()}
+    if(!iAmIt&&!out&&!dkCaged(myPeer))dkRings(t,X,Y);
     // hurt survivors: a drop over the head (survivors' side only; the 술래 reads it from the blood)
     if(!iAmIt)for(const p of dkSurv()){if(!dkHurt(p)||isOut(p))continue;const g=fOf(p);if(!g)continue;ctx.textAlign="center";outlined(ctx,"🩸",X(g.x),Y(g.y)-86,"#fff",18,FONT_D,3)}
     // what survivors feel: red eyes in the dark and a red edge when the 술래 is near
@@ -147,13 +181,10 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
         g.addColorStop(0,"rgba(200,0,20,0)");g.addColorStop(1,`rgba(200,0,20,${.55*k*pulse})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
     ctx.restore()},
   overlay(t){const s=G.dk;if(!s)return;timerText(s.end);const now=Date.now(),sv=dkSurv();
-    ctx.textAlign="left";outlined(ctx,`⚙ ${dkDone()}/${s.need}${s.open?" · 🚪 열림":""}`,16,36,s.open?"#5ef0c0":"#f4eefc",22);
-    // survivors at a glance: 🙂 ok · 🩸 hurt · ⛓ caged · 🚪 out the door · ✖ out
-    let x=16;ctx.font=`18px ${FONT_B}`;for(const p of sv){const ic=dkEsc(p)?"🚪":isOut(p)?"✖":dkCaged(p)?"⛓":dkHurt(p)?"🩸":"🙂";ctx.fillText(ic,x,64);x+=26}
+    dkPanel(t);
     const lead=G.st+DK.LEAD-now;if(lead>0){ctx.textAlign="center";outlined(ctx,dkIt(myPeer)?`👹 출발 ${Math.ceil(lead/1000)}`:`🏃 흩어지기 ${Math.ceil(lead/1000)}`,W/2,120,"#ff5a6e",34,FONT_D,7)}
     if(dkCaged(myPeer)){const c=s.cg[myPeer],u=1-clamp((now-c.t)/DK.CAGE[Math.min(1,c.n-1)],0,1);ctx.textAlign="center";outlined(ctx,"⛓ 감옥 · 구조 대기",W/2,H/2-90,"#ff5a6e",32,FONT_D,7);
       ctx.fillStyle="#000";roundRect(ctx,W/2-122,H/2-70,244,16,8);ctx.fill();ctx.fillStyle=u<.35?"#ff5a6e":"#ffcf3d";roundRect(ctx,W/2-120,H/2-68,240*u,12,6);ctx.fill()}
-    if(!dkIt(myPeer)&&!isOut(myPeer)&&xtL.fixing>=0&&!dkCaged(myPeer)){ctx.textAlign="center";outlined(ctx,"⚙ 수리 중",W/2,H-110,"#ffcf3d",22,FONT_D,5)}
     // off-screen doors for survivors once they're open
     if(s.open&&!dkIt(myPeer)&&!isOut(myPeer)){const M=tdMap();for(const g of M.gates){const x=g.x-camX,y=g.y-camY;if(x>20&&x<W-20&&y>20&&y<H-20)continue;
       const cx=clamp(x,34,W-34),cy=clamp(y,90,H-60);ctx.textAlign="center";outlined(ctx,g.s<0?"◀🚪":"🚪▶",cx,cy,"#5ef0c0",24,FONT_D,5)}}
