@@ -72,7 +72,9 @@ function dkDrawGen(k){const s=G.dk,v=s?s.g[k.gi]||0:0,done=v>=1,on=s&&Date.now()
   ctx.strokeStyle="#000";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x+18,y-30);ctx.lineTo(x+24,y-16);ctx.stroke();ctx.strokeStyle="#c8c0d8";ctx.lineWidth=3;ctx.stroke();
   ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x+18,y-31,5,0,7);ctx.fill();ctx.fillStyle="#ff6a5a";ctx.beginPath();ctx.arc(x+18,y-31,3.5,0,7);ctx.fill();
   if(on&&!done)for(let i=0;i<3;i++){const u=(t*1.3+i/3)%1;ctx.fillStyle=`rgba(230,230,240,${.5*(1-u)})`;ctx.beginPath();ctx.arc(x-20+i*6+Math.sin(u*6+i)*4,y-66-u*34,5+u*7,0,7);ctx.fill()}}
-function dkNeed(){const n=Math.max(1,dkSurv().length);return Math.min(5,Math.max(2,Math.ceil(n*.8)+1))}
+// machines to fix by survivor count (fast-forward balance 2026-12-22, 술래 1.32배: about half the survivors get out)
+const DK_NEED=[2,2,2,4,6,6,6];
+function dkNeed(){const n=Math.max(1,dkSurv().length);return DK_NEED[Math.min(n,DK_NEED.length-1)]}
 function dkOver(){const s=G.dk,sv=dkSurv(),esc=sv.filter(dkEsc),caught=sv.filter(p=>isOut(p)&&!dkEsc(p)),n=sv.length||1,win=esc.length*2>=n;
   const R=[...esc.map(p=>({n:peerName(p),v:"🚪 탈출"})),...s.k.filter(p=>allPeers().includes(p)).map(p=>({n:peerName(p),v:`👹 술래 · ${s.sc[p]|0}명 가둠`})),
     ...sv.filter(p=>!dkEsc(p)&&!isOut(p)).map(p=>({n:peerName(p),v:dkCaged(p)?"⛓ 감옥":"⌛ 시간 초과"})),...caught.map(p=>({n:peerName(p),v:"✖ 탈락"}))];
