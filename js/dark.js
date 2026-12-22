@@ -4,8 +4,8 @@
 // once enough are fixed the two 🚪 doors open. Two hits put a survivor in a ⛓ cage where they got caught; a teammate
 // standing by them frees them, and staying caged too long (or a third cage) is out. Nothing needs a button: touching does it.
 // Vision: the 술래 carries a long narrow flashlight, survivors a small round lantern; machines being fixed glow.
-XKEYS.push("dk");XTOPICS.push("dkfix","dkhit","dkfree","dkheal","dkesc","dkpl","dkbr","dkact");
-const DK={NOISE:720,CAMP:260,HIDE:20000,KSPD:1.32,WIN_SLOW:.35,PL_R:78,PL_STUN:2000,BRK:2000,REP:22,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
+XKEYS.push("dk");XTOPICS.push("dkfix","dkhit","dkfree","dkheal","dkesc","dkpl","dkbr","dkact","dkop");
+const DK={OPEN:1600,NOISE:720,CAMP:260,HIDE:20000,KSPD:1.32,WIN_SLOW:.35,PL_R:78,PL_STUN:2000,BRK:2000,REP:22,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
 if(typeof BLIPS!=="undefined")BLIPS.beat=[["t",62,44,0,.1,1],["t",58,40,.17,.12,.75]];
 const dkS=()=>G.dk,dkIt=p=>!!(G.dk&&G.dk.k.includes(p)),dkCaged=p=>!!(G.dk&&G.dk.cg[p]),dkHurt=p=>!!(G.dk&&G.dk.hu[p]&&!G.dk.cg[p]);
 const dkEsc=p=>!!(G.dk&&G.dk.esc[p]),dkFree=p=>!!G.dk&&!dkIt(p)&&!dkCaged(p)&&!isOut(p);
@@ -135,7 +135,8 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
     else if(!hid){if(xtL.act)return"그만";const a=dkTask(f);if(a&&a.k!=="fix")return a.k==="free"?"구출":"치료";if(dkNearPal(f,0)>=0)return"판자";if(a)return"수리"}
     return u==="in"?"숨기":u==="out"?"나오기":u==="search"?"열기":"—"},
   act(){const s=G.dk;if(!s||!s.pl||!playing()||isOut(myPeer)||dkCaged(myPeer))return true;const f=feet(me.x,me.y);
-    if(dkIt(myPeer)){const i=dkNearPal(f,1);if(i>=0){if(!s.pb[i])toHost("dkbr",{i});return true}}
+    if(dkIt(myPeer)){const i=dkNearPal(f,1);if(i>=0){if(!s.pb[i])toHost("dkbr",{i});return true}
+      if(spotUse()==="search"){const sp=nearSpot(tdMap(),f);if(sp&&!(s.op||{})[sp.k])toHost("dkop",{k:sp.k});return true}}
     else if(hiddenIn(myPeer)<0){if(xtL.act){xtL.act=null;return true}const a=dkTask(f);if(a&&a.k!=="fix"){xtL.act=a;xtL.aT=0;return true}
       const i=dkNearPal(f,0);if(i>=0){toHost("dkpl",{i});return true}if(a){xtL.act=a;xtL.aT=0;return true}}
     return!spotUse()},
@@ -148,6 +149,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
   host(){const s=G.dk;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers(),gap=Math.min(500,now-(s.lh||now));s.lh=now;
     if(!s.k.some(p=>ps.includes(p))){dkOver();return} // the 술래 left: the survivors win
     spotHostTick(s,XT.dark.spot);
+    for(const k in s.op||{}){const o=s.op[k];if(!ps.includes(o.by)){delete s.op[k];continue}if(now-o.at>=DK.OPEN){delete s.op[k];spotHost(s,XT.dark.spot,o.by,{k:+k,o:2})}}
     const kf=s.k.map(ffeet).filter(Boolean);
     for(const p in s.cg){if(!ps.includes(p)){delete s.cg[p];continue}const c=s.cg[p];
       // the 술래 standing by a cage stops its clock
@@ -168,6 +170,8 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
       s.ev={k:"pal",i,by:from,st:st.length,at:now};return}
     if(topic==="dkbr"){const i=d.i|0,o=M.pals[i];if(!o||s.pl[i]!==1||s.pb[i]||!dkIt(from)||now<(s.ps[from]||0)||Math.hypot(o.cx-q.x,o.cy-q.y)>DK.PL_R+50)return;
       s.pb[i]={by:from,at:now,end:now+DK.BRK};return}
+    if(topic==="dkop"){const k=d.k|0,sp=(M.spots||[])[k];if(!sp||!dkIt(from)||now<G.st+DK.LEAD||Object.values(s.op||{}).some(o=>o.by===from)||(s.op||{})[k])return;
+      if(Math.hypot(q.x-sp.ix,q.y-sp.iy)>sp.r+60)return;(s.op||(s.op={}))[k]={by:from,at:now};return}
     if(topic==="dkact"){if(!dkFree(from)||isHid(from))return;(s.ac||(s.ac={}))[from]={x:Math.round(q.x),y:Math.round(q.y),at:now};return}
     const t=String(d.t||"");
     if(topic==="dkhit"){if(!dkIt(from)||!dkFree(t)||dkEsc(t)||now<(s.im[t]||0)||now<(s.ks[from]||0)||now<G.st+DK.LEAD)return;
@@ -181,7 +185,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
   round(){const M=tdMap(),s=G.dk;xtL.fa=0;xtL.fix=0;xtL.help={};xtL.marks=[];xtL.mk={};xtL.beat=0;xtL.ev=0;
     if(s&&dkIt(myPeer)){placeMe({x:M.w/2-PW/2+(s.k.indexOf(myPeer)*60),y:M.h/2-PH});return}
     let best=null,bd=-1;for(let i=0;i<14;i++){const p=tdSpawn(M),f=feet(p.x,p.y),d=Math.hypot(f.x-M.w/2,f.y-M.h/2)+Math.random()*120;if(d>bd){bd=d;best=p}}placeMe(best||tdSpawn(M))},
-  lock(){const s=G.dk,now=Date.now();if(!s)return false;if(dkCaged(myPeer)||hiddenIn(myPeer)>=0||xtL.act)return true;if(dkIt(myPeer)&&(now<G.st+DK.LEAD||now<(s.ks[myPeer]||0)-DK.STUN+900||now<((s.ps||{})[myPeer]||0)||Object.values(s.pb||{}).some(b=>b.by===myPeer)))return true;return false},
+  lock(){const s=G.dk,now=Date.now();if(!s)return false;if(dkCaged(myPeer)||hiddenIn(myPeer)>=0||xtL.act)return true;if(dkIt(myPeer)&&(now<G.st+DK.LEAD||now<(s.ks[myPeer]||0)-DK.STUN+900||now<((s.ps||{})[myPeer]||0)||Object.values(s.pb||{}).some(b=>b.by===myPeer)||Object.values(s.op||{}).some(o=>o.by===myPeer)))return true;return false},
   speed(){const s=G.dk;if(!s)return 1;if(dkIt(myPeer)){const f=feet(me.x,me.y);return(tdMap().wins||[]).some(o=>dkWinZ(o,f.x,f.y))?DK.KSPD*DK.WIN_SLOW:DK.KSPD}return Date.now()<(s.bo[myPeer]||0)?1.4:1},
   color(p){return dkIt(p)?"#5a1020":null},
   // no name tags in the dark; the 술래 is big, horned and smoking
@@ -285,6 +289,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
       ctx.restore();ctx.globalAlpha=1}
     if(iAmIt){const f=feet(me.x,me.y);ctx.textAlign="center";
       M.wins.forEach(o=>{const cx=o.x+o.w/2,cy=o.y+o.h/2;if(Math.hypot(cx-f.x,cy-f.y)>560)return;ctx.globalAlpha=.7;outlined(ctx,"🪟",X(cx),Y(cy)-70,"#fff",Math.round(20*dkK()),FONT_D,4)});ctx.globalAlpha=1}
+    for(const k in s.op||{}){const o=s.op[k],sp=(M.spots||[])[k];if(!sp||(!iAmIt&&!lit(sp.ix,sp.iy,300)))continue;dkBar(X(sp.ix),Y(sp.iy)-120,(now-o.at)/DK.OPEN,"#ff7a86","🔍")}
     for(const i in s.pb||{}){const b=s.pb[i],o=M.pals[i];if(!iAmIt&&!lit(o.cx,o.cy,300))continue;dkBar(X(o.cx),Y(o.cy)-90,(now-b.at)/DK.BRK,"#ff7a86","🪓")}
     for(const p of s.k){if(now>=((s.ps||{})[p]||0))continue;const g=fOf(p);if(!g||(!iAmIt&&!lit(g.x,g.y,300)))continue;for(let j=0;j<3;j++){const a=t*5+j*2.1;ctx.textAlign="center";outlined(ctx,"★",X(g.x)+Math.cos(a)*22,Y(g.y)-100+Math.sin(a)*7,"#ffcf3d",18,FONT_D,3)}}
     // hurt survivors: a drop over the head (survivors' side only; the 술래 reads it from the blood)
@@ -307,7 +312,8 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
 });
 // bots: survivors fix the nearest machine, run when the 술래 gets close, free and heal each other, head out once the doors open.
 // The 술래 hunts what it can see (line of sight, not too far), otherwise patrols to machines that are being fixed.
-if(typeof botAI==="function")botAI("dark",(b,k)=>{const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),ai=aiOf(b),now=Date.now();
+// v1 bots (kept for A/B checks: window.DKAB={k:1|2,s:1|2})
+function dkBot1(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),ai=aiOf(b),now=Date.now();
   if(isOut(myPeer)||dkCaged(myPeer)){b.br.want=0;tdJoy={x:0,y:0};ai.lbl="대기";return}
   if(!dkIt(myPeer)&&hiddenIn(myPeer)>=0){tdJoy={x:0,y:0};ai.lbl="숨음";const kq=s.k.map(fOf).filter(Boolean),kd=Math.min(1e9,...kq.map(g=>Math.hypot(g.x-f.x,g.y-f.y)));
     if(kd>420&&now-(ai.hidAt||now)>5000)aiPress(b,"grab");return}
@@ -339,7 +345,81 @@ if(typeof botAI==="function")botAI("dark",(b,k)=>{const s=G.dk;if(!s)return;cons
   if(tg==null){ai.lbl="대기";tdSteer(b,M.w/2,M.h/2,{near:200});return}
   ai.gg=tg;const g=M.gens[tg],off=((aiHash(b.id)%3)-1)*36;ai.lbl="수리";
   if(xtL.act){tdJoy={x:0,y:0};return}
-  const dd=tdSteer(b,g.x+off,g.y+44,{near:14});if(Math.hypot(f.x-g.x,f.y-g.y-40)<DK.FIX_R-14&&!xtL.act&&dkTask(f)){tdJoy={x:0,y:0};aiPress(b,"grab")}},{td:true});
+  const dd=tdSteer(b,g.x+off,g.y+44,{near:14});if(Math.hypot(f.x-g.x,f.y-g.y-40)<DK.FIX_R-14&&!xtL.act&&dkTask(f)){tdJoy={x:0,y:0};aiPress(b,"grab")}}
+// v2 bots.
+// 술래: chases what it sees (hurt ones first), goes to noises (work ripples, someone hiding), follows fresh footprints/blood in its light,
+//   searches hiding spots where it lost someone, lurks just outside cage range to catch rescuers, guards the door survivors are near.
+// 생존자: only knows where the 술래 is from the heartbeat range or sight; stops working early, runs through pallets/windows
+//   (drops the pallet once past), hides when out of sight, rescues only when the 술래 isn't by the cage, takes the door away from it.
+function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),ai=aiOf(b),now=Date.now(),sk=aiSk(b).s||.6,D=(a,c)=>Math.hypot(a.x-c.x,a.y-c.y);
+  if(isOut(myPeer)||dkCaged(myPeer)){b.br.want=0;tdJoy={x:0,y:0};ai.lbl="대기";return}
+  if(dkIt(myPeer))return dkBotK(b,s,M,f,ai,now,sk,D);
+  // ---- survivor: what do I know about the 술래?
+  const known=s.k.map(fOf).filter(Boolean).map(g=>({g,d:D(g,f),los:losClear(M,g.x,g.y,f.x,f.y)})).filter(o=>o.d<560||(o.los&&o.d<420)).sort((a,c)=>a.d-c.d),th=known[0];
+  if(hiddenIn(myPeer)>=0){tdJoy={x:0,y:0};ai.lbl="숨음";if((!th||th.d>480)&&now-(ai.hidAt||0)>3500)aiPress(b,"grab");return}
+  const hurt=dkHurt(myPeer),chased=th&&(th.d<(hurt?330:280)+sk*40||(th.los&&th.d<400));
+  if(th&&chased){ai.lbl="도망";ai.safeAt=0;
+    // a standing pallet or a window I reach first: run through it to its far side
+    let best=null,bs=1e9;
+    M.pals.forEach((o,i)=>{if(s.pl[i]!==0)return;const c={x:o.cx,y:o.cy},dm=D(c,f),dk=D(c,th.g);if(dm<340&&dm+70<dk&&dm<bs){bs=dm;best={o,pal:1,i}}});
+    (M.wins||[]).forEach(o=>{const c={x:o.x+o.w/2,y:o.y+o.h/2},dm=D(c,f),dk=D(c,th.g);if(dm<300&&dm+90<dk&&dm+40<bs){bs=dm+40;best={o:Object.assign({cx:c.x,cy:c.y},o),pal:0}}});
+    if(best){const o=best.o,sx=o.v?Math.sign(o.cx-th.g.x)||1:0,sy=o.v?0:Math.sign(o.cy-th.g.y)||1,past=o.v?(f.x-o.cx)*sx>18:(f.y-o.cy)*sy>18;
+      if(!past){tdSteer(b,o.cx+sx*70,o.cy+sy*70,{near:12});return}
+      if(best.pal){const kIn=dkPalZ(o,th.g.x,th.g.y),side=o.v?(th.g.x-o.cx)*sx:(th.g.y-o.cy)*sy;if((side<0&&th.d<200)||kIn){aiPress(b,"grab");}}}
+    if(th.d>150&&!th.los&&spotUse()==="in"&&Math.random()<lastDt*5){ai.hidAt=now;aiPress(b,"grab");return}
+    tdFlee(b,known.map(o=>o.g),f,M);return}
+  // the 술래 is close but hasn't got me: stop working, slip away or hide
+  // coming my way (getting closer) or looking at me: leave; otherwise keep working through the heartbeat
+  const closing=th&&ai.lastKd&&th.d<ai.lastKd-4;if(th)ai.lastKd=th.d*.3+(ai.lastKd||th.d)*.7;else ai.lastKd=0;
+  if(th&&(th.d<340||(th.d<440&&(th.los||closing)))){if(spotUse()==="in"&&!th.los&&th.d<360&&Math.random()<lastDt*3){ai.hidAt=now;aiPress(b,"grab");return}
+    ai.lbl="피함";tdFlee(b,[th.g],f,M);return}
+  if(s.open){const gs=M.gates.slice().sort((a,c)=>(D(a,f)+(th&&D(a,th.g)<500?900:0))-(D(c,f)+(th&&D(c,th.g)<500?900:0)));ai.lbl="탈출";tdSteer(b,gs[0].x,gs[0].y,{near:10});return}
+  if(xtL.act){tdJoy={x:0,y:0};return}
+  const work=(x,y,r,lbl)=>{ai.lbl=lbl;tdSteer(b,x,y,{near:14});if(Math.hypot(x-f.x,y-f.y)<r&&dkTask(f)){tdJoy={x:0,y:0};aiPress(b,"grab")}};
+  // rescue: only when the 술래 isn't known to be by that cage
+  const cgs=Object.keys(s.cg).filter(p=>p!==myPeer).map(p=>s.cg[p]).filter(c=>!known.some(o=>D(o.g,c)<DK.CAMP+190)).sort((a,c)=>D(a,f)-D(c,f));
+  if(cgs.length&&D(cgs[0],f)<1400){const c=cgs[0];work(c.x,c.y+30,DK.HELP_R-14,"구출");return}
+  // heal a teammate nearby; if I'm hurt, go to a healthy teammate
+  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(p=>({p,g:fOf(p)})).filter(o=>o.g);
+  const hm=mates.filter(o=>dkHurt(o.p)&&D(o.g,f)<460).sort((a,c)=>D(a.g,f)-D(c.g,f))[0];
+  if(hm&&!hurt){work(hm.g.x,hm.g.y,DK.HELP_R-14,"치료");return}
+  if(hurt){const ok=mates.filter(o=>!dkHurt(o.p)&&D(o.g,f)<520).sort((a,c)=>D(a.g,f)-D(c.g,f))[0];if(ok){ai.lbl="치료 받기";tdSteer(b,ok.g.x,ok.g.y,{near:40});return}}
+  // a machine: close, already going, not where the 술래 is, not crowded
+  let tg=null,bsc=-1e9;M.gens.forEach((g,i)=>{if(s.g[i]>=1)return;const at={x:g.x,y:g.y+40},d=D(at,f);let sc=-d+s.g[i]*260+(ai.gg===i?240:0);
+    if(th&&D(th.g,g)<460)sc-=800;if(ai.heardK&&now-ai.heardK.at<6000&&D(ai.heardK,g)<420)sc-=400;
+    const crowd=mates.filter(o=>D(o.g,at)<110).length;if(s.g[i]<.65)sc-=crowd*160;if(sc>bsc){bsc=sc;tg=i}});
+  if(th)ai.heardK={x:th.g.x,y:th.g.y,at:now};
+  if(tg==null){ai.lbl="대기";tdSteer(b,M.w/2,M.h/2,{near:200});return}
+  ai.gg=tg;const g=M.gens[tg],off=((aiHash(b.id)%3)-1)*36;work(g.x+off,g.y+44,DK.FIX_R-14,"수리")}
+function dkBotK(b,s,M,f,ai,now,sk,D){if(now<G.st+DK.LEAD){tdJoy={x:0,y:0};return}
+  if(dkNearPal(f,1)>=0&&b.br.blk)aiPress(b,"grab");
+  const vis=dkSurv().filter(p=>dkFree(p)&&!isHid(p)&&now>=(s.im[p]||0)).map(p=>({p,g:fOf(p)})).filter(o=>o.g&&D(o.g,f)<430&&losClear(M,f.x,f.y,o.g.x,o.g.y));
+  if(vis.length){vis.sort((a,c)=>(D(a.g,f)-(dkHurt(a.p)?170:0))-(D(c.g,f)-(dkHurt(c.p)?170:0)));const v=vis[0];ai.seen={x:v.g.x,y:v.g.y,at:now,p:v.p};ai.lbl="추격";ai.lurkC=null;
+    tChase(b,v.p);if(dkNearPal(f,1)>=0&&(b.br.blk||Math.random()<lastDt*2))aiPress(b,"grab");return}
+  // someone hid within earshot: open that spot
+  const sv=s.sev;if(sv&&sv.o===1&&sv.at!==ai.hsv){ai.hsv=sv.at;const sp=(M.spots||[])[sv.k];if(sp&&D({x:sp.ix,y:sp.iy},f)<DK.NOISE)ai.hideT={k:sv.k,at:now}}
+  if(ai.hideT&&now-ai.hideT.at<9000){const sp=M.spots[ai.hideT.k];ai.lbl="숨은 곳";tdSteer(b,sp.ix,sp.iy+10,{near:14});if(Math.hypot(sp.ix-f.x,sp.iy-f.y)<sp.r*.7){aiPress(b,"grab");ai.hideT=null}return}
+  // noises: work going on within earshot
+  let nz=null,nd=1e9;for(const p in s.ac||{}){const a=s.ac[p],d=D(a,f);if(now-a.at<800&&d<DK.NOISE&&d<nd){nd=d;nz=a}}
+  if(nz)ai.heard={x:nz.x,y:nz.y,at:now};
+  if(ai.heard&&now-ai.heard.at<4500&&D(ai.heard,f)>40){ai.lbl="소리";tdSteer(b,ai.heard.x,ai.heard.y,{near:30});return}
+  // fresh tracks in my light
+  const tr=(xtL.marks||[]).filter(m=>now-m.at<(m.b?4500:1800)&&D(m,f)<380&&D(m,f)>30&&losClear(M,f.x,f.y,m.x,m.y)).sort((a,c)=>c.at-a.at)[0];
+  if(tr){ai.lbl="발자국";tdSteer(b,tr.x,tr.y,{near:20});return}
+  if(ai.seen&&now-ai.seen.at<3000){ai.lbl="추적";const l=ai.seen.p&&fOf(ai.seen.p);tdSteer(b,ai.seen.x,ai.seen.y,{near:30});return}
+  if(ai.seen&&now-ai.seen.at<7000){const sp=(M.spots||[]).filter(q=>Math.hypot(q.ix-ai.seen.x,q.iy-ai.seen.y)<280).sort((a,c)=>Math.hypot(a.ix-f.x,a.iy-f.y)-Math.hypot(c.ix-f.x,c.iy-f.y)).find(q=>!(ai.opened||{})[q.k]);
+    if(sp){ai.lbl="뒤짐";tdSteer(b,sp.ix,sp.iy+10,{near:16});if(Math.hypot(sp.ix-f.x,sp.iy-f.y)<sp.r*.7){aiPress(b,"grab");(ai.opened||(ai.opened={}))[sp.k]=now}return}}
+  ai.opened={};
+  // doors open: the door nearest to where I last saw/heard someone
+  if(s.open){const ref=ai.heard||ai.seen||f,g=M.gates.slice().sort((a,c)=>D(a,ref)-D(c,ref))[0];ai.lbl="문 지킴";tdSteer(b,g.x+(g.s<0?90:-90),g.y,{near:40});return}
+  // a fresh cage: wait just outside its range for a rescuer, for a while
+  const cp=Object.keys(s.cg).filter(p=>!s.cg[p].pz||1).sort((a,c)=>s.cg[c].n-s.cg[a].n)[0];
+  if(cp){if(ai.lurkC!==cp){ai.lurkC=cp;ai.lurkAt=now;ai.lurkA=Math.random()*Math.PI*2}
+    if(now-ai.lurkAt<13000){const c=s.cg[cp],a=ai.lurkA+Math.sin(now/1700)*.6,x=c.x+Math.cos(a)*(DK.CAMP+90),y=c.y+Math.sin(a)*(DK.CAMP+90)*.8;ai.lbl="매복";tdSteer(b,clamp(x,60,M.w-60),clamp(y,80,M.h-60),{near:30});return}}
+  // patrol: machines that are furthest along, near ones first
+  let tg=null,bs=-1e9;M.gens.forEach((g,i)=>{if(s.g[i]>=1)return;const d=D(g,f);const sc=s.g[i]*700-d*.55+(ai.pg===i?160:0);if(sc>bs){bs=sc;tg=i}});
+  if(tg!=null){ai.pg=tg;const g=M.gens[tg];ai.lbl="순찰";if(D({x:g.x,y:g.y+50},f)<70)ai.pg=null;tdSteer(b,g.x,g.y+50,{near:40});if(b.br.blk)ai.pg=null}}
+if(typeof botAI==="function")botAI("dark",(b,k)=>{const ab=window.DKAB||{},v=G.dk&&dkIt(myPeer)?(ab.k||2):(ab.s||2);return v===1?dkBot1(b,k):dkBot2(b,k)},{td:true});
 const _tdShoveDk=tdShove;tdShove=function(now){if(G.m==="dark"&&G.ph==="play")return;return _tdShoveDk(now)};
 setInterval(()=>{const on=G.m==="dark"&&G.ph==="play",b=document.querySelector('#tpad [data-a="shove"]'),gb=document.querySelector('#tpad .gb');if(b)b.style.display=on?"none":"";if(gb)gb.style.opacity=on&&gb.textContent==="—"?".45":""},300);
 (function(){const g=MODE_GROUPS.find(x=>x[0].includes("숨기·술래"))||MODE_GROUPS.find(x=>x[0].includes("탑다운"));if(g&&!g[1].includes("dark"))g[1].push("dark");
