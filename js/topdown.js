@@ -88,7 +88,7 @@ function tdMove(dt,now,M,h){
   const dashing=now<(me.dashEnd||0);
   if(me.s==="tumble"||dashing){const k=Math.pow(dashing?.25:(cfg.slide?.15:.03),dt);me.vx*=k;me.vy*=k}
   else{const a=Math.min(1,dt*(cfg.slide?(ix||iy?3.2:1.8):14));me.vx+=(ix*spd-me.vx)*a;me.vy+=(iy*spd-me.vy)*a}
-  if(jumpQueued&&!locked&&me.s==="ok"&&(me.z||0)<=0){me.vz=430;if(typeof sfx==="function")sfx("jump",.7)}
+  if(jumpQueued&&!locked&&!cfg.noJump&&me.s==="ok"&&(me.z||0)<=0){me.vz=430;if(typeof sfx==="function")sfx("jump",.7)}
   me.vz=(me.vz||0)-TD_GRAV*dt;me.z=Math.max(0,(me.z||0)+me.vz*dt);if(me.z<=0)me.vz=0;
   me.x+=me.vx*dt;me.y+=me.vy*dt;
   if(!ghost)tdBodies(h,now);

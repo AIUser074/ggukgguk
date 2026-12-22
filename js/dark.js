@@ -127,7 +127,7 @@ function dkDrawHurt(c,t){const x=c.gx+PW/2,y=c.gy+PH-c.z,ph=(c.peer||"").length*
   ctx.globalAlpha=1;ctx.fillStyle="#7ad0ff";const d=(t*1.4+ph)%1;ctx.globalAlpha=1-d;ctx.beginPath();ctx.ellipse(x+18,y-PH+6+d*14,3,4.5,0,0,7);ctx.fill();ctx.restore();return true}
 addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪 탈출 · 술래는 2대에 감옥 (탑다운)",min:2,elim:true,opts:[{k:"dkk",label:"술래",get vals(){return["r",...allPeers()]},fmt:v=>!v||v==="r"||!allPeers().includes(v)?"🎲 랜덤":"👹 "+peerName(v)}],
   keys:[{k:"grab"}," 수리·치료·구출·판자·숨기 · 🪟 창틀 = 술래 느림 · 👹 판자 부수기·숨은 곳 열기"]},{key:"dk",td:true,
-  cfg:{spd:.9},
+  cfg:{spd:.9,noJump:1},
   spot:{st:()=>G.dk,canHide:p=>dkFree(p)&&!dkEsc(p),canSearch:p=>dkIt(p)&&Date.now()>=G.st+DK.LEAD,maxIn:DK.HIDE,
     found(t,by,now){if(!dkFree(t))return;const g=ffeet(t);if(g)dkStrike(t,by,now,g,true)}},
   btn(){const s=G.dk;if(!s||!s.pl||isOut(myPeer)||dkCaged(myPeer))return"—";const f=feet(me.x,me.y),u=spotUse(),hid=hiddenIn(myPeer)>=0;
@@ -431,7 +431,7 @@ function dkBotK(b,s,M,f,ai,now,sk,D){if(now<G.st+DK.LEAD){tdJoy={x:0,y:0};return
   if(tg!=null){ai.pg=tg;const g=M.gens[tg];ai.lbl="순찰";if(D({x:g.x,y:g.y+50},f)<70)ai.pg=null;tdSteer(b,g.x,g.y+50,{near:40});if(b.br.blk)ai.pg=null}}
 if(typeof botAI==="function")botAI("dark",(b,k)=>{const ab=window.DKAB||{},v=G.dk&&dkIt(myPeer)?(ab.k||2):(ab.s||2);return v===1?dkBot1(b,k):dkBot2(b,k)},{td:true});
 const _tdShoveDk=tdShove;tdShove=function(now){if(G.m==="dark"&&G.ph==="play")return;return _tdShoveDk(now)};
-setInterval(()=>{const on=G.m==="dark"&&G.ph==="play",b=document.querySelector('#tpad [data-a="shove"]'),gb=document.querySelector('#tpad .gb');if(b)b.style.display=on?"none":"";if(gb)gb.style.opacity=on&&gb.textContent==="—"?".45":""},300);
+setInterval(()=>{const on=G.m==="dark"&&G.ph==="play",b=document.querySelector('#tpad [data-a="shove"]'),gb=document.querySelector('#tpad .gb');if(b)b.style.display=on?"none":"";for(const j of document.querySelectorAll('#tpad [data-a="jump"]'))j.style.display=on?"none":"";if(gb)gb.style.opacity=on&&gb.textContent==="—"?".45":""},300);
 {const _hsDk=hostSelect;hostSelect=function(m){if(m==="dark"&&isHost&&(!G.opt.dkk||(G.opt.dkk!=="r"&&!allPeers().includes(G.opt.dkk))))G.opt.dkk="r";return _hsDk(m)}}
 (function(){for(const x of MODE_GROUPS){const i=x[1].indexOf("dark");if(i>=0)x[1].splice(i,1)}const g=MODE_GROUPS.find(x=>x[0].includes("파티"))||MODE_GROUPS.find(x=>x[0].includes("숨기·술래"));if(g&&!g[1].includes("dark"))g[1].push("dark");
   if(typeof TRACKS!=="undefined")TRACKS.dark=TRACKS.dark||TRACKS.hide||TRACKS.zombie;if(typeof NO_AGG!=="undefined")NO_AGG.add("dark")})();
