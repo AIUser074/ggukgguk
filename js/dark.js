@@ -183,5 +183,5 @@ if(typeof botAI==="function")botAI("dark",(b,k)=>{const s=G.dk;if(!s)return;cons
     if(near&&Math.hypot(near.g.x-g.x,near.g.y-g.y)<350)sc-=600;if(sc>bs){bs=sc;tg=i}});
   if(tg==null){ai.lbl="대기";tdSteer(b,M.w/2,M.h/2,{near:200});return}
   ai.gg=tg;const g=M.gens[tg],off=((aiHash(b.id)%3)-1)*36;ai.lbl="수리";tdSteer(b,g.x+off,g.y+44,{near:14})},{td:true});
-(function(){const g=MODE_GROUPS.find(x=>x[0].includes("탑다운"));if(g&&!g[1].includes("dark"))g[1].push("dark");
+(function(){const g=MODE_GROUPS.find(x=>x[0].includes("숨기·술래"))||MODE_GROUPS.find(x=>x[0].includes("탑다운"));if(g&&!g[1].includes("dark"))g[1].push("dark");
   if(typeof TRACKS!=="undefined")TRACKS.dark=TRACKS.dark||TRACKS.hide||TRACKS.zombie;if(typeof NO_AGG!=="undefined")NO_AGG.add("dark")})();
