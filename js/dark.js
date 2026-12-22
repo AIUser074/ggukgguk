@@ -5,7 +5,7 @@
 // standing by them frees them, and staying caged too long (or a third cage) is out. Nothing needs a button: touching does it.
 // Vision: the 술래 carries a long narrow flashlight, survivors a small round lantern; machines being fixed glow.
 XKEYS.push("dk");XTOPICS.push("dkfix","dkhit","dkfree","dkheal","dkesc","dkpl","dkbr","dkact");
-const DK={NOISE:720,CAMP:260,HIDE:20000,KSPD:1.2,WIN_SLOW:.35,PL_R:78,PL_STUN:2000,BRK:2000,REP:16,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
+const DK={NOISE:720,CAMP:260,HIDE:20000,KSPD:1.32,WIN_SLOW:.35,PL_R:78,PL_STUN:2000,BRK:2000,REP:22,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
 if(typeof BLIPS!=="undefined")BLIPS.beat=[["t",62,44,0,.1,1],["t",58,40,.17,.12,.75]];
 const dkS=()=>G.dk,dkIt=p=>!!(G.dk&&G.dk.k.includes(p)),dkCaged=p=>!!(G.dk&&G.dk.cg[p]),dkHurt=p=>!!(G.dk&&G.dk.hu[p]&&!G.dk.cg[p]);
 const dkEsc=p=>!!(G.dk&&G.dk.esc[p]),dkFree=p=>!!G.dk&&!dkIt(p)&&!dkCaged(p)&&!isOut(p);
@@ -117,8 +117,16 @@ function dkPanel(t){const k=dkK();ctx.save();ctx.scale(k,k);const s=G.dk,now=Dat
     if(cg){const c=s.cg[p],u=1-clamp((now-c.t)/DK.CAGE[Math.min(1,c.n-1)],0,1);ctx.fillStyle="#000";roundRect(ctx,x0+w-78,y-6,64,10,5);ctx.fill();ctx.fillStyle=c.pz?"#a8a0c0":u<.35?"#ff5a6e":"#ffcf3d";roundRect(ctx,x0+w-77,y-5,62*u,8,4);ctx.fill()}
     else if(!esc&&!out&&s.hits[p])outlined(ctx,"⛓".repeat(Math.min(2,s.hits[p])),x0+w-44,y+4,"#ff5a6e",13,FONT_D,3)}
   y+=30;ctx.textAlign="left";outlined(ctx,"👹 "+s.k.map(p=>{const n=peerName(p);return n.length>8?n.slice(0,8)+"…":n}).join(", ")+(dkIt(myPeer)?" (나)":""),x0+12,y,"#ff7a86",16,FONT_B,3);ctx.restore()}
+// a hurt survivor runs hot: a red pulse behind them, heat haze rising, a little shiver (world layer: only seen where it's lit)
+function dkDrawHurt(c,t){const x=c.gx+PW/2,y=c.gy+PH-c.z,ph=(c.peer||"").length*1.7,p=.5+.5*Math.sin(t*7+ph);
+  ctx.save();const g=ctx.createRadialGradient(x,y-26,6,x,y-26,58);g.addColorStop(0,`rgba(255,60,40,${.35+.3*p})`);g.addColorStop(1,"rgba(255,40,30,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y-26,58,0,7);ctx.fill();ctx.restore();
+  const j=Math.sin(t*38+ph)*1.3;ctx.save();ctx.translate(j,0);drawChar(ctx,c,t);ctx.restore();
+  ctx.save();ctx.globalCompositeOperation="lighter";const g2=ctx.createRadialGradient(x,y-24,4,x,y-24,30);g2.addColorStop(0,`rgba(255,70,40,${.18+.22*p})`);g2.addColorStop(1,"rgba(255,40,20,0)");ctx.fillStyle=g2;ctx.beginPath();ctx.arc(x,y-24,30,0,7);ctx.fill();ctx.restore();
+  ctx.save();ctx.lineCap="round";for(let i=0;i<3;i++){const u=(t*.9+i/3+ph)%1,hx=x-14+i*14,hy=y-PH-8-u*34;ctx.globalAlpha=(1-u)*.85;ctx.strokeStyle="#ff6a4a";ctx.lineWidth=3;
+    ctx.beginPath();for(let k=0;k<=6;k++){const yy=hy-k*3,xx=hx+Math.sin(k*1.2+t*6+i)*4;k?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.stroke()}
+  ctx.globalAlpha=1;ctx.fillStyle="#7ad0ff";const d=(t*1.4+ph)%1;ctx.globalAlpha=1-d;ctx.beginPath();ctx.ellipse(x+18,y-PH+6+d*14,3,4.5,0,0,7);ctx.fill();ctx.restore();return true}
 addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪 탈출 · 술래는 2대에 감옥 (탑다운)",min:2,elim:true,opts:[],
-  keys:[{k:"grab"}," 수리·치료·구출(그동안 제자리, 술래 근처면 소리) · 판자 · 옷장·화분 숨기 · 🪟 창틀 = 술래 느림 · 👹 판자 부수기·숨은 곳 열기"]},{key:"dk",td:true,
+  keys:[{k:"grab"}," 수리·치료·구출·판자·숨기 · 🪟 창틀 = 술래 느림 · 👹 판자 부수기·숨은 곳 열기"]},{key:"dk",td:true,
   cfg:{spd:.9},
   spot:{st:()=>G.dk,canHide:p=>dkFree(p)&&!dkEsc(p),canSearch:p=>dkIt(p)&&Date.now()>=G.st+DK.LEAD,maxIn:DK.HIDE,
     found(t,by,now){if(!dkFree(t))return;const g=ffeet(t);if(g)dkStrike(t,by,now,g,true)}},
@@ -177,7 +185,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
   speed(){const s=G.dk;if(!s)return 1;if(dkIt(myPeer)){const f=feet(me.x,me.y);return(tdMap().wins||[]).some(o=>dkWinZ(o,f.x,f.y))?DK.KSPD*DK.WIN_SLOW:DK.KSPD}return Date.now()<(s.bo[myPeer]||0)?1.4:1},
   color(p){return dkIt(p)?"#5a1020":null},
   // no name tags in the dark; the 술래 is big, horned and smoking
-  drawAs(c,t){c.noLabel=1;if(!dkIt(c.peer)||c.ghost)return false;const fx0=c.gx+PW/2,fy0=c.gy+PH-c.z,K=1.45;
+  drawAs(c,t){c.noLabel=1;if(!c.ghost&&!dkIt(c.peer)&&dkHurt(c.peer))return dkDrawHurt(c,t);if(!dkIt(c.peer)||c.ghost)return false;const fx0=c.gx+PW/2,fy0=c.gy+PH-c.z,K=1.45;
     ctx.save();const g=ctx.createRadialGradient(fx0,fy0-6,4,fx0,fy0-6,70);g.addColorStop(0,"rgba(120,0,20,.55)");g.addColorStop(1,"rgba(60,0,10,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(fx0,fy0-6,72,30,0,0,7);ctx.fill();
     for(let i=0;i<4;i++){const u=(t*.8+i/4)%1;ctx.fillStyle=`rgba(40,0,10,${.45*(1-u)})`;ctx.beginPath();ctx.arc(fx0-30+i*20+Math.sin(t*2+i)*6,fy0-8-u*50,10+u*12,0,7);ctx.fill()}
     ctx.translate(fx0,fy0);ctx.scale(K,K);ctx.translate(-fx0,-fy0);drawChar(ctx,c,t);
