@@ -67,6 +67,7 @@
 - `MODES=mole,frz BOTS=3 node tools/test/modes_auto.js` — 봇이랑 한 판씩 끝까지 자동 플레이(끝나는지·에러·결과, 스크린샷 /tmp/shots/auto_<모드>.png). 로컬 릴레이 필요. 새 게임 넣으면 꼭 돌릴 것.
 - `node tools/test/rooms_e2e.js` — 방 만들기·목록·비번 틀림/맞음·링크 입장·인원 초과·방장 설정 변경·방장 승계 (로컬 릴레이 필요). 라이브로 돌릴 땐 `BASE=https://aiuser074.github.io/ggukgguk/ SRV= API=https://ggukgguk-relay.jungmin4425.workers.dev`
 - Playwright·Chromium은 클라우드 세션에 설치돼 있음(`require('playwright')`).
+- `S=4 K=1 SPDS="1.0 1.3" REPS=5 OUT=/tmp/bal.jsonl node tools/test/dark_balance.js` — 어둠 탈출 빨리감기 밸런스 측정(가짜 시계·rAF, 그리기 생략, 한 판 실제 ~10초 ≈ 8배). 브라우저 1개로 같은 방에서 연달아 돌림, 2코어라 동시 2개까지. 실시간과 비교 확인함(같은 조건 평균 탈출 0.40 vs 0.32, 판 길이 90초 vs 92초). 2026-12-22 결과(조건당 10판): 탈출 절반 되는 술래 속도 = 생존자 2명 0.5배(측정 범위 아래로 외삽)·3명 0.9·4명 1.0·5명 1.25·6명 1.4, 술래 2명은 8명 0.6·10명 0.55. 현재 1.32배면 탈출 20%(2명)~45%(6명), 술래 2명 8~19%. 기계 수를 하나 줄여도 일정하게 오르진 않음(3명만 0.23→0.50).
 
 ## 기록 분석할 때
 - 사용자 닉네임: `민` (그 외엔 logs.html에 '나'로 등록한 접속).
