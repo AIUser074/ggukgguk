@@ -1,5 +1,5 @@
 // 어둠 탈출 밸런스 측정(빨리감기): 시계·rAF를 가짜로 바꾸고 그리기를 건너뛰어 한 판 ~10초. 로컬 서버(8766)·릴레이(8799) 필요.
-// 예: S=4 K=1 SPDS="1.0 1.3" REPS=5 NEED=0 OUT=/tmp/bal.jsonl node tools/test/dark_balance.js  (S=봇 생존자 수, K=술래 수, NEED=필요 기계 수 덮어쓰기)
+// 예: S=4 K=1 SPDS="1.0 1.3" REPS=5 NEED=0 OUT=/tmp/bal.jsonl node tools/test/dark_balance.js  (S=봇 생존자 수, K=술래 수, NEED=목표 기계 수 덮어쓰기; 기계는 목표+2개를 봇 생존자 수 기준으로 다시 고름)
 // one browser, one room: S survivor bots + K killer bots, many games back to back in fast-forward
 const {chromium}=require('playwright');const S=+process.env.S,K=+process.env.K||1,SPDS=(process.env.SPDS||"1").split(" ").map(Number),REPS=+process.env.REPS||4,OUT=process.env.OUT;
 const fs=require('fs');
@@ -21,9 +21,11 @@ for(const SPD of jobs){const t0=Date.now();
   await pg.evaluate(()=>{hostSelect("dark");hostOpt("dkk","r");hostStart()});
   await pg.waitForFunction(()=>G.dk&&G.ph==="play",null,{timeout:30000,polling:50});
   const v0=await pg.evaluate(([K,SPD,S])=>{DK.KSPD=SPD;const bots=[...others.keys()].filter(k=>k.startsWith("~"));G.dk.k=bots.slice(0,K);if(!G.out.includes(myPeer))G.out.push(myPeer);
-    G.dk.need=+(window.__NEED||0)||Math.min(G.dk.g.length,Math.min(5,Math.max(2,Math.ceil(S*.8)+1)));return Date.now()},[K,SPD,S]);
+    {const need=+(window.__NEED||0)||(typeof DK_NEED!=="undefined"?DK_NEED[Math.min(S,DK_NEED.length-1)]:Math.min(5,Math.max(2,Math.ceil(S*.8)+1)));
+    if(typeof dkPickGa==="function"){const M=tdMap();G.dk.ga=dkPickGa(M,Math.min((M.gensAll||M.gens).length,need+(typeof DK_SPARE!=="undefined"?DK_SPARE:2)));G.dk.g=G.dk.ga.map(()=>0);dkApplyGa(M)}
+    G.dk.need=Math.min(G.dk.g.length,need)}return Date.now()},[K,SPD,S]);
   await pg.waitForFunction(()=>G.ph!=="play"||!G.dk,null,{timeout:240000,polling:250});
-  const r=await pg.evaluate(()=>{const s=G.dk||{};return{esc:Object.keys(s.esc||{}).length,gens:(s.g||[]).filter(v=>v>=1).length,need:s.need,t:G.res&&G.res.t,v1:Date.now()}});
-  fs.appendFileSync(OUT,JSON.stringify({S,K,SPD,need0:+(process.env.NEED||0),warp:true,real:Math.round((Date.now()-t0)/1000),sec:Math.round((r.v1-v0)/1000),frac:+(r.esc/S).toFixed(3),esc:r.esc,gens:r.gens,need:r.need,t:r.t,errs:errs.length})+"\n");
+  const r=await pg.evaluate(()=>{const s=G.dk||{};return{ga:(s.ga||[]).length,esc:Object.keys(s.esc||{}).length,gens:(s.g||[]).filter(v=>v>=1).length,need:s.need,t:G.res&&G.res.t,v1:Date.now()}});
+  fs.appendFileSync(OUT,JSON.stringify({S,K,SPD,need0:+(process.env.NEED||0),warp:true,real:Math.round((Date.now()-t0)/1000),sec:Math.round((r.v1-v0)/1000),frac:+(r.esc/S).toFixed(3),esc:r.esc,gens:r.gens,need:r.need,ga:r.ga,t:r.t,errs:errs.length})+"\n");
   }catch(e){fs.appendFileSync(OUT,JSON.stringify({S,K,SPD,fail:String(e).slice(0,100)})+"\n")}}
 await b.close()})();
