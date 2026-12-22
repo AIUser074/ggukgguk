@@ -55,7 +55,7 @@ function dkNearPal(f,st){const M=tdMap(),s=G.dk;let bi=-1,bd=DK.PL_R;M.pals.forE
 function dkMapExtras(M,R){ // machines spread over the rooms, a door in the middle of the left and right walls
   dkProps(M,R);
   const pts=[];for(let tr=0;tr<400&&pts.length<40;tr++){const x=80+R()*(M.w-160),y=110+R()*(M.h-200);if(tdFree(M,x,y,58)&&tdFree(M,x,y+46,FR+8)&&!M.pals.concat(M.wins).some(o=>Math.hypot((o.cx||o.x+o.w/2)-x,(o.cy||o.y+o.h/2)-y)<130))pts.push({x,y})}
-  const n=8,gens=[];for(let i=0;i<n&&pts.length;i++){let best=0,bd=-1;for(let j=0;j<pts.length;j++){const p=pts[j];
+  const n=12,gens=[];for(let i=0;i<n&&pts.length;i++){let best=0,bd=-1;for(let j=0;j<pts.length;j++){const p=pts[j];
       let d=Math.min(...gens.map(g=>Math.hypot(g.x-p.x,g.y-p.y)),Math.hypot(p.x-M.w/2,p.y-M.h/2)*1.4);if(!gens.length)d=Math.hypot(p.x-M.w/2,p.y-M.h/2)+R()*50;if(d>bd){bd=d;best=j}}
     gens.push(pts.splice(best,1)[0])}
   gens.forEach((g,i)=>M.rocks.push({x:g.x,y:g.y,r:30,gi:i,draw:dkDrawGen}));
@@ -73,7 +73,7 @@ function dkDrawGen(k){const s=G.dk,v=s?s.g[k.gi]||0:0,done=v>=1,on=s&&Date.now()
   ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x+18,y-31,5,0,7);ctx.fill();ctx.fillStyle="#ff6a5a";ctx.beginPath();ctx.arc(x+18,y-31,3.5,0,7);ctx.fill();
   if(on&&!done)for(let i=0;i<3;i++){const u=(t*1.3+i/3)%1;ctx.fillStyle=`rgba(230,230,240,${.5*(1-u)})`;ctx.beginPath();ctx.arc(x-20+i*6+Math.sin(u*6+i)*4,y-66-u*34,5+u*7,0,7);ctx.fill()}}
 // machines to fix by survivor count (fast-forward balance 2026-12-22, 술래 1.32배: about half the survivors get out)
-const DK_NEED=[2,2,2,4,6,6,6],DK_SPARE=2;
+const DK_NEED=[1,1,1,3,6,8,9],DK_SPARE=2;
 // which machines are in play this round (host picks, everyone filters the map to them)
 function dkPickGa(M,count){const all=M.gensAll||M.gens,idx=all.map((_,i)=>i);if(count>=idx.length)return idx;
   const out=[idx.splice(Math.floor(Math.random()*idx.length),1)[0]];
