@@ -126,7 +126,7 @@ drawWall=function(w){if(!w.gen)return _drawWallG(w);const z=w.z;
   ctx.fillStyle=w.edge;if(w.ab)ctx.fillRect(w.x,w.y-z-3,w.w,4);if(w.le)ctx.fillRect(w.x-3,w.y-z,4,w.h+(w.front?z:0));if(w.re)ctx.fillRect(w.x+w.w-1,w.y-z,4,w.h+(w.front?z:0))};
 // lights punch holes in the darkness (no line of sight, just a glow)
 const _tdDarkG=tdDark;
-tdDark=function(M,vx,vy,R,alpha){_tdDarkG(M,vx,vy,R,alpha);if(!M.lights||!M.lights.length)return;
+tdDark=function(M,vx,vy,R,alpha,cone){_tdDarkG(M,vx,vy,R,alpha,cone);if(!M.lights||!M.lights.length)return;
   ctx.save();ctx.globalCompositeOperation="lighter";const t=performance.now()/1000;
   for(const L of M.lights){const sx=L.x-camX,sy=L.y+30-camY;if(sx<-200||sx>W+200||sy<-200||sy>H+200)continue;const f=L.k==="torch"?.9+Math.sin(t*9+L.x)*.08:.8;
     const g=ctx.createRadialGradient(sx,sy,8,sx,sy,L.r*f);g.addColorStop(0,L.k==="torch"?"rgba(255,170,80,.42)":"rgba(120,220,255,.3)");g.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=g;ctx.fillRect(sx-L.r,sy-L.r,L.r*2,L.r*2)}

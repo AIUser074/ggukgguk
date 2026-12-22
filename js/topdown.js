@@ -152,6 +152,7 @@ function drawWall(w){const z=w.z??30;const sh=w.sk!==undefined?spotShake(w.sk):0
   ctx.fillStyle=w.top||"#8a78a8";ctx.fillRect(w.x,w.y-z,w.w,w.h);
   if(w.deco)w.deco(w,z);if(sh)ctx.restore()}
 function drawRock(k){
+  if(k.draw)return k.draw(k); // a mode can draw its own solid round things (어둠 탈출: the machines)
   if(k.pot||k.bin||k.barrel||k.pod)return drawSpotRock(k);
   if(k.tree){ctx.fillStyle="#000";ctx.fillRect(k.x-7,k.y-26,14,30);ctx.fillStyle="#6a4422";ctx.fillRect(k.x-5,k.y-24,10,26);
     for(const [dx,dy,r,c] of [[0,-58,k.r+12,"#2d7a3a"],[-12,-48,k.r,"#38904a"],[12,-46,k.r-2,"#38904a"],[-4,-66,k.r-6,"#4aa85a"]]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(k.x+dx,k.y+dy,r+3,0,7);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(k.x+dx,k.y+dy,r,0,7);ctx.fill()}return}
@@ -164,17 +165,19 @@ function drawBush(b,t){const sw=Math.sin(t*2+b.x)*2;
 function inBush(M,f){for(const b of M.bush)if(Math.hypot(f.x-b.x,f.y-b.y)<b.r*.8)return true;return false}
 // darkness with line-of-sight: rays from the viewer stop at walls (but peek onto the wall face)
 const dk=document.createElement("canvas");dk.width=W;dk.height=H;const dkx=dk.getContext("2d");
-function tdDark(M,vx,vy,R,alpha){
-  const near=M.walls.filter(w=>!w.low&&w.x<vx+R&&w.x+w.w>vx-R&&w.y<vy+R+40&&w.y+w.h>vy-R);
+// cone (optional): {a: facing angle, half: half-width in radians, R: its reach} — a flashlight on top of the small circle R
+function tdDark(M,vx,vy,R,alpha,cone){
+  const Rg=cone?Math.max(R,cone.R):R,near=M.walls.filter(w=>!w.low&&w.x<vx+Rg&&w.x+w.w>vx-Rg&&w.y<vy+Rg+40&&w.y+w.h>vy-Rg);
   const pts=[],N=220;
   for(let i=0;i<N;i++){const a=i/N*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a);let tm=R;
+    if(cone){let d=Math.abs(((a-cone.a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);if(d<cone.half)tm=R+(cone.R-R)*Math.min(1,(cone.half-d)/(cone.half*.35))}
     for(const w of near){const ix=1/(dx||1e-9),iy=1/(dy||1e-9);
       const t1=(w.x-vx)*ix,t2=(w.x+w.w-vx)*ix,t3=(w.y-vy)*iy,t4=(w.y+w.h-vy)*iy;
       const tn=Math.max(Math.min(t1,t2),Math.min(t3,t4)),tf=Math.min(Math.max(t1,t2),Math.max(t3,t4));
       if(tf<0||tn>tf||tn<0)continue;const pk=dy<-.3?(w.z??30)+w.h*.6:dy<.3?14:10;if(tn+pk<tm)tm=tn+pk}
     pts.push(vx+dx*tm-camX,vy+dy*tm-camY)}
   dkx.globalCompositeOperation="source-over";dkx.clearRect(0,0,W,H);dkx.fillStyle=`rgba(3,2,10,${alpha})`;dkx.fillRect(0,0,W,H);
-  dkx.globalCompositeOperation="destination-out";const sx=vx-camX,sy=vy-camY,g=dkx.createRadialGradient(sx,sy,R*.25,sx,sy,R);
+  dkx.globalCompositeOperation="destination-out";const sx=vx-camX,sy=vy-camY,g=dkx.createRadialGradient(sx,sy,R*.25,sx,sy,Rg);
   g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(.7,"rgba(0,0,0,.92)");g.addColorStop(1,"rgba(0,0,0,0)");dkx.fillStyle=g;
   dkx.beginPath();dkx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)dkx.lineTo(pts[i],pts[i+1]);dkx.closePath();dkx.fill();
   for(const L of M.lights||[]){const lx=L.x-camX,ly=L.y+30-camY;if(lx<-300||lx>W+300||ly<-300||ly>H+300)continue;
@@ -219,7 +222,7 @@ function tdRender(t,now){
   spotPrompt(M,t);
   ctx.restore();
   const dark=h.dark&&G.ph==="play"&&entered&&!iAmOut?h.dark():null;
-  if(dark){const v=feet(me.x,me.y);tdDark(M,v.x,v.y-14-(me.z||0)*.5,dark.r,dark.a)}
+  if(dark){const v=feet(me.x,me.y);tdDark(M,v.x,v.y-14-(me.z||0)*.5,dark.r,dark.a,dark.cone)}
   if(h.post)h.post(t);
   if(entered){drawHud(t);xtOverlay()}
   ctx.restore();

@@ -2,6 +2,7 @@
 // ---------- ⏱ 시간 설정: every game that had no settings gets one ----------
 // dur: the game's own length (the mode reads tmo(m,d));  cap: a time limit — when it runs out, survivors / the leader win (timecap.js)
 const TOPT={
+  dark:["dur",[90,120,150,180],150],
   frz:["dur",[30,45,60,90],45],snap:["dur",[30,40,60],40],bal:["dur",[45,60,90,120],60],curl:["dur",[30,40,60],40],
   train:["dur",[45,60,90],60],koth:["dur",[30,45,60,90],45],bomber:["dur",[60,90,120],90],props:["dur",[45,60,90],60],
   rlgl:["dur",[25,35,50],35],sqtug:["dur",[20,35,50],35],sqduel:["dur",[60,90,120],90],lms:["dur",[90,150,210],150],maze:["dur",[60,120,180],120],
