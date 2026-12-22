@@ -354,13 +354,15 @@ function dkBot1(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
 // running from the 술래 when others are around: don't run the same way as them — spread out, so it can only chase one
 // flee by direction: look down 24 directions for how far the way is open, prefer away from the 술래, long open runs
 // (no dead ends), not brushing past the 술래, not into a teammate; hold the heading a moment so it doesn't zigzag
+const DK_SEE=220;
+function dkSeeMate(p,f){const g=fOf(p);if(!g)return null;if(Math.hypot(g.x-f.x,g.y-f.y)>DK_SEE)return null;return losClear(tdMap(),f.x,f.y,g.x,g.y)?g:null}
 function dkRayLen(M,x,y,dx,dy,max){let l=0;for(;l<max;l+=22){if(!tdFree(M,x+dx*(l+22),y+dy*(l+22),FR+3))break}return l}
 // flee to a place in the house I reach well before the 술래 (real walking distance through doors), far from it
 function dkPathLen(M,ax,ay,bx,by){const P=tdPath(M,ax,ay,bx,by);if(!P||!P.length)return Math.hypot(bx-ax,by-ay)*1.8;let L=0,x=ax,y=ay;for(const [px,py] of P){L+=Math.hypot(px-x,py-y);x=px;y=py}return L+Math.hypot(bx-x,by-y)}
 function dkFleeGoal(b,ai,threats,f,M,now){
   const pts=M.fleePts||(M.fleePts=(()=>{const a=[];for(let x=140;x<M.w-90;x+=240)for(let y=140;y<M.h-90;y+=210)if(tdFree(M,x,y,FR+10))a.push({x,y});return a})());
   if(ai.fg&&now<(ai.fgT||0)&&Math.hypot(ai.fg.x-f.x,ai.fg.y-f.y)>70)return ai.fg;
-  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isOut(p)).map(fOf).filter(Boolean);let best=null,bs=-1e9;
+  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isOut(p)).map(p=>dkSeeMate(p,f)).filter(Boolean);let best=null,bs=-1e9;
   for(const q of pts){const e=Math.hypot(q.x-f.x,q.y-f.y);if(e<220||e>1150)continue;
     const pm=dkPathLen(M,f.x,f.y,q.x,q.y);let pk=1e9;for(const z of threats)pk=Math.min(pk,dkPathLen(M,z.x,z.y,q.x,q.y));
     if(pm>pk-80)continue;let sc=(pk-pm)*1.2+Math.min(pk,1000)*.4-pm*.15;
@@ -369,7 +371,7 @@ function dkFleeGoal(b,ai,threats,f,M,now){
   ai.fg=best;ai.fgT=now+1000;return best}
 function dkFlee(b,threats,f,M){if(window.DKFLEE===1)return dkFleeOld(b,threats,f,M);const ai=aiOf(b),now=Date.now();
   if(window.DKFLEE!==2){const g=dkFleeGoal(b,ai,threats,f,M,now);if(g){tdSteer(b,g.x,g.y,{near:30});return}}
-  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(fOf).filter(g=>g&&Math.hypot(g.x-f.x,g.y-f.y)<260);
+  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(p=>dkSeeMate(p,f)).filter(Boolean);
   if(!ai.fd||now>(ai.fdT||0)){let best=null,bs=-1e9;
     for(let k=0;k<24;k++){const a=k/24*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a),L=dkRayLen(M,f.x,f.y,dx,dy,440);
       let sc=Math.min(L,440)*.9-(L<110?400:0)-(L<60?600:0);
@@ -381,7 +383,7 @@ function dkFlee(b,threats,f,M){if(window.DKFLEE===1)return dkFleeOld(b,threats,f
     ai.fd=best;ai.fdT=now+(best&&best.L>200?450:250)}
   if(ai.fd){const L=dkRayLen(M,f.x,f.y,ai.fd.x,ai.fd.y,60);if(L<40){ai.fdT=0}tdJoy={x:ai.fd.x,y:ai.fd.y}}}
 function dkFleeOld(b,threats,f,M){const br=b.br;
-  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(p=>{const g=fOf(p),o=others.get(p);if(!g)return null;const vx=o?+o.p.vx||0:0,vy=o?+o.p.vy||0:0;return{x:g.x,y:g.y,px:g.x+vx*.7,py:g.y+vy*.7}}).filter(m=>m&&Math.hypot(m.x-f.x,m.y-f.y)<240);
+  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(p=>{const g=dkSeeMate(p,f),o=others.get(p);if(!g)return null;const vx=o?+o.p.vx||0:0,vy=o?+o.p.vy||0:0;return{x:g.x,y:g.y,px:g.x+vx*.7,py:g.y+vy*.7}}).filter(m=>m&&Math.hypot(m.x-f.x,m.y-f.y)<240);
   if(!mates.length||window.DKNOSPREAD)return tdFlee(b,threats,f,M);
   if(!br.fl||br.flT<=0){br.flT=.5;const bias=(aiHash(b.id)%16)/16*Math.PI*2;let best=null,bs=-1e9;
     for(let k=0;k<20;k++){const a=k/20*Math.PI*2,rr=180+Math.random()*160,x=f.x+Math.cos(a)*rr,y=f.y+Math.sin(a)*rr;if(!tdFree(M,x,y,FR+6))continue;
@@ -438,9 +440,9 @@ function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
   if(!ai.rp&&now>(ai.rpNo||0)){const c=Object.keys(s.cg).filter(p=>p!==myPeer&&!dkBan(ai,"c"+p,now)&&D(s.cg[p],f)<1400&&!known.some(o=>D(o.g,s.cg[p])<DK.CAMP+190)).sort((a,c2)=>D(s.cg[a],f)-D(s.cg[c2],f))[0];if(c)ai.rp=c;else ai.rpNo=now+1500}
   if(ai.rp){const c=s.cg[ai.rp],sp=dkStand(M,c.x,c.y,f);work(sp.x,sp.y,DK.HELP_R-14,"구출");return}
   // heal a teammate nearby; if I'm hurt, go to a healthy teammate
-  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(p=>({p,g:fOf(p)})).filter(o=>o.g);
-  if(ai.hp&&!(dkHurt(ai.hp)&&!isHid(ai.hp)&&fOf(ai.hp)&&D(fOf(ai.hp),f)<620))ai.hp=null;
-  const hm=ai.hp?{p:ai.hp,g:fOf(ai.hp)}:mates.filter(o=>dkHurt(o.p)&&D(o.g,f)<460).sort((a,c)=>D(a.g,f)-D(c.g,f))[0];if(hm)ai.hp=hm.p;
+  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(p=>({p,g:dkSeeMate(p,f)})).filter(o=>o.g);
+  if(ai.hp&&!(dkHurt(ai.hp)&&!isHid(ai.hp)&&dkSeeMate(ai.hp,f)))ai.hp=null;
+  const hm=ai.hp?{p:ai.hp,g:dkSeeMate(ai.hp,f)}:mates.filter(o=>dkHurt(o.p)&&D(o.g,f)<460).sort((a,c)=>D(a.g,f)-D(c.g,f))[0];if(hm)ai.hp=hm.p;
   if(hm&&!hurt){const sp=dkStand(M,hm.g.x,hm.g.y-30,f);work(sp.x,sp.y,DK.HELP_R-14,"치료");return}
   if(hurt){const ok=mates.filter(o=>!dkHurt(o.p)&&D(o.g,f)<520).sort((a,c)=>D(a.g,f)-D(c.g,f))[0];if(ok){ai.lbl="치료 받기";tdSteer(b,ok.g.x,ok.g.y,{near:40});return}}
   // a machine: close, already going, not where the 술래 is, not crowded
