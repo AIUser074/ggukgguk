@@ -222,7 +222,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
     spotFx();
     if(dkIt(myPeer)){xtL.marks=(xtL.marks||[]).filter(m=>now-m.at<(m.b?7000:2600));
       for(const p of dkSurv()){if(isOut(p)||dkCaged(p)||isHid(p))continue;const o=others.get(p),g=fOf(p);if(!o||!g)continue;const v=Math.hypot(+o.p.vx||0,+o.p.vy||0);
-        const k=xtL.mk[p];if((v>60||dkHurt(p))&&(!k||Math.hypot(k.x-g.x,k.y-g.y)>34)){xtL.mk[p]={x:g.x,y:g.y};xtL.marks.push({x:g.x,y:g.y,at:now,a:Math.atan2(+o.p.vy||0,+o.p.vx||0),b:dkHurt(p)})}}}
+        const k=xtL.mk[p];if((v>60||dkHurt(p))&&(!k||Math.hypot(k.x-g.x,k.y-g.y)>34)){xtL.mk[p]={x:g.x,y:g.y};xtL.marks.push({p,x:g.x,y:g.y,at:now,a:Math.atan2(+o.p.vy||0,+o.p.vx||0),b:dkHurt(p)})}}}
     if(!playing()||isOut(myPeer))return;
     if(dkIt(myPeer)){ // touch = hit
       if(pnow-xtReq>250&&now>=G.st+DK.LEAD)for(const p of dkSurv()){if(!dkFree(p)||dkEsc(p)||isHid(p)||now<(s.im[p]||0))continue;const g=fOf(p);if(!g)continue;
@@ -361,13 +361,28 @@ function dkFlee(b,threats,f,M){const br=b.br;
       for(const m of mates){sc-=Math.max(0,300-Math.hypot(m.px-x,m.py-y))*1.4;sc-=Math.max(0,220-Math.hypot(m.x-x,m.y-y))*.8}
       sc+=Math.cos(a-bias)*60;if(sc>bs){bs=sc;best=[x,y]}}br.fl=best}else br.flT-=lastDt;
   if(br.fl)tdSteer(b,br.fl[0],br.fl[1])}
+// a point next to (x,y) a body can actually stand on (cages can end up against walls or furniture)
+function dkStand(M,x,y,f){if(tdFree(M,x,y+30,FR+2))return{x,y:y+30};let best=null,bd=1e9;
+  for(const r of [36,52,70])for(let k=0;k<12;k++){const a=k/12*Math.PI*2,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r*.8;if(!tdFree(M,px,py,FR+2))continue;const d=Math.hypot(px-f.x,py-f.y);if(d<bd){bd=d;best={x:px,y:py}}}
+  return best||{x,y:y+30}}
+// watchdog: lots of moving but going nowhere for 3 s -> drop the current goal for a while and slip out
+function dkStuck(b,ai,f,now){const h=ai.hist||(ai.hist=[]);if(!h.length||now-h[h.length-1].t>=200)h.push({t:now,x:f.x,y:f.y});while(h.length>16)h.shift();
+  if(h.length<16||now<(ai.unT||0)+2500)return false;let L=0;for(let i=1;i<h.length;i++)L+=Math.hypot(h[i].x-h[i-1].x,h[i].y-h[i-1].y);
+  const D=Math.hypot(h[15].x-h[0].x,h[15].y-h[0].y);if(!(L>240&&D<75))return false;
+  ai.unT=now;ai.hist=[];const a=Math.random()*Math.PI*2;ai.unP={x:f.x+Math.cos(a)*220,y:f.y+Math.sin(a)*220};
+  (ai.ban||(ai.ban={}))["g"+ai.gg]=now+6000;ai.ban["p"+ai.pg]=now+6000;if(ai.rp){ai.ban["c"+ai.rp]=now+6000;ai.rp=null}ai.hp=null;ai.trP=null;ai.pg=null;ai.offK=(ai.offK||0)+1;return true}
+const dkBan=(ai,k,now)=>ai.ban&&now<(ai.ban[k]||0);
 function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),ai=aiOf(b),now=Date.now(),sk=aiSk(b).s||.6,D=(a,c)=>Math.hypot(a.x-c.x,a.y-c.y);
   if(isOut(myPeer)||dkCaged(myPeer)){b.br.want=0;tdJoy={x:0,y:0};ai.lbl="대기";return}
+  if(!xtL.act&&hiddenIn(myPeer)<0&&ai.lbl!=="도망"&&ai.lbl!=="추격")dkStuck(b,ai,f,now);
   if(dkIt(myPeer))return dkBotK(b,s,M,f,ai,now,sk,D);
   // ---- survivor: what do I know about the 술래?
-  const known=s.k.map(fOf).filter(Boolean).map(g=>({g,d:D(g,f),los:losClear(M,g.x,g.y,f.x,f.y)})).filter(o=>o.d<560||(o.los&&o.d<420)).sort((a,c)=>a.d-c.d),th=known[0];
+  const known=s.k.map(p=>({p,g:fOf(p)})).filter(o=>o.g).map(({p,g})=>{const o=others.get(p),vx=o?+o.p.vx||0:0,vy=o?+o.p.vy||0:0,d=D(g,f);return{g,d,los:losClear(M,g.x,g.y,f.x,f.y),toward:d>1?(vx*(f.x-g.x)+vy*(f.y-g.y))/d:0}}).filter(o=>o.d<560||(o.los&&o.d<420)).sort((a,c)=>a.d-c.d),th=known[0];
+  if(th)ai.heardK={x:th.g.x,y:th.g.y,at:now};
   if(hiddenIn(myPeer)>=0){tdJoy={x:0,y:0};ai.lbl="숨음";if((!th||th.d>480)&&now-(ai.hidAt||0)>3500)aiPress(b,"grab");return}
-  const hurt=dkHurt(myPeer),chased=th&&(th.d<(hurt?330:280)+sk*40||(th.los&&th.d<400));
+  // once running, keep running a little (no flicker at the edge of the range)
+  const hurt=dkHurt(myPeer),chased0=th&&(th.d<(hurt?330:280)+sk*40||(th.los&&th.d<400));if(chased0)ai.runT=now+1100;
+  const chased=th&&(chased0||(now<(ai.runT||0)&&th.d<520));
   if(th&&chased){ai.lbl="도망";ai.safeAt=0;
     // a standing pallet or a window I reach first: run through it to its far side
     let best=null,bs=1e9;
@@ -380,55 +395,66 @@ function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
     dkFlee(b,known.map(o=>o.g),f,M);return}
   // the 술래 is close but hasn't got me: stop working, slip away or hide
   // coming my way (getting closer) or looking at me: leave; otherwise keep working through the heartbeat
-  const closing=th&&ai.lastKd&&th.d<ai.lastKd-4;if(th)ai.lastKd=th.d*.3+(ai.lastKd||th.d)*.7;else ai.lastKd=0;
-  if(th&&(th.d<340||(th.d<440&&(th.los||closing)))){if(spotUse()==="in"&&!th.los&&th.d<360&&Math.random()<lastDt*3){ai.hidAt=now;aiPress(b,"grab");return}
+  const closing=th&&th.toward>90; // the 술래 itself is heading my way (not me walking towards it)
+  const avoid0=th&&(th.d<340||(th.d<440&&(th.los||closing)));if(avoid0){ai.avT=now+1400;if(ai.gg!=null)(ai.ban||(ai.ban={}))["g"+ai.gg]=now+8000}
+  if(th&&(avoid0||(now<(ai.avT||0)&&th.d<500))){if(spotUse()==="in"&&!th.los&&th.d<360&&Math.random()<lastDt*3){ai.hidAt=now;aiPress(b,"grab");return}
     ai.lbl="피함";dkFlee(b,[th.g],f,M);return}
-  if(s.open){const gs=M.gates.slice().sort((a,c)=>(D(a,f)+(th&&D(a,th.g)<500?900:0))-(D(c,f)+(th&&D(c,th.g)<500?900:0)));ai.lbl="탈출";tdSteer(b,gs[0].x,gs[0].y,{near:10});return}
+  if(s.open){if(ai.gate==null||now>(ai.gateT||0)){const gs=M.gates.map((g,i)=>({i,sc:D(g,f)+(th&&D(g,th.g)<500?900:0)+(ai.gate===i?-150:0)})).sort((a,c)=>a.sc-c.sc);ai.gate=gs[0].i;ai.gateT=now+3000}
+    const g=M.gates[ai.gate];ai.lbl="탈출";tdSteer(b,g.x,g.y,{near:10});return}
   if(xtL.act){tdJoy={x:0,y:0};return}
-  const work=(x,y,r,lbl)=>{ai.lbl=lbl;tdSteer(b,x,y,{near:14});if(Math.hypot(x-f.x,y-f.y)<r&&dkTask(f)){tdJoy={x:0,y:0};aiPress(b,"grab")}};
+  const work=(x,y,r,lbl)=>{ai.lbl=lbl;if(dkTask(f)&&Math.hypot(x-f.x,y-f.y)<r+20){tdJoy={x:0,y:0};aiPress(b,"grab");return}
+    tdSteer(b,x,y,{near:14});if(b.br.blk){ai.stk=(ai.stk||0)+lastDt;if(ai.stk>1){ai.stk=0;ai.offK=(ai.offK||0)+1}}else ai.stk=0};
   // rescue: only when the 술래 isn't known to be by that cage
-  const cgs=Object.keys(s.cg).filter(p=>p!==myPeer).map(p=>s.cg[p]).filter(c=>!known.some(o=>D(o.g,c)<DK.CAMP+190)).sort((a,c)=>D(a,f)-D(c,f));
-  if(cgs.length&&D(cgs[0],f)<1400){const c=cgs[0];work(c.x,c.y+30,DK.HELP_R-14,"구출");return}
+  // rescue: start only if the 술래 isn't known near that cage (450); once going, give up only if it gets really close (300)
+  if(ai.rp&&(!s.cg[ai.rp]||known.some(o=>D(o.g,s.cg[ai.rp])<DK.CAMP+40)))ai.rp=null;
+  if(!ai.rp&&now>(ai.rpNo||0)){const c=Object.keys(s.cg).filter(p=>p!==myPeer&&!dkBan(ai,"c"+p,now)&&D(s.cg[p],f)<1400&&!known.some(o=>D(o.g,s.cg[p])<DK.CAMP+190)).sort((a,c2)=>D(s.cg[a],f)-D(s.cg[c2],f))[0];if(c)ai.rp=c;else ai.rpNo=now+1500}
+  if(ai.rp){const c=s.cg[ai.rp],sp=dkStand(M,c.x,c.y,f);work(sp.x,sp.y,DK.HELP_R-14,"구출");return}
   // heal a teammate nearby; if I'm hurt, go to a healthy teammate
   const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(p=>({p,g:fOf(p)})).filter(o=>o.g);
-  const hm=mates.filter(o=>dkHurt(o.p)&&D(o.g,f)<460).sort((a,c)=>D(a.g,f)-D(c.g,f))[0];
-  if(hm&&!hurt){work(hm.g.x,hm.g.y,DK.HELP_R-14,"치료");return}
+  if(ai.hp&&!(dkHurt(ai.hp)&&!isHid(ai.hp)&&fOf(ai.hp)&&D(fOf(ai.hp),f)<620))ai.hp=null;
+  const hm=ai.hp?{p:ai.hp,g:fOf(ai.hp)}:mates.filter(o=>dkHurt(o.p)&&D(o.g,f)<460).sort((a,c)=>D(a.g,f)-D(c.g,f))[0];if(hm)ai.hp=hm.p;
+  if(hm&&!hurt){const sp=dkStand(M,hm.g.x,hm.g.y-30,f);work(sp.x,sp.y,DK.HELP_R-14,"치료");return}
   if(hurt){const ok=mates.filter(o=>!dkHurt(o.p)&&D(o.g,f)<520).sort((a,c)=>D(a.g,f)-D(c.g,f))[0];if(ok){ai.lbl="치료 받기";tdSteer(b,ok.g.x,ok.g.y,{near:40});return}}
   // a machine: close, already going, not where the 술래 is, not crowded
   let tg=null,bsc=-1e9;M.gens.forEach((g,i)=>{if(s.g[i]>=1)return;const at={x:g.x,y:g.y+40},d=D(at,f);let sc=-d+s.g[i]*260+(ai.gg===i?240:0);
-    if(th&&D(th.g,g)<460)sc-=800;if(ai.heardK&&now-ai.heardK.at<6000&&D(ai.heardK,g)<420)sc-=400;
+    if(th&&D(th.g,g)<460)sc-=800;if(ai.heardK&&now-ai.heardK.at<10000&&D(ai.heardK,g)<520)sc-=900;if(dkBan(ai,"g"+i,now))sc-=1500;
     const crowd=mates.filter(o=>D(o.g,at)<110).length;if(s.g[i]<.65)sc-=crowd*160;if(sc>bsc){bsc=sc;tg=i}});
-  if(th)ai.heardK={x:th.g.x,y:th.g.y,at:now};
   if(tg==null){ai.lbl="대기";tdSteer(b,M.w/2,M.h/2,{near:200});return}
-  ai.gg=tg;const g=M.gens[tg],off=((aiHash(b.id)%3)-1)*36;work(g.x+off,g.y+44,DK.FIX_R-14,"수리")}
+  ai.gg=tg;const g=M.gens[tg],slots=[[0,46],[-40,40],[40,40],[-56,10],[56,10]],sl=slots[(aiHash(b.id)+(ai.offK||0))%slots.length];work(g.x+sl[0],g.y+sl[1],DK.FIX_R-14,"수리")}
 function dkBotK(b,s,M,f,ai,now,sk,D){if(now<G.st+DK.LEAD){tdJoy={x:0,y:0};return}
   if(dkNearPal(f,1)>=0&&b.br.blk)aiPress(b,"grab");
-  const vis=dkSurv().filter(p=>dkFree(p)&&!isHid(p)&&now>=(s.im[p]||0)).map(p=>({p,g:fOf(p)})).filter(o=>o.g&&D(o.g,f)<430&&losClear(M,f.x,f.y,o.g.x,o.g.y));
-  if(vis.length){vis.sort((a,c)=>(D(a.g,f)-(dkHurt(a.p)?170:0))-(D(c.g,f)-(dkHurt(c.p)?170:0)));const v=vis[0];ai.seen={x:v.g.x,y:v.g.y,at:now,p:v.p};ai.lbl="추격";ai.lurkC=null;
+  const vis=dkSurv().filter(p=>dkFree(p)&&!isHid(p)&&now>=(s.im[p]||0)).map(p=>({p,g:fOf(p)})).filter(o=>o.g&&D(o.g,f)<(ai.seen&&ai.seen.p===o.p&&now-ai.seen.at<600?540:430)&&losClear(M,f.x,f.y,o.g.x,o.g.y));
+  if(vis.length){vis.sort((a,c)=>(D(a.g,f)-(dkHurt(a.p)?170:0)-(ai.seen&&ai.seen.p===a.p?140:0))-(D(c.g,f)-(dkHurt(c.p)?170:0)-(ai.seen&&ai.seen.p===c.p?140:0)));const v=vis[0];ai.seen={x:v.g.x,y:v.g.y,at:now,p:v.p};ai.lbl="추격";ai.lurkC=null;
     tChase(b,v.p);if(dkNearPal(f,1)>=0&&(b.br.blk||Math.random()<lastDt*2))aiPress(b,"grab");return}
   // someone hid within earshot: open that spot
   const sv=s.sev;if(sv&&sv.o===1&&sv.at!==ai.hsv){ai.hsv=sv.at;const sp=(M.spots||[])[sv.k];if(sp&&D({x:sp.ix,y:sp.iy},f)<DK.NOISE)ai.hideT={k:sv.k,at:now}}
   if(ai.hideT&&now-ai.hideT.at<9000){const sp=M.spots[ai.hideT.k];ai.lbl="숨은 곳";tdSteer(b,sp.ix,sp.iy+10,{near:14});if(Math.hypot(sp.ix-f.x,sp.iy-f.y)<sp.r*.7){aiPress(b,"grab");ai.hideT=null}return}
   // noises: work going on within earshot
-  let nz=null,nd=1e9;for(const p in s.ac||{}){const a=s.ac[p],d=D(a,f);if(now-a.at<800&&d<DK.NOISE&&d<nd){nd=d;nz=a}}
+  if(ai.heard&&D(ai.heard,f)<70){ai.nIgn={x:ai.heard.x,y:ai.heard.y,t:now+4000};ai.heard=null}
+  let nz=null,nd=1e9;for(const p in s.ac||{}){const a=s.ac[p],d=D(a,f);if(ai.nIgn&&now<ai.nIgn.t&&D(a,ai.nIgn)<110)continue;if(now-a.at<800&&d<DK.NOISE&&d<nd){nd=d;nz=a}}
   if(nz)ai.heard={x:nz.x,y:nz.y,at:now};
   if(ai.heard&&now-ai.heard.at<4500&&D(ai.heard,f)>40){ai.lbl="소리";tdSteer(b,ai.heard.x,ai.heard.y,{near:30});return}
   // fresh tracks in my light
-  const tr=(xtL.marks||[]).filter(m=>now-m.at<(m.b?4500:1800)&&D(m,f)<380&&D(m,f)>30&&losClear(M,f.x,f.y,m.x,m.y)).sort((a,c)=>c.at-a.at)[0];
-  if(tr){ai.lbl="발자국";tdSteer(b,tr.x,tr.y,{near:20});return}
+  // tracks: stick to one survivor's trail and walk it forward (oldest unvisited mark first), never back
+  const mk=(xtL.marks||[]).filter(m=>now-m.at<(m.b?4500:1800)&&m.at>(ai.trAt||0));
+  if(ai.trP&&!mk.some(m=>m.p===ai.trP))ai.trP=null;
+  if(!ai.trP){const n=mk.filter(m=>D(m,f)<380&&losClear(M,f.x,f.y,m.x,m.y)).sort((a,c)=>c.at-a.at)[0];if(n)ai.trP=n.p}
+  if(ai.trP){const mine=mk.filter(m=>m.p===ai.trP).sort((a,c)=>a.at-c.at),nx=mine.find(m=>D(m,f)>36)||mine[mine.length-1];
+    for(const m of mine){if(D(m,f)<=36)ai.trAt=Math.max(ai.trAt||0,m.at)}
+    if(nx){ai.lbl="발자국";tdSteer(b,nx.x,nx.y,{near:20});return}}
   if(ai.seen&&now-ai.seen.at<3000){ai.lbl="추적";const l=ai.seen.p&&fOf(ai.seen.p);tdSteer(b,ai.seen.x,ai.seen.y,{near:30});return}
-  if(ai.seen&&now-ai.seen.at<7000){const sp=(M.spots||[]).filter(q=>Math.hypot(q.ix-ai.seen.x,q.iy-ai.seen.y)<280).sort((a,c)=>Math.hypot(a.ix-f.x,a.iy-f.y)-Math.hypot(c.ix-f.x,c.iy-f.y)).find(q=>!(ai.opened||{})[q.k]);
+  if(ai.seen&&now-ai.seen.at<7000&&Object.keys(ai.opened||{}).length<2){const sp=(M.spots||[]).filter(q=>Math.hypot(q.ix-ai.seen.x,q.iy-ai.seen.y)<280).sort((a,c)=>Math.hypot(a.ix-f.x,a.iy-f.y)-Math.hypot(c.ix-f.x,c.iy-f.y)).find(q=>!(ai.opened||{})[q.k]);
     if(sp){ai.lbl="뒤짐";tdSteer(b,sp.ix,sp.iy+10,{near:16});if(Math.hypot(sp.ix-f.x,sp.iy-f.y)<sp.r*.7){aiPress(b,"grab");(ai.opened||(ai.opened={}))[sp.k]=now}return}}
   ai.opened={};
   // doors open: the door nearest to where I last saw/heard someone
-  if(s.open){const ref=ai.heard||ai.seen||f,g=M.gates.slice().sort((a,c)=>D(a,ref)-D(c,ref))[0];ai.lbl="문 지킴";tdSteer(b,g.x+(g.s<0?90:-90),g.y,{near:40});return}
+  if(s.open){const ref=ai.heard||ai.seen||f,g=M.gates.slice().sort((a,c)=>D(a,ref)-D(c,ref))[0];ai.lbl="문 지킴";const gx=g.x+(g.s<0?90:-90);if(Math.hypot(gx-f.x,g.y-f.y)<70){tdJoy={x:0,y:0};xtL.fa=g.s<0?0:Math.PI}else tdSteer(b,gx,g.y,{near:40});return}
   // a fresh cage: wait just outside its range for a rescuer, for a while
   const cp=Object.keys(s.cg).filter(p=>!s.cg[p].pz||1).sort((a,c)=>s.cg[c].n-s.cg[a].n)[0];
   if(cp){if(ai.lurkC!==cp){ai.lurkC=cp;ai.lurkAt=now;ai.lurkA=Math.random()*Math.PI*2}
-    if(now-ai.lurkAt<13000){const c=s.cg[cp],a=ai.lurkA+Math.sin(now/1700)*.6,x=c.x+Math.cos(a)*(DK.CAMP+90),y=c.y+Math.sin(a)*(DK.CAMP+90)*.8;ai.lbl="매복";tdSteer(b,clamp(x,60,M.w-60),clamp(y,80,M.h-60),{near:30});return}}
+    if(now-ai.lurkAt<13000){if(now>(ai.lurkRe||0)){ai.lurkRe=now+5000+Math.random()*3000;ai.lurkA+=(Math.random()-.5)*1.2}const c=s.cg[cp],a=ai.lurkA,x=c.x+Math.cos(a)*(DK.CAMP+90),y=c.y+Math.sin(a)*(DK.CAMP+90)*.8;ai.lbl="매복";{const lx=clamp(x,60,M.w-60),ly=clamp(y,80,M.h-60);if(Math.hypot(lx-f.x,ly-f.y)<50||(b.br.blk&&Math.hypot(lx-f.x,ly-f.y)<160)){tdJoy={x:0,y:0};xtL.fa=Math.atan2(c.y-f.y,c.x-f.x)}else tdSteer(b,lx,ly,{near:30})};return}}
   // patrol: machines that are furthest along, near ones first
-  let tg=null,bs=-1e9;M.gens.forEach((g,i)=>{if(s.g[i]>=1)return;const d=D(g,f);const sc=s.g[i]*700-d*.55+(ai.pg===i?160:0);if(sc>bs){bs=sc;tg=i}});
-  if(tg!=null){ai.pg=tg;const g=M.gens[tg];ai.lbl="순찰";if(D({x:g.x,y:g.y+50},f)<70)ai.pg=null;tdSteer(b,g.x,g.y+50,{near:40});if(b.br.blk)ai.pg=null}}
+  let tg=null,bs=-1e9;M.gens.forEach((g,i)=>{if(s.g[i]>=1)return;const d=D(g,f);const sc=s.g[i]*700-d*.55+(ai.pg===i?160:0)-(dkBan(ai,"p"+i,now)?2000:0);if(sc>bs){bs=sc;tg=i}});
+  if(tg!=null){ai.pg=tg;const g=M.gens[tg];ai.lbl="순찰";if(D({x:g.x,y:g.y+50},f)<70)ai.pg=null;tdSteer(b,g.x,g.y+50,{near:40});if(b.br.blk){(ai.ban||(ai.ban={}))["p"+tg]=now+5000;ai.pg=null}}}
 if(typeof botAI==="function")botAI("dark",(b,k)=>{const ab=window.DKAB||{},v=G.dk&&dkIt(myPeer)?(ab.k||2):(ab.s||2);return v===1?dkBot1(b,k):dkBot2(b,k)},{td:true});
 const _tdShoveDk=tdShove;tdShove=function(now){if(G.m==="dark"&&G.ph==="play")return;return _tdShoveDk(now)};
 setInterval(()=>{const on=G.m==="dark"&&G.ph==="play",b=document.querySelector('#tpad [data-a="shove"]'),gb=document.querySelector('#tpad .gb');if(b)b.style.display=on?"none":"";for(const j of document.querySelectorAll('#tpad [data-a="jump"]'))j.style.display=on?"none":"";if(gb)gb.style.opacity=on&&gb.textContent==="—"?".45":""},300);
