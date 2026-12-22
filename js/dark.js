@@ -4,15 +4,47 @@
 // once enough are fixed the two 🚪 doors open. Two hits put a survivor in a ⛓ cage where they got caught; a teammate
 // standing by them frees them, and staying caged too long (or a third cage) is out. Nothing needs a button: touching does it.
 // Vision: the 술래 carries a long narrow flashlight, survivors a small round lantern; machines being fixed glow.
-XKEYS.push("dk");XTOPICS.push("dkfix","dkhit","dkfree","dkheal","dkesc");
-const DK={REP:16,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
+XKEYS.push("dk");XTOPICS.push("dkfix","dkhit","dkfree","dkheal","dkesc","dkpl","dkbr");
+const DK={KSPD:1.2,WIN_SLOW:.35,PL_R:78,PL_STUN:2000,BRK:2000,REP:16,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
 if(typeof BLIPS!=="undefined")BLIPS.beat=[["t",62,44,0,.1,1],["t",58,40,.17,.12,.75]];
 const dkS=()=>G.dk,dkIt=p=>!!(G.dk&&G.dk.k.includes(p)),dkCaged=p=>!!(G.dk&&G.dk.cg[p]),dkHurt=p=>!!(G.dk&&G.dk.hu[p]&&!G.dk.cg[p]);
 const dkEsc=p=>!!(G.dk&&G.dk.esc[p]),dkFree=p=>!!G.dk&&!dkIt(p)&&!dkCaged(p)&&!isOut(p);
 const dkSurv=()=>allPeers().filter(p=>G.dk&&!dkIt(p));
 const dkDone=()=>(G.dk?G.dk.g.filter(v=>v>=1).length:0);
+// 🪟 windows: a narrow gap cut into a room wall (the 술래 climbs through slowly). 🪵 pallets: stand in doorways; dropped, they block only the 술래.
+function dkProps(M,R){const T=24,inner=w=>w.z===34&&w.top==="#b8a4d8"&&w.x>0&&w.y>0&&w.x+w.w<M.w&&w.y+w.h<M.h,lines={};
+  for(const w of M.walls)if(inner(w)){const v=w.w===T;if(!v&&w.h!==T)continue;const key=(v?"v":"h")+(v?w.x:w.y);(lines[key]=lines[key]||[]).push(w)}
+  const doors=[],longs=[];
+  for(const k in lines){const v=k[0]==="v",L=lines[k].sort((a,b)=>v?a.y-b.y:a.x-b.x);
+    for(let i=0;i<L.length;i++){const w=L[i],len=v?w.h:w.w;if(len>=250)longs.push({w,v});
+      if(i){const q=L[i-1],a=v?q.y+q.h:q.x+q.w,b=v?w.y:w.x;if(b-a>=126&&b-a<=154)doors.push({v,at:v?w.x+T/2:w.y+T/2,a,b})}}}
+  const pick=(arr,n,cx)=>{const out=[];while(out.length<n&&arr.length){let bi=0,bd=-1;arr.forEach((o,i)=>{const c=cx(o);let d=out.length?Math.min(...out.map(q=>{const e=cx(q);return Math.hypot(e.x-c.x,e.y-c.y)})):R()*999;if(d>bd){bd=d;bi=i}});out.push(arr.splice(bi,1)[0])}return out};
+  const rooms=Math.max(1,Math.round(M.w/540*M.h/450));
+  const wins=pick(longs,Math.max(2,Math.round(rooms*.35)),o=>({x:o.w.x+o.w.w/2,y:o.w.y+o.w.h/2})).map(({w,v})=>{const G2=74,len=v?w.h:w.w,s0=(v?w.y:w.x)+Math.round(len/2-G2/2);
+    const i=M.walls.indexOf(w);M.walls.splice(i,1);
+    if(v){M.walls.push(Object.assign({},w,{h:s0-w.y}),Object.assign({},w,{y:s0+G2,h:w.y+w.h-s0-G2}));return{v,x:w.x,y:s0,w:T,h:G2}}
+    M.walls.push(Object.assign({},w,{w:s0-w.x}),Object.assign({},w,{x:s0+G2,w:w.x+w.w-s0-G2}));return{v,x:s0,y:w.y,w:G2,h:T}});
+  const pals=pick(doors,Math.max(3,Math.round(rooms*.45)),d=>d.v?{x:d.at,y:(d.a+d.b)/2}:{x:(d.a+d.b)/2,y:d.at}).map(d=>{const T2=T/2;
+    const r=d.v?{x:d.at-T2,y:d.a,w:T,h:d.b-d.a}:{x:d.a,y:d.at-T2,w:d.b-d.a,h:T};return Object.assign(r,{v:d.v,cx:r.x+r.w/2,cy:r.y+r.h/2})});
+  M.wins=wins;M.pals=pals;
+  wins.forEach((o,i)=>M.rocks.push({x:o.x+o.w/2,y:o.y+o.h,r:-FR-1,wi:i,draw:dkDrawWin}));
+  pals.forEach((o,i)=>M.rocks.push({x:o.cx,y:o.y+o.h,r:-FR-1,pi:i,draw:dkDrawPal}));return M}
+function dkDrawWin(k){const o=tdMap().wins[k.wi];drawWall({x:o.x,y:o.y,w:o.w,h:o.h,z:12,top:"#d8c8f0",side:"#6a5890"});
+  ctx.fillStyle="#000";const p=o.v?[[o.x-2,o.y-46,o.w+4,8],[o.x-2,o.y+o.h-46,o.w+4,8]]:[[o.x-2,o.y-46,8,46],[o.x+o.w-6,o.y-46,8,46]];for(const r of p)ctx.fillRect(...r);
+  ctx.fillStyle="rgba(150,210,255,.25)";if(o.v)ctx.fillRect(o.x,o.y-40,o.w,o.h);else ctx.fillRect(o.x+6,o.y-40,o.w-12,26)}
+function dkDrawPal(k){const o=tdMap().pals[k.pi],s=G.dk,st=s&&s.pl?s.pl[k.pi]||0:0,br=s&&s.pb&&s.pb[k.pi],sh=br?Math.sin(performance.now()/25)*2:0;
+  const wood={top:"#c08a4e",side:"#8a5a2a",deco:(q,z)=>{ctx.fillStyle="rgba(0,0,0,.25)";if(q.w>q.h)for(let x=q.x+12;x<q.x+q.w-4;x+=22)ctx.fillRect(x,q.y-z,3,q.h);else for(let y=q.y-z+10;y<q.y+q.h-z;y+=22)ctx.fillRect(q.x,y,q.w,3)}};
+  if(st===2){ctx.fillStyle="#6a4422";for(let i=0;i<5;i++){const a=i*1.3+k.pi;ctx.save();ctx.translate(o.cx+Math.cos(a)*o.w*.3+(i-2)*6,o.cy+Math.sin(a)*o.h*.3);ctx.rotate(a);ctx.fillRect(-10,-3,20,6);ctx.restore()}return}
+  if(st===1){ctx.save();ctx.translate(sh,0);drawWall(Object.assign({x:o.x-(o.v?4:0),y:o.y-(o.v?0:4),w:o.w+(o.v?8:0),h:o.h+(o.v?0:8),z:18},wood));ctx.restore();return}
+  // standing: leaned against one side of the doorway
+  drawWall(Object.assign(o.v?{x:o.x+2,y:o.y+4,w:o.w-4,h:22,z:72}:{x:o.x+4,y:o.y+2,w:26,h:o.h-4,z:72},wood))}
+const dkInR=(o,x,y,m,n)=>x>o.x-m&&x<o.x+o.w+m&&y>o.y-n&&y<o.y+o.h+n;
+const dkWinZ=(o,x,y)=>o.v?dkInR(o,x,y,40,6):dkInR(o,x,y,6,40);
+const dkPalZ=(o,x,y)=>o.v?dkInR(o,x,y,30,4):dkInR(o,x,y,4,30);
+function dkNearPal(f,st){const M=tdMap(),s=G.dk;let bi=-1,bd=DK.PL_R;M.pals.forEach((o,i)=>{if((s.pl[i]||0)!==st)return;const d=Math.hypot(o.cx-f.x,o.cy-f.y);if(d<bd){bd=d;bi=i}});return bi}
 function dkMapExtras(M,R){ // machines spread over the rooms, a door in the middle of the left and right walls
-  const pts=[];for(let tr=0;tr<400&&pts.length<40;tr++){const x=80+R()*(M.w-160),y=110+R()*(M.h-200);if(tdFree(M,x,y,58)&&tdFree(M,x,y+46,FR+8))pts.push({x,y})}
+  dkProps(M,R);
+  const pts=[];for(let tr=0;tr<400&&pts.length<40;tr++){const x=80+R()*(M.w-160),y=110+R()*(M.h-200);if(tdFree(M,x,y,58)&&tdFree(M,x,y+46,FR+8)&&!M.pals.concat(M.wins).some(o=>Math.hypot((o.cx||o.x+o.w/2)-x,(o.cy||o.y+o.h/2)-y)<130))pts.push({x,y})}
   const n=6,gens=[];for(let i=0;i<n&&pts.length;i++){let best=0,bd=-1;for(let j=0;j<pts.length;j++){const p=pts[j];
       let d=Math.min(...gens.map(g=>Math.hypot(g.x-p.x,g.y-p.y)),Math.hypot(p.x-M.w/2,p.y-M.h/2)*1.4);if(!gens.length)d=Math.hypot(p.x-M.w/2,p.y-M.h/2)+R()*50;if(d>bd){bd=d;best=j}}
     gens.push(pts.splice(best,1)[0])}
@@ -71,16 +103,22 @@ function dkPanel(t){const k=dkK();ctx.save();ctx.scale(k,k);const s=G.dk,now=Dat
     else if(!esc&&!out&&s.hits[p])outlined(ctx,"⛓".repeat(Math.min(2,s.hits[p])),x0+w-44,y+4,"#ff5a6e",13,FONT_D,3)}
   y+=30;ctx.textAlign="left";outlined(ctx,"👹 "+s.k.map(p=>{const n=peerName(p);return n.length>8?n.slice(0,8)+"…":n}).join(", ")+(dkIt(myPeer)?" (나)":""),x0+12,y,"#ff7a86",16,FONT_B,3);ctx.restore()}
 addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪 탈출 · 술래는 2대에 감옥 (탑다운)",min:2,elim:true,opts:[],
-  keys:["⚙ 기계 옆에 서기 = 수리 · 동료 옆에 서기 = 치료·구출 · 👹 술래는 터치"]},{key:"dk",td:true,
+  keys:["⚙ 기계 옆 = 수리 · 동료 옆 = 치료·구출 · 🪵 판자 옆 ",{k:"grab"}," 쓰러뜨리기 · 🪟 창틀 = 술래 느림 · 👹 쓰러진 판자 ",{k:"grab"}," 부수기"]},{key:"dk",td:true,
   cfg:{spd:.9},
+  btn(){const s=G.dk;if(!s||!s.pl||isOut(myPeer)||dkCaged(myPeer))return"—";const f=feet(me.x,me.y);
+    if(dkIt(myPeer))return dkNearPal(f,1)>=0?"부수기":"—";return dkNearPal(f,0)>=0?"판자":"—"},
+  act(){const s=G.dk;if(!s||!s.pl||!playing()||isOut(myPeer)||dkCaged(myPeer))return true;const f=feet(me.x,me.y);
+    if(dkIt(myPeer)){const i=dkNearPal(f,1);if(i>=0&&!s.pb[i])toHost("dkbr",{i})}else{const i=dkNearPal(f,0);if(i>=0)toHost("dkpl",{i})}return true},
+  solids(){const s=G.dk;if(!s||!s.pl||!dkIt(myPeer))return null;const M=tdMap(),out=[];M.pals.forEach((o,i)=>{if(s.pl[i]===1)out.push(o)});return out},
   make(R){return dkMapExtras(makeHouse(R),R)},
   arena(){return tdMap()},
   start(){const ps=shuffled(allPeers()),k=ps.length>=8?2:1;
-    G.dk={k:ps.slice(0,k),g:tdMap().gens.map(()=>0),fx:{},lf:{},cg:{},hu:{},hits:{},esc:{},im:{},bo:{},ks:{},sc:{},open:0,need:0,end:G.st+tmo("dark",150)*1000,ev:null};
+    G.dk={k:ps.slice(0,k),g:tdMap().gens.map(()=>0),pl:tdMap().pals.map(()=>0),pb:{},ps:{},fx:{},lf:{},cg:{},hu:{},hits:{},esc:{},im:{},bo:{},ks:{},sc:{},open:0,need:0,end:G.st+tmo("dark",150)*1000,ev:null};
     G.dk.need=Math.min(G.dk.g.length,dkNeed())},
   host(){const s=G.dk;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers();
     if(!s.k.some(p=>ps.includes(p))){dkOver();return} // the 술래 left: the survivors win
     for(const p in s.cg){if(!ps.includes(p)){delete s.cg[p];continue}const c=s.cg[p];if(now-c.t>DK.CAGE[Math.min(1,c.n-1)]){dkOut(p,now);s.ev={k:"out",t:p,at:now}}}
+    for(const i in s.pb){const b=s.pb[i];if(!ps.includes(b.by)){delete s.pb[i];continue}if(now>=b.end){delete s.pb[i];s.pl[i]=2;s.ev={k:"brk",i:+i,at:now}}}
     if(!s.open&&dkDone()>=s.need){s.open=now;s.end=Math.min(s.end,now+DK.EGC);s.ev={k:"open",at:now}}
     const live=dkSurv().filter(p=>!isOut(p)&&!dkEsc(p));
     if(!live.length||now>=s.end)dkOver()},
@@ -90,6 +128,11 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
       const others=Object.keys(s.fx).filter(k=>k.startsWith(i+"/")&&k!==i+"/"+from&&now-s.fx[k]<500).length;
       s.fx[i+"/"+from]=now;s.fx[i]=now;s.g[i]=Math.min(1,s.g[i]+dt/DK.REP*(others?.85:1));
       if(s.g[i]>=1)s.ev={k:"gen",g:i,at:now,by:from};return}
+    if(topic==="dkpl"){const i=d.i|0,o=M.pals[i];if(!o||s.pl[i]!==0||!dkFree(from)||Math.hypot(o.cx-q.x,o.cy-q.y)>DK.PL_R+50)return;s.pl[i]=1;
+      const st=s.k.filter(p=>{const g=ffeet(p);return g&&dkPalZ(o,g.x,g.y)});for(const p of st)s.ps[p]=now+DK.PL_STUN;
+      s.ev={k:"pal",i,by:from,st:st.length,at:now};return}
+    if(topic==="dkbr"){const i=d.i|0,o=M.pals[i];if(!o||s.pl[i]!==1||s.pb[i]||!dkIt(from)||now<(s.ps[from]||0)||Math.hypot(o.cx-q.x,o.cy-q.y)>DK.PL_R+50)return;
+      s.pb[i]={by:from,at:now,end:now+DK.BRK};return}
     const t=String(d.t||"");
     if(topic==="dkhit"){if(!dkIt(from)||!dkFree(t)||dkEsc(t)||now<(s.im[t]||0)||now<(s.ks[from]||0)||now<G.st+DK.LEAD)return;
       const g=ffeet(t);if(!g||Math.hypot(g.x-q.x,g.y-q.y)>FR*2+70)return;s.ks[from]=now+DK.STUN;
@@ -106,8 +149,8 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
   round(){const M=tdMap(),s=G.dk;xtL.fa=0;xtL.fix=0;xtL.help={};xtL.marks=[];xtL.mk={};xtL.beat=0;xtL.ev=0;
     if(s&&dkIt(myPeer)){placeMe({x:M.w/2-PW/2+(s.k.indexOf(myPeer)*60),y:M.h/2-PH});return}
     let best=null,bd=-1;for(let i=0;i<14;i++){const p=tdSpawn(M),f=feet(p.x,p.y),d=Math.hypot(f.x-M.w/2,f.y-M.h/2)+Math.random()*120;if(d>bd){bd=d;best=p}}placeMe(best||tdSpawn(M))},
-  lock(){const s=G.dk,now=Date.now();if(!s)return false;if(dkCaged(myPeer))return true;if(dkIt(myPeer)&&(now<G.st+DK.LEAD||now<(s.ks[myPeer]||0)-DK.STUN+900))return true;return false},
-  speed(){const s=G.dk;if(!s)return 1;if(dkIt(myPeer))return 1.1;return Date.now()<(s.bo[myPeer]||0)?1.4:1},
+  lock(){const s=G.dk,now=Date.now();if(!s)return false;if(dkCaged(myPeer))return true;if(dkIt(myPeer)&&(now<G.st+DK.LEAD||now<(s.ks[myPeer]||0)-DK.STUN+900||now<((s.ps||{})[myPeer]||0)||Object.values(s.pb||{}).some(b=>b.by===myPeer)))return true;return false},
+  speed(){const s=G.dk;if(!s)return 1;if(dkIt(myPeer)){const f=feet(me.x,me.y);return(tdMap().wins||[]).some(o=>dkWinZ(o,f.x,f.y))?DK.KSPD*DK.WIN_SLOW:DK.KSPD}return Date.now()<(s.bo[myPeer]||0)?1.4:1},
   color(p){return dkIt(p)?"#5a1020":null},
   tick(dt,pnow){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),now=Date.now(); // pnow: performance clock, for xtReq throttling only
     // facing, for the flashlight: follows movement, turns smoothly
@@ -124,6 +167,8 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
       if(e.k==="free"&&q){popup(q.x,q.y-70,"구출!","#5ef0c0");lsfx("correct",.6)}
       if(e.k==="heal"&&q){popup(q.x,q.y-70,"치료!","#5ef0c0");lsfx("coin",.4)}
       if(e.k==="esc"&&q){popup(q.x,q.y-70,"🚪 탈출!","#ffcf3d");lsfx("win",.5);if(mine)toast("🚪 탈출 성공")}
+      if(e.k==="pal"){const o=M.pals[e.i];popup(o.cx,o.cy-60,e.st?"쾅! 기절":"🪵 쾅","#ffcf3d");lsfx("shove",.8);if(e.st&&dkIt(myPeer)&&!BOT)shakeUntil=Math.max(shakeUntil,performance.now()+300)}
+      if(e.k==="brk"){const o=M.pals[e.i];popup(o.cx,o.cy-60,"와장창","#ff7a86");lsfx("shove",.6)}
       if(e.k==="out"&&mine)toast("✖ 탈락 · 관전")}
     // footprints the 술래 can see: anyone running leaves them, hurt survivors leave blood
     if(dkIt(myPeer)){xtL.marks=(xtL.marks||[]).filter(m=>now-m.at<2600);
@@ -171,6 +216,13 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
       for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(x+k*11,y-62);ctx.lineTo(x+k*11,y-6);ctx.stroke()}
       ctx.strokeStyle=u<.35?"#ff5a6e":"#ffcf3d";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y-34,38,-Math.PI/2,-Math.PI/2+u*Math.PI*2);ctx.stroke()}
     if(!iAmIt&&!out&&!dkCaged(myPeer))dkRings(t,X,Y);
+    // pallets: the one you can use right now gets a ring; breaking shows a bar; a stunned 술래 sees stars
+    if(!out&&!dkCaged(myPeer)&&s.pl){const f=feet(me.x,me.y),i=dkNearPal(f,iAmIt?1:0);if(i>=0){const o=M.pals[i];dkRing(X(o.cx),Y(o.cy),DK.PL_R*.8,iAmIt?"rgb(255,122,134)":"rgb(255,207,61)",true,0)}}
+    {const f=feet(me.x,me.y);ctx.textAlign="center";
+      if(!iAmIt)M.pals.forEach((o,i)=>{if((s.pl[i]||0)!==0||Math.hypot(o.cx-f.x,o.cy-f.y)>560)return;ctx.globalAlpha=.85;outlined(ctx,"🪵",X(o.cx),Y(o.cy)-92+Math.sin(t*3+i)*3,"#fff",Math.round(22*dkK()),FONT_D,4)});
+      M.wins.forEach(o=>{const cx=o.x+o.w/2,cy=o.y+o.h/2;if(Math.hypot(cx-f.x,cy-f.y)>560)return;ctx.globalAlpha=.7;outlined(ctx,"🪟",X(cx),Y(cy)-70,"#fff",Math.round(20*dkK()),FONT_D,4)});ctx.globalAlpha=1}
+    for(const i in s.pb||{}){const b=s.pb[i],o=M.pals[i];dkBar(X(o.cx),Y(o.cy)-90,(now-b.at)/DK.BRK,"#ff7a86","🪓")}
+    for(const p of s.k){if(now>=((s.ps||{})[p]||0))continue;const g=fOf(p);if(!g)continue;for(let j=0;j<3;j++){const a=t*5+j*2.1;ctx.textAlign="center";outlined(ctx,"★",X(g.x)+Math.cos(a)*22,Y(g.y)-100+Math.sin(a)*7,"#ffcf3d",18,FONT_D,3)}}
     // hurt survivors: a drop over the head (survivors' side only; the 술래 reads it from the blood)
     if(!iAmIt)for(const p of dkSurv()){if(!dkHurt(p)||isOut(p))continue;const g=fOf(p);if(!g)continue;ctx.textAlign="center";outlined(ctx,"🩸",X(g.x),Y(g.y)-86,"#fff",18,FONT_D,3)}
     // what survivors feel: red eyes in the dark and a red edge when the 술래 is near
@@ -188,15 +240,16 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
     // off-screen doors for survivors once they're open
     if(s.open&&!dkIt(myPeer)&&!isOut(myPeer)){const M=tdMap();for(const g of M.gates){const x=g.x-camX,y=g.y-camY;if(x>20&&x<W-20&&y>20&&y<H-20)continue;
       const cx=clamp(x,34,W-34),cy=clamp(y,90,H-60);ctx.textAlign="center";outlined(ctx,g.s<0?"◀🚪":"🚪▶",cx,cy,"#5ef0c0",24,FONT_D,5)}}
-    hint(dkIt(myPeer)?"👹 술래 · 터치 = 공격 · 2대 = 감옥":dkCaged(myPeer)?"⛓ 동료 구조 대기":s.open?"🚪 탈출문으로":"⚙ 기계 옆 = 수리 · 동료 옆 = 치료·구출",dkIt(myPeer)?"#ff5a6e":undefined)}
+    hint(dkIt(myPeer)?["👹 터치 = 공격 · 🪵 ",{k:"grab"}," 부수기 · 🪟 창틀 느림"]:dkCaged(myPeer)?"⛓ 동료 구조 대기":s.open?"🚪 탈출문으로":["⚙ 수리 · 동료 옆 = 치료·구출 · 🪵 ",{k:"grab"}," 판자 · 🪟 창틀"],dkIt(myPeer)?"#ff5a6e":undefined)}
 });
 // bots: survivors fix the nearest machine, run when the 술래 gets close, free and heal each other, head out once the doors open.
 // The 술래 hunts what it can see (line of sight, not too far), otherwise patrols to machines that are being fixed.
 if(typeof botAI==="function")botAI("dark",(b,k)=>{const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),ai=aiOf(b),now=Date.now();
   if(isOut(myPeer)||dkCaged(myPeer)){b.br.want=0;tdJoy={x:0,y:0};ai.lbl="대기";return}
   if(dkIt(myPeer)){if(now<G.st+DK.LEAD){tdJoy={x:0,y:0};return}
+    if(dkNearPal(f,1)>=0&&b.br.blk)aiPress(b,"grab");
     const vis=dkSurv().filter(p=>dkFree(p)&&now>=(s.im[p]||0)).map(p=>({p,g:fOf(p)})).filter(o=>o.g&&Math.hypot(o.g.x-f.x,o.g.y-f.y)<420&&losClear(M,f.x,f.y,o.g.x,o.g.y));
-    if(vis.length){vis.sort((a,c)=>Math.hypot(a.g.x-f.x,a.g.y-f.y)-Math.hypot(c.g.x-f.x,c.g.y-f.y));ai.seen={x:vis[0].g.x,y:vis[0].g.y,at:now};ai.lbl="추격";tChase(b,vis[0].p);return}
+    if(vis.length){vis.sort((a,c)=>Math.hypot(a.g.x-f.x,a.g.y-f.y)-Math.hypot(c.g.x-f.x,c.g.y-f.y));ai.seen={x:vis[0].g.x,y:vis[0].g.y,at:now};ai.lbl="추격";tChase(b,vis[0].p);if(dkNearPal(f,1)>=0&&(b.br.blk||Math.random()<lastDt*2))aiPress(b,"grab");return}
     if(ai.seen&&now-ai.seen.at<3000){ai.lbl="추적";tdSteer(b,ai.seen.x,ai.seen.y,{near:30});return}
     let tg=null,bs=-1e9;M.gens.forEach((g,i)=>{if(s.g[i]>=1)return;const lit=now-(s.fx[i]||0)<1500,d=Math.hypot(g.x-f.x,g.y-f.y);const sc=(lit?1200:0)+s.g[i]*300-d*.6+(ai.pg===i?150:0);if(sc>bs){bs=sc;tg=i}});
     if(s.open){const g=M.gates[(Math.floor(now/9000))%2];ai.lbl="문 지킴";tdSteer(b,g.x,g.y,{near:60});return}
@@ -204,7 +257,8 @@ if(typeof botAI==="function")botAI("dark",(b,k)=>{const s=G.dk;if(!s)return;cons
   // survivor
   const ks=s.k.map(fOf).filter(Boolean),near=ks.map(g=>({g,d:Math.hypot(g.x-f.x,g.y-f.y)})).sort((a,c)=>a.d-c.d)[0];
   const sk=aiSk(b).s||.6;
-  if(near&&near.d<(dkHurt(myPeer)?340:260)+sk*60){ai.lbl="도망";tdFlee(b,ks,f,M);return}
+  if(near&&near.d<(dkHurt(myPeer)?340:260)+sk*60){ai.lbl="도망";tdFlee(b,ks,f,M);const pi=dkNearPal(f,0);if(pi>=0&&near.d<220){const o=M.pals[pi],kg=near.g,side=o.v?(f.x-o.cx)*(kg.x-o.cx):(f.y-o.cy)*(kg.y-o.cy);
+      if((side<0||dkPalZ(o,kg.x,kg.y))&&Math.random()<lastDt*(3+sk*6))aiPress(b,"grab")}return}
   if(s.open){const g=M.gates.slice().sort((a,c)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(c.x-f.x,c.y-f.y))[0];ai.lbl="탈출";tdSteer(b,g.x,g.y,{near:10});return}
   const cg=Object.keys(s.cg).filter(p=>p!==myPeer);
   if(cg.length&&(!near||near.d>360)){const c=cg.map(p=>s.cg[p]).sort((a,c2)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(c2.x-f.x,c2.y-f.y))[0];ai.lbl="구출";tdSteer(b,c.x,c.y+30,{near:24});return}
@@ -214,5 +268,7 @@ if(typeof botAI==="function")botAI("dark",(b,k)=>{const s=G.dk;if(!s)return;cons
     if(near&&Math.hypot(near.g.x-g.x,near.g.y-g.y)<350)sc-=600;if(sc>bs){bs=sc;tg=i}});
   if(tg==null){ai.lbl="대기";tdSteer(b,M.w/2,M.h/2,{near:200});return}
   ai.gg=tg;const g=M.gens[tg],off=((aiHash(b.id)%3)-1)*36;ai.lbl="수리";tdSteer(b,g.x+off,g.y+44,{near:14})},{td:true});
+const _tdShoveDk=tdShove;tdShove=function(now){if(G.m==="dark"&&G.ph==="play")return;return _tdShoveDk(now)};
+setInterval(()=>{const on=G.m==="dark"&&G.ph==="play",b=document.querySelector('#tpad [data-a="shove"]'),gb=document.querySelector('#tpad .gb');if(b)b.style.display=on?"none":"";if(gb)gb.style.opacity=on&&gb.textContent==="—"?".45":""},300);
 (function(){const g=MODE_GROUPS.find(x=>x[0].includes("숨기·술래"))||MODE_GROUPS.find(x=>x[0].includes("탑다운"));if(g&&!g[1].includes("dark"))g[1].push("dark");
   if(typeof TRACKS!=="undefined")TRACKS.dark=TRACKS.dark||TRACKS.hide||TRACKS.zombie;if(typeof NO_AGG!=="undefined")NO_AGG.add("dark")})();
