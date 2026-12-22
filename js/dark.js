@@ -351,6 +351,16 @@ function dkBot1(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
 //   searches hiding spots where it lost someone, lurks just outside cage range to catch rescuers, guards the door survivors are near.
 // 생존자: only knows where the 술래 is from the heartbeat range or sight; stops working early, runs through pallets/windows
 //   (drops the pallet once past), hides when out of sight, rescues only when the 술래 isn't by the cage, takes the door away from it.
+// running from the 술래 when others are around: don't run the same way as them — spread out, so it can only chase one
+function dkFlee(b,threats,f,M){const br=b.br;
+  const mates=dkSurv().filter(p=>p!==myPeer&&dkFree(p)&&!isHid(p)&&!isOut(p)).map(p=>{const g=fOf(p),o=others.get(p);if(!g)return null;const vx=o?+o.p.vx||0:0,vy=o?+o.p.vy||0:0;return{x:g.x,y:g.y,px:g.x+vx*.7,py:g.y+vy*.7}}).filter(m=>m&&Math.hypot(m.x-f.x,m.y-f.y)<240);
+  if(!mates.length||window.DKNOSPREAD)return tdFlee(b,threats,f,M);
+  if(!br.fl||br.flT<=0){br.flT=.5;const bias=(aiHash(b.id)%16)/16*Math.PI*2;let best=null,bs=-1e9;
+    for(let k=0;k<20;k++){const a=k/20*Math.PI*2,rr=180+Math.random()*160,x=f.x+Math.cos(a)*rr,y=f.y+Math.sin(a)*rr;if(!tdFree(M,x,y,FR+6))continue;
+      let sc=0;for(const z of threats){const d=Math.hypot(z.x-x,z.y-y);sc+=Math.min(d,700)-(d<200?400:0)}
+      for(const m of mates){sc-=Math.max(0,300-Math.hypot(m.px-x,m.py-y))*1.4;sc-=Math.max(0,220-Math.hypot(m.x-x,m.y-y))*.8}
+      sc+=Math.cos(a-bias)*60;if(sc>bs){bs=sc;best=[x,y]}}br.fl=best}else br.flT-=lastDt;
+  if(br.fl)tdSteer(b,br.fl[0],br.fl[1])}
 function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),ai=aiOf(b),now=Date.now(),sk=aiSk(b).s||.6,D=(a,c)=>Math.hypot(a.x-c.x,a.y-c.y);
   if(isOut(myPeer)||dkCaged(myPeer)){b.br.want=0;tdJoy={x:0,y:0};ai.lbl="대기";return}
   if(dkIt(myPeer))return dkBotK(b,s,M,f,ai,now,sk,D);
@@ -367,12 +377,12 @@ function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
       if(!past){tdSteer(b,o.cx+sx*70,o.cy+sy*70,{near:12});return}
       if(best.pal){const kIn=dkPalZ(o,th.g.x,th.g.y),side=o.v?(th.g.x-o.cx)*sx:(th.g.y-o.cy)*sy;if((side<0&&th.d<200)||kIn){aiPress(b,"grab");}}}
     if(th.d>150&&!th.los&&spotUse()==="in"&&Math.random()<lastDt*5){ai.hidAt=now;aiPress(b,"grab");return}
-    tdFlee(b,known.map(o=>o.g),f,M);return}
+    dkFlee(b,known.map(o=>o.g),f,M);return}
   // the 술래 is close but hasn't got me: stop working, slip away or hide
   // coming my way (getting closer) or looking at me: leave; otherwise keep working through the heartbeat
   const closing=th&&ai.lastKd&&th.d<ai.lastKd-4;if(th)ai.lastKd=th.d*.3+(ai.lastKd||th.d)*.7;else ai.lastKd=0;
   if(th&&(th.d<340||(th.d<440&&(th.los||closing)))){if(spotUse()==="in"&&!th.los&&th.d<360&&Math.random()<lastDt*3){ai.hidAt=now;aiPress(b,"grab");return}
-    ai.lbl="피함";tdFlee(b,[th.g],f,M);return}
+    ai.lbl="피함";dkFlee(b,[th.g],f,M);return}
   if(s.open){const gs=M.gates.slice().sort((a,c)=>(D(a,f)+(th&&D(a,th.g)<500?900:0))-(D(c,f)+(th&&D(c,th.g)<500?900:0)));ai.lbl="탈출";tdSteer(b,gs[0].x,gs[0].y,{near:10});return}
   if(xtL.act){tdJoy={x:0,y:0};return}
   const work=(x,y,r,lbl)=>{ai.lbl=lbl;tdSteer(b,x,y,{near:14});if(Math.hypot(x-f.x,y-f.y)<r&&dkTask(f)){tdJoy={x:0,y:0};aiPress(b,"grab")}};
