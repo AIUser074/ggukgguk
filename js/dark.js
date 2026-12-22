@@ -5,7 +5,7 @@
 // standing by them frees them, and staying caged too long (or a third cage) is out. Nothing needs a button: touching does it.
 // Vision: the 술래 carries a long narrow flashlight, survivors a small round lantern; machines being fixed glow.
 XKEYS.push("dk");XTOPICS.push("dkfix","dkhit","dkfree","dkheal","dkesc","dkpl","dkbr","dkact","dkop");
-const DK={OPEN:1600,NOISE:720,CAMP:260,HIDE:20000,KSPD:1.32,WIN_SLOW:.35,PL_R:78,PL_STUN:2000,BRK:2000,REP:22,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
+const DK={OPEN:1600,NOISE:720,CAMP:260,HIDE:20000,KSPD:1.32,WIN_SLOW:.35,PL_R:78,PL_STUN:2000,BRK:2000,REP:27,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
 if(typeof BLIPS!=="undefined")BLIPS.beat=[["t",62,44,0,.1,1],["t",58,40,.17,.12,.75]];
 const dkS=()=>G.dk,dkIt=p=>!!(G.dk&&G.dk.k.includes(p)),dkCaged=p=>!!(G.dk&&G.dk.cg[p]),dkHurt=p=>!!(G.dk&&G.dk.hu[p]&&!G.dk.cg[p]);
 const dkEsc=p=>!!(G.dk&&G.dk.esc[p]),dkFree=p=>!!G.dk&&!dkIt(p)&&!dkCaged(p)&&!isOut(p);
@@ -100,6 +100,15 @@ function dkRing(x,y,r,col,on,fill){ctx.save();ctx.lineWidth=on?5:3;ctx.setLineDa
   ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,0,7);ctx.stroke();ctx.setLineDash([]);
   if(on){ctx.fillStyle=col.replace(")",",.16)").replace("rgb","rgba");ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,0,7);ctx.fill()}
   if(fill>0){ctx.lineWidth=7;ctx.strokeStyle=col;ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,-Math.PI/2,-Math.PI/2+Math.min(1,fill)*Math.PI*2);ctx.stroke()}ctx.restore()}
+// big progress bar at the bottom while I'm fixing / healing / freeing
+function dkActBar(t){const a=xtL.act,s=G.dk;if(!a||!s||isOut(myPeer))return;let v,col,icon;
+  if(a.k==="fix"){v=s.g[a.i]||0;col="#ffcf3d";icon="⚙"}else{const h=(xtL.help||{})[a.p]||0,c=a.k==="free";v=h/(c?DK.FREE_T:DK.HEAL_T);col=c?"#4cd964":"#ff8fb8";icon=c?"⛓":"🩹"}
+  v=clamp(v,0,1);const k=dkK(),w=Math.min(W*(cv.clientWidth<700?.34:.5),520*k),h=26*k,x=W/2-w/2,y=H-(cv.clientWidth<700?150:90)*k;
+  ctx.save();ctx.fillStyle="rgba(0,0,0,.65)";roundRect(ctx,x-6*k,y-6*k,w+12*k,h+12*k,(h+12*k)/2);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.14)";roundRect(ctx,x,y,w,h,h/2);ctx.fill();
+  if(v>0){ctx.fillStyle=col;roundRect(ctx,x,y,Math.max(h,w*v),h,h/2);ctx.fill();ctx.fillStyle="rgba(255,255,255,.35)";roundRect(ctx,x+4*k,y+3*k,Math.max(h-8*k,w*v-8*k),h*.32,h*.16);ctx.fill()}
+  ctx.textAlign="center";outlined(ctx,icon,x-h*.9,y+h*.78,"#fff",Math.round(26*k),FONT_D,4);
+  outlined(ctx,Math.floor(v*100)+"%",W/2,y+h*.78,"#fff",Math.round(18*k),FONT_D,4);ctx.restore()}
 function dkBar(x,y,v,col,icon){const k=dkK();ctx.save();ctx.translate(x,y);ctx.scale(k,k);x=0;y=0;const w=86;ctx.fillStyle="#000";roundRect(ctx,x-w/2-2,y-2,w+4,16,8);ctx.fill();ctx.fillStyle="rgba(255,255,255,.18)";roundRect(ctx,x-w/2,y,w,12,6);ctx.fill();
   ctx.fillStyle=col;roundRect(ctx,x-w/2,y,Math.max(8,w*Math.min(1,v)),12,6);ctx.fill();if(icon){ctx.textAlign="center";outlined(ctx,icon,x-w/2-16,y+12,"#fff",17,FONT_D,3)}ctx.restore()}
 function dkRings(t,X,Y){const s=G.dk,M=tdMap(),f=feet(me.x,me.y),now=Date.now(),H2=xtL.help||{},near=(x,y,c)=>Math.hypot(x-f.x,y-f.y)<(c?520:250);
@@ -310,7 +319,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
         g.addColorStop(0,"rgba(200,0,20,0)");g.addColorStop(1,`rgba(200,0,20,${.55*k*pulse})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
     ctx.restore()},
   overlay(t){const s=G.dk;if(!s)return;timerText(s.end);const now=Date.now(),sv=dkSurv();
-    dkPanel(t);hidingView();
+    dkPanel(t);hidingView();dkActBar(t);
     const lead=G.st+DK.LEAD-now;if(lead>0){ctx.textAlign="center";outlined(ctx,dkIt(myPeer)?`👹 출발 ${Math.ceil(lead/1000)}`:`🏃 흩어지기 ${Math.ceil(lead/1000)}`,W/2,hiddenIn(myPeer)>=0?190:120,"#ff5a6e",34,FONT_D,7)}
     if(dkCaged(myPeer)){const c=s.cg[myPeer],u=1-clamp((now-c.t)/DK.CAGE[Math.min(1,c.n-1)],0,1);ctx.textAlign="center";outlined(ctx,"⛓ 감옥 · 구조 대기",W/2,H/2-90,"#ff5a6e",32,FONT_D,7);
       ctx.fillStyle="#000";roundRect(ctx,W/2-122,H/2-70,244,16,8);ctx.fill();ctx.fillStyle=u<.35?"#ff5a6e":"#ffcf3d";roundRect(ctx,W/2-120,H/2-68,240*u,12,6);ctx.fill()}
@@ -416,7 +425,16 @@ function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
   if(!xtL.act&&hiddenIn(myPeer)<0&&ai.lbl!=="도망"&&ai.lbl!=="추격")dkStuck(b,ai,f,now);
   if(dkIt(myPeer))return dkBotK(b,s,M,f,ai,now,sk,D);
   // ---- survivor: what do I know about the 술래?
-  const known=s.k.map(p=>({p,g:fOf(p)})).filter(o=>o.g).map(({p,g})=>{const o=others.get(p),vx=o?+o.p.vx||0:0,vy=o?+o.p.vy||0:0,d=D(g,f);return{g,d,los:losClear(M,g.x,g.y,f.x,f.y),toward:d>1?(vx*(f.x-g.x)+vy*(f.y-g.y))/d:0}}).filter(o=>o.d<560||(o.los&&o.d<420)).sort((a,c)=>a.d-c.d),th=known[0];
+  // what a survivor knows about the 술래, like a person: sees it only inside their light with no wall between (exact),
+  // remembers where it was seen for 2.5 s; the heartbeat only tells how close it is, not where
+  const allK=s.k.map(p=>({p,g:fOf(p)})).filter(o=>o.g).map(({p,g})=>{const o=others.get(p),vx=o?+o.p.vx||0:0,vy=o?+o.p.vy||0:0,d=D(g,f);return{g,d,los:losClear(M,g.x,g.y,f.x,f.y),toward:d>1?(vx*(f.x-g.x)+vy*(f.y-g.y))/d:0}});
+  const hb=allK.reduce((m,o)=>Math.min(m,o.d),1e9);
+  let known=window.DKSEEALL?allK.filter(o=>o.d<560||(o.los&&o.d<420)):allK.filter(o=>o.los&&o.d<DK_SEE+10);
+  for(const o of known)ai.kSeen={x:o.g.x,y:o.g.y,at:now};
+  if(!known.length&&ai.kSeen&&now-ai.kSeen.at<2500){const g={x:ai.kSeen.x,y:ai.kSeen.y};known=[{g,d:D(g,f),los:false,toward:0,mem:1}]}
+  known.sort((a,c)=>a.d-c.d);const th=known[0];
+  // heartbeat close but nothing seen: drop this machine and go work somewhere else
+  if(!th&&hb<300&&ai.gg!=null&&!(ai.ban&&now<(ai.ban["g"+ai.gg]||0))){(ai.ban||(ai.ban={}))["g"+ai.gg]=now+7000;if(xtL.act&&xtL.act.k==="fix"){xtL.act=null;xtL.help={}}}
   if(th)ai.heardK={x:th.g.x,y:th.g.y,at:now};
   if(hiddenIn(myPeer)>=0){tdJoy={x:0,y:0};ai.lbl="숨음";if((!th||th.d>480)&&now-(ai.hidAt||0)>3500)aiPress(b,"grab");return}
   // once running, keep running a little (no flicker at the edge of the range)
