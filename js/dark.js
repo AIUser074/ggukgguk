@@ -5,10 +5,11 @@
 // standing by them frees them, and staying caged too long (or a third cage) is out. Nothing needs a button: touching does it.
 // Vision: the 술래 carries a long narrow flashlight, survivors a small round lantern; machines being fixed glow.
 XKEYS.push("dk");XTOPICS.push("dkfix","dkhit","dkfree","dkheal","dkesc","dkpl","dkbr");
-const DK={KSPD:1.2,WIN_SLOW:.35,PL_R:78,PL_STUN:2000,BRK:2000,REP:16,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
+const DK={CAMP:260,HIDE:20000,KSPD:1.2,WIN_SLOW:.35,PL_R:78,PL_STUN:2000,BRK:2000,REP:16,FIX_R:86,HELP_R:74,FREE_T:1.2,HEAL_T:2,CAGE:[30000,15000],LEAD:3500,STUN:1100,BOOST:2000,GATE_R:96,EGC:40000};
 if(typeof BLIPS!=="undefined")BLIPS.beat=[["t",62,44,0,.1,1],["t",58,40,.17,.12,.75]];
 const dkS=()=>G.dk,dkIt=p=>!!(G.dk&&G.dk.k.includes(p)),dkCaged=p=>!!(G.dk&&G.dk.cg[p]),dkHurt=p=>!!(G.dk&&G.dk.hu[p]&&!G.dk.cg[p]);
 const dkEsc=p=>!!(G.dk&&G.dk.esc[p]),dkFree=p=>!!G.dk&&!dkIt(p)&&!dkCaged(p)&&!isOut(p);
+const dkHidSp=p=>{const k=hiddenIn(p);return k>=0?(tdMap().spots||[])[k]:null};
 const dkSurv=()=>allPeers().filter(p=>G.dk&&!dkIt(p));
 const dkDone=()=>(G.dk?G.dk.g.filter(v=>v>=1).length:0);
 // 🪟 windows: a narrow gap cut into a room wall (the 술래 climbs through slowly). 🪵 pallets: stand in doorways; dropped, they block only the 술래.
@@ -68,6 +69,11 @@ function dkOver(){const s=G.dk,sv=dkSurv(),esc=sv.filter(dkEsc),caught=sv.filter
     ...sv.filter(p=>!dkEsc(p)&&!isOut(p)).map(p=>({n:peerName(p),v:dkCaged(p)?"⛓ 감옥":"⌛ 시간 초과"})),...caught.map(p=>({n:peerName(p),v:"✖ 탈락"}))];
   if(!win){const k=R.filter(r=>r.v.startsWith("👹"));R.splice(0,R.length,...k,...R.filter(r=>!r.v.startsWith("👹")))}
   hostEnd(R,win?`🚪 생존자 승리 · ${esc.length}/${n} 탈출`:`👹 술래 승리 · ${n-esc.length}/${n} 못 나감`)}
+function dkStrike(t,from,now,g,grab){const s=G.dk;s.ks[from]=now+DK.STUN;
+  if(!s.hu[t]&&!grab){s.hu[t]=1;s.bo[t]=now+DK.BOOST;s.im[t]=now+900;s.ev={k:"hurt",t,by:from,at:now};return}
+  const n=(s.hits[t]|0)+1;s.hits[t]=n;delete s.hu[t];s.sc[from]=(s.sc[from]|0)+1;
+  if(n>=3){dkOut(t,now);s.ev={k:"out",t,by:from,at:now};return}
+  s.cg[t]={t:now,n,x:Math.round(g.x),y:Math.round(g.y)};s.ev={k:"cage",t,by:from,at:now}}
 function dkOut(p,now){const s=G.dk;delete s.cg[p];if(!G.out.includes(p)){G.out.push(p);G.ot[p]=now-G.st}}
 // on small screens the canvas is shrunk a lot; HUD bits grow back by this much
 const dkK=()=>{const c=typeof cv!=="undefined"&&cv&&cv.clientWidth?cv.clientWidth/W:1;return c<.8?Math.min(1.9,.8/c):1};
@@ -78,10 +84,10 @@ function dkRing(x,y,r,col,on,fill){ctx.save();ctx.lineWidth=on?5:3;ctx.setLineDa
   if(fill>0){ctx.lineWidth=7;ctx.strokeStyle=col;ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,-Math.PI/2,-Math.PI/2+Math.min(1,fill)*Math.PI*2);ctx.stroke()}ctx.restore()}
 function dkBar(x,y,v,col,icon){const k=dkK();ctx.save();ctx.translate(x,y);ctx.scale(k,k);x=0;y=0;const w=86;ctx.fillStyle="#000";roundRect(ctx,x-w/2-2,y-2,w+4,16,8);ctx.fill();ctx.fillStyle="rgba(255,255,255,.18)";roundRect(ctx,x-w/2,y,w,12,6);ctx.fill();
   ctx.fillStyle=col;roundRect(ctx,x-w/2,y,Math.max(8,w*Math.min(1,v)),12,6);ctx.fill();if(icon){ctx.textAlign="center";outlined(ctx,icon,x-w/2-16,y+12,"#fff",17,FONT_D,3)}ctx.restore()}
-function dkRings(t,X,Y){const s=G.dk,M=tdMap(),f=feet(me.x,me.y),now=Date.now(),H2=xtL.help||{},near=(x,y)=>Math.hypot(x-f.x,y-f.y)<520;
+function dkRings(t,X,Y){const s=G.dk,M=tdMap(),f=feet(me.x,me.y),now=Date.now(),H2=xtL.help||{},near=(x,y,c)=>Math.hypot(x-f.x,y-f.y)<(c?520:250);
   M.gens.forEach((g,i)=>{if(s.g[i]>=1||!near(g.x,g.y+40))return;const on=xtL.fixing===i;dkRing(X(g.x),Y(g.y+40),DK.FIX_R,"rgb(255,207,61)",on,0);
     if(on)dkBar(X(f.x)+8,Y(f.y)-104-36*dkK(),s.g[i],"#ffcf3d","⚙")});
-  for(const p of dkSurv()){if(p===myPeer||isOut(p))continue;const c=s.cg[p],g=c?{x:c.x,y:c.y}:dkHurt(p)?fOf(p):null;if(!g||!near(g.x,g.y))continue;
+  for(const p of dkSurv()){if(p===myPeer||isOut(p))continue;const c=s.cg[p],g=c?{x:c.x,y:c.y}:dkHurt(p)&&!isHid(p)?fOf(p):null;if(!g||!near(g.x,g.y,!!c))continue;
     const h=Math.max(0,H2[p]||0),T=c?DK.FREE_T:DK.HEAL_T,on=h>0;dkRing(X(g.x),Y(g.y),DK.HELP_R,c?"rgb(94,240,192)":"rgb(255,150,170)",on,h/T);
     ctx.textAlign="center";outlined(ctx,c?"구출":"치료",X(g.x),Y(g.y)+DK.HELP_R*.72+12+10*dkK(),c?"#5ef0c0":"#ffa0b4",Math.round(16*dkK()),FONT_D,4)}
   if(s.open)for(const g of M.gates){if(!near(g.x,g.y))continue;dkRing(X(g.x),Y(g.y),DK.GATE_R,"rgb(94,240,192)",Math.hypot(g.x-f.x,g.y-f.y)<DK.GATE_R,0)}}
@@ -99,31 +105,41 @@ function dkPanel(t){const k=dkK();ctx.save();ctx.scale(k,k);const s=G.dk,now=Dat
     const [ic,col]=esc?["🚪","#ffcf3d"]:out?["✖","#8a84a0"]:cg?["⛓","#ff5a6e"]:hu?["🩸","#ffa0b4"]:["🙂","#f4eefc"];
     ctx.textAlign="left";outlined(ctx,ic,x0+12,y+4,"#fff",17,FONT_D,3);let nm=peerName(p);if(nm.length>7)nm=nm.slice(0,7)+"…";
     outlined(ctx,nm+(me_?" (나)":""),x0+40,y+4,col,16,FONT_B,3);
-    if(cg){const c=s.cg[p],u=1-clamp((now-c.t)/DK.CAGE[Math.min(1,c.n-1)],0,1);ctx.fillStyle="#000";roundRect(ctx,x0+w-78,y-6,64,10,5);ctx.fill();ctx.fillStyle=u<.35?"#ff5a6e":"#ffcf3d";roundRect(ctx,x0+w-77,y-5,62*u,8,4);ctx.fill()}
+    if(cg){const c=s.cg[p],u=1-clamp((now-c.t)/DK.CAGE[Math.min(1,c.n-1)],0,1);ctx.fillStyle="#000";roundRect(ctx,x0+w-78,y-6,64,10,5);ctx.fill();ctx.fillStyle=c.pz?"#a8a0c0":u<.35?"#ff5a6e":"#ffcf3d";roundRect(ctx,x0+w-77,y-5,62*u,8,4);ctx.fill()}
     else if(!esc&&!out&&s.hits[p])outlined(ctx,"⛓".repeat(Math.min(2,s.hits[p])),x0+w-44,y+4,"#ff5a6e",13,FONT_D,3)}
   y+=30;ctx.textAlign="left";outlined(ctx,"👹 "+s.k.map(p=>{const n=peerName(p);return n.length>8?n.slice(0,8)+"…":n}).join(", ")+(dkIt(myPeer)?" (나)":""),x0+12,y,"#ff7a86",16,FONT_B,3);ctx.restore()}
 addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪 탈출 · 술래는 2대에 감옥 (탑다운)",min:2,elim:true,opts:[],
-  keys:["⚙ 기계 옆 = 수리 · 동료 옆 = 치료·구출 · 🪵 판자 옆 ",{k:"grab"}," 쓰러뜨리기 · 🪟 창틀 = 술래 느림 · 👹 쓰러진 판자 ",{k:"grab"}," 부수기"]},{key:"dk",td:true,
+  keys:["⚙ 기계 옆 = 수리 · 동료 옆 = 치료·구출 · 🪵 판자 옆 ",{k:"grab"}," 쓰러뜨리기 · 옷장·화분 숨기 · 🪟 창틀 = 술래 느림 · 👹 판자 부수기·숨은 곳 열기"]},{key:"dk",td:true,
   cfg:{spd:.9},
-  btn(){const s=G.dk;if(!s||!s.pl||isOut(myPeer)||dkCaged(myPeer))return"—";const f=feet(me.x,me.y);
-    if(dkIt(myPeer))return dkNearPal(f,1)>=0?"부수기":"—";return dkNearPal(f,0)>=0?"판자":"—"},
+  spot:{st:()=>G.dk,canHide:p=>dkFree(p)&&!dkEsc(p),canSearch:p=>dkIt(p)&&Date.now()>=G.st+DK.LEAD,maxIn:DK.HIDE,
+    found(t,by,now){if(!dkFree(t))return;const g=ffeet(t);if(g)dkStrike(t,by,now,g,true)}},
+  btn(){const s=G.dk;if(!s||!s.pl||isOut(myPeer)||dkCaged(myPeer))return"—";const f=feet(me.x,me.y),u=spotUse(),hid=hiddenIn(myPeer)>=0;
+    if(dkIt(myPeer)){if(dkNearPal(f,1)>=0)return"부수기"}else if(!hid&&dkNearPal(f,0)>=0)return"판자";
+    return u==="in"?"숨기":u==="out"?"나오기":u==="search"?"열기":"—"},
   act(){const s=G.dk;if(!s||!s.pl||!playing()||isOut(myPeer)||dkCaged(myPeer))return true;const f=feet(me.x,me.y);
-    if(dkIt(myPeer)){const i=dkNearPal(f,1);if(i>=0&&!s.pb[i])toHost("dkbr",{i})}else{const i=dkNearPal(f,0);if(i>=0)toHost("dkpl",{i})}return true},
+    if(dkIt(myPeer)){const i=dkNearPal(f,1);if(i>=0){if(!s.pb[i])toHost("dkbr",{i});return true}}
+    else if(hiddenIn(myPeer)<0){const i=dkNearPal(f,0);if(i>=0){toHost("dkpl",{i});return true}}
+    return!spotUse()},
   solids(){const s=G.dk;if(!s||!s.pl||!dkIt(myPeer))return null;const M=tdMap(),out=[];M.pals.forEach((o,i)=>{if(s.pl[i]===1)out.push(o)});return out},
   make(R){return dkMapExtras(makeHouse(R),R)},
   arena(){return tdMap()},
   start(){const ps=shuffled(allPeers()),k=ps.length>=8?2:1;
     G.dk={k:ps.slice(0,k),g:tdMap().gens.map(()=>0),pl:tdMap().pals.map(()=>0),pb:{},ps:{},fx:{},lf:{},cg:{},hu:{},hits:{},esc:{},im:{},bo:{},ks:{},sc:{},open:0,need:0,end:G.st+tmo("dark",150)*1000,ev:null};
     G.dk.need=Math.min(G.dk.g.length,dkNeed())},
-  host(){const s=G.dk;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers();
+  host(){const s=G.dk;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers(),gap=Math.min(500,now-(s.lh||now));s.lh=now;
     if(!s.k.some(p=>ps.includes(p))){dkOver();return} // the 술래 left: the survivors win
-    for(const p in s.cg){if(!ps.includes(p)){delete s.cg[p];continue}const c=s.cg[p];if(now-c.t>DK.CAGE[Math.min(1,c.n-1)]){dkOut(p,now);s.ev={k:"out",t:p,at:now}}}
+    spotHostTick(s,XT.dark.spot);
+    const kf=s.k.map(ffeet).filter(Boolean);
+    for(const p in s.cg){if(!ps.includes(p)){delete s.cg[p];continue}const c=s.cg[p];
+      // the 술래 standing by a cage stops its clock
+      const pz=kf.some(g=>Math.hypot(g.x-c.x,g.y-c.y)<DK.CAMP)?1:0;if(pz)c.t+=gap;if(c.pz!==pz)c.pz=pz;
+      if(now-c.t>DK.CAGE[Math.min(1,c.n-1)]){dkOut(p,now);s.ev={k:"out",t:p,at:now}}}
     for(const i in s.pb){const b=s.pb[i];if(!ps.includes(b.by)){delete s.pb[i];continue}if(now>=b.end){delete s.pb[i];s.pl[i]=2;s.ev={k:"brk",i:+i,at:now}}}
     if(!s.open&&dkDone()>=s.need){s.open=now;s.end=Math.min(s.end,now+DK.EGC);s.ev={k:"open",at:now}}
     const live=dkSurv().filter(p=>!isOut(p)&&!dkEsc(p));
-    if(!live.length||now>=s.end)dkOver()},
-  on(topic,from,d){const s=G.dk,now=Date.now();if(!s||now<G.st||G.ph!=="play")return;const M=tdMap(),q=ffeet(from);if(!q)return;
-    if(topic==="dkfix"){const i=d.g|0,g=M.gens[i];if(!g||s.g[i]>=1||!dkFree(from)||Math.hypot(q.x-g.x,q.y-g.y-40)>DK.FIX_R+60)return;
+    if(!live.length||now>=s.end||live.every(p=>dkCaged(p)))dkOver()},
+  on(topic,from,d){const s=G.dk,now=Date.now();if(!s||now<G.st||G.ph!=="play")return;if(topic==="spot")return spotHost(s,XT.dark.spot,from,d);const M=tdMap(),q=ffeet(from);if(!q)return;
+    if(topic==="dkfix"){const i=d.g|0,g=M.gens[i];if(!g||s.g[i]>=1||!dkFree(from)||isHid(from)||Math.hypot(q.x-g.x,q.y-g.y-40)>DK.FIX_R+60)return;
       const last=s.lf[from]||0,dt=Math.min(.3,Math.max(.05,(now-last)/1000));s.lf[from]=now;
       const others=Object.keys(s.fx).filter(k=>k.startsWith(i+"/")&&k!==i+"/"+from&&now-s.fx[k]<500).length;
       s.fx[i+"/"+from]=now;s.fx[i]=now;s.g[i]=Math.min(1,s.g[i]+dt/DK.REP*(others?.85:1));
@@ -135,11 +151,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
       s.pb[i]={by:from,at:now,end:now+DK.BRK};return}
     const t=String(d.t||"");
     if(topic==="dkhit"){if(!dkIt(from)||!dkFree(t)||dkEsc(t)||now<(s.im[t]||0)||now<(s.ks[from]||0)||now<G.st+DK.LEAD)return;
-      const g=ffeet(t);if(!g||Math.hypot(g.x-q.x,g.y-q.y)>FR*2+70)return;s.ks[from]=now+DK.STUN;
-      if(!s.hu[t]){s.hu[t]=1;s.bo[t]=now+DK.BOOST;s.im[t]=now+900;s.ev={k:"hurt",t,by:from,at:now};return}
-      const n=(s.hits[t]|0)+1;s.hits[t]=n;delete s.hu[t];s.sc[from]=(s.sc[from]|0)+1;
-      if(n>=3){dkOut(t,now);s.ev={k:"out",t,by:from,at:now};return}
-      s.cg[t]={t:now,n,x:Math.round(g.x),y:Math.round(g.y)};s.ev={k:"cage",t,by:from,at:now};return}
+      if(isHid(t))return;const g=ffeet(t);if(!g||Math.hypot(g.x-q.x,g.y-q.y)>FR*2+70)return;dkStrike(t,from,now,g,false);return}
     if(topic==="dkfree"){if(!dkFree(from)||!dkCaged(t))return;const c=s.cg[t];if(Math.hypot(c.x-q.x,c.y-q.y)>DK.HELP_R+70)return;
       delete s.cg[t];s.hu[t]=1;s.im[t]=now+2500;s.bo[t]=now+DK.BOOST;s.ev={k:"free",t,by:from,at:now};return}
     if(topic==="dkheal"){if(!dkFree(from)||!dkHurt(t)||t===from)return;const g=ffeet(t);if(!g||Math.hypot(g.x-q.x,g.y-q.y)>DK.HELP_R+70)return;
@@ -149,9 +161,20 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
   round(){const M=tdMap(),s=G.dk;xtL.fa=0;xtL.fix=0;xtL.help={};xtL.marks=[];xtL.mk={};xtL.beat=0;xtL.ev=0;
     if(s&&dkIt(myPeer)){placeMe({x:M.w/2-PW/2+(s.k.indexOf(myPeer)*60),y:M.h/2-PH});return}
     let best=null,bd=-1;for(let i=0;i<14;i++){const p=tdSpawn(M),f=feet(p.x,p.y),d=Math.hypot(f.x-M.w/2,f.y-M.h/2)+Math.random()*120;if(d>bd){bd=d;best=p}}placeMe(best||tdSpawn(M))},
-  lock(){const s=G.dk,now=Date.now();if(!s)return false;if(dkCaged(myPeer))return true;if(dkIt(myPeer)&&(now<G.st+DK.LEAD||now<(s.ks[myPeer]||0)-DK.STUN+900||now<((s.ps||{})[myPeer]||0)||Object.values(s.pb||{}).some(b=>b.by===myPeer)))return true;return false},
+  lock(){const s=G.dk,now=Date.now();if(!s)return false;if(dkCaged(myPeer)||hiddenIn(myPeer)>=0)return true;if(dkIt(myPeer)&&(now<G.st+DK.LEAD||now<(s.ks[myPeer]||0)-DK.STUN+900||now<((s.ps||{})[myPeer]||0)||Object.values(s.pb||{}).some(b=>b.by===myPeer)))return true;return false},
   speed(){const s=G.dk;if(!s)return 1;if(dkIt(myPeer)){const f=feet(me.x,me.y);return(tdMap().wins||[]).some(o=>dkWinZ(o,f.x,f.y))?DK.KSPD*DK.WIN_SLOW:DK.KSPD}return Date.now()<(s.bo[myPeer]||0)?1.4:1},
   color(p){return dkIt(p)?"#5a1020":null},
+  // no name tags in the dark; the 술래 is big, horned and smoking
+  drawAs(c,t){c.noLabel=1;if(!dkIt(c.peer)||c.ghost)return false;const fx0=c.gx+PW/2,fy0=c.gy+PH-c.z,K=1.45;
+    ctx.save();const g=ctx.createRadialGradient(fx0,fy0-6,4,fx0,fy0-6,70);g.addColorStop(0,"rgba(120,0,20,.55)");g.addColorStop(1,"rgba(60,0,10,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(fx0,fy0-6,72,30,0,0,7);ctx.fill();
+    for(let i=0;i<4;i++){const u=(t*.8+i/4)%1;ctx.fillStyle=`rgba(40,0,10,${.45*(1-u)})`;ctx.beginPath();ctx.arc(fx0-30+i*20+Math.sin(t*2+i)*6,fy0-8-u*50,10+u*12,0,7);ctx.fill()}
+    ctx.translate(fx0,fy0);ctx.scale(K,K);ctx.translate(-fx0,-fy0);drawChar(ctx,c,t);
+    const hx=fx0,hy=c.y+6;ctx.lineJoin="round";
+    for(const sd of [-1,1]){ctx.fillStyle="#000";ctx.beginPath();ctx.moveTo(hx+sd*9,hy+4);ctx.quadraticCurveTo(hx+sd*24,hy-4,hx+sd*22,hy-22);ctx.quadraticCurveTo(hx+sd*16,hy-8,hx+sd*4,hy+2);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#e8dcc8";ctx.beginPath();ctx.moveTo(hx+sd*10,hy+1);ctx.quadraticCurveTo(hx+sd*21,hy-5,hx+sd*20,hy-17);ctx.quadraticCurveTo(hx+sd*15,hy-7,hx+sd*6,hy);ctx.closePath();ctx.fill()}
+    ctx.restore();
+    const ey=fy0-PH*K*.55,a=.6+.4*Math.sin(t*5);ctx.save();ctx.shadowColor="#ff1020";ctx.shadowBlur=16;ctx.fillStyle=`rgba(255,40,50,${a})`;
+    ctx.beginPath();ctx.arc(fx0-11*(c.f||1)*0+-10,ey,3.2,0,7);ctx.arc(fx0+10,ey,3.2,0,7);ctx.fill();ctx.restore();return true},
   tick(dt,pnow){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),now=Date.now(); // pnow: performance clock, for xtReq throttling only
     // facing, for the flashlight: follows movement, turns smoothly
     const sp=Math.hypot(me.vx||0,me.vy||0);if(sp>40){const a=Math.atan2(me.vy,me.vx),cur=xtL.fa||0;let d=((a-cur+3*Math.PI)%(2*Math.PI))-Math.PI;xtL.fa=cur+d*Math.min(1,dt*10)}
@@ -171,18 +194,20 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
       if(e.k==="brk"){const o=M.pals[e.i];popup(o.cx,o.cy-60,"와장창","#ff7a86");lsfx("shove",.6)}
       if(e.k==="out"&&mine)toast("✖ 탈락 · 관전")}
     // footprints the 술래 can see: anyone running leaves them, hurt survivors leave blood
-    if(dkIt(myPeer)){xtL.marks=(xtL.marks||[]).filter(m=>now-m.at<2600);
-      for(const p of dkSurv()){if(isOut(p)||dkCaged(p))continue;const o=others.get(p),g=fOf(p);if(!o||!g)continue;const v=Math.hypot(+o.p.vx||0,+o.p.vy||0);
+    spotFx();
+    if(dkIt(myPeer)){xtL.marks=(xtL.marks||[]).filter(m=>now-m.at<(m.b?7000:2600));
+      for(const p of dkSurv()){if(isOut(p)||dkCaged(p)||isHid(p))continue;const o=others.get(p),g=fOf(p);if(!o||!g)continue;const v=Math.hypot(+o.p.vx||0,+o.p.vy||0);
         const k=xtL.mk[p];if((v>60||dkHurt(p))&&(!k||Math.hypot(k.x-g.x,k.y-g.y)>34)){xtL.mk[p]={x:g.x,y:g.y};xtL.marks.push({x:g.x,y:g.y,at:now,a:Math.atan2(+o.p.vy||0,+o.p.vx||0),b:dkHurt(p)})}}}
     if(!playing()||isOut(myPeer))return;
     if(dkIt(myPeer)){ // touch = hit
-      if(pnow-xtReq>250&&now>=G.st+DK.LEAD)for(const p of dkSurv()){if(!dkFree(p)||dkEsc(p)||now<(s.im[p]||0))continue;const g=fOf(p);if(!g)continue;
+      if(pnow-xtReq>250&&now>=G.st+DK.LEAD)for(const p of dkSurv()){if(!dkFree(p)||dkEsc(p)||isHid(p)||now<(s.im[p]||0))continue;const g=fOf(p);if(!g)continue;
         if(Math.hypot(g.x-f.x,g.y-f.y)<FR*2+18){xtReq=pnow;toHost("dkhit",{t:p});break}}
       return}
     if(dkCaged(myPeer))return;
     // heartbeat
     let kd=1e9;for(const p of s.k){const g=fOf(p);if(g)kd=Math.min(kd,Math.hypot(g.x-f.x,g.y-f.y))}xtL.kd=kd;
     if(kd<560&&!BOT){const iv=.45+(kd/560)*.9;xtL.beat=(xtL.beat||0)+dt;if(xtL.beat>iv){xtL.beat=0;lsfx("beat",.35+(1-kd/560)*.5)}}
+    if(hiddenIn(myPeer)>=0){xtL.fixing=-1;xtL.help={};return}
     // fixing: stand by a machine
     let fixing=-1;M.gens.forEach((g,i)=>{if(s.g[i]<1&&Math.hypot(f.x-g.x,f.y-(g.y+40))<DK.FIX_R)fixing=i});xtL.fixing=fixing;
     if(fixing>=0&&now-(xtL.fix||0)>220){xtL.fix=now;toHost("dkfix",{g:fixing})}
@@ -193,17 +218,25 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
       H[p]=(H[p]||0)+dt;if(H[p]>=(c?DK.FREE_T:DK.HEAL_T)){H[p]=-.6;toHost(c?"dkfree":"dkheal",{t:p})}}
     // doors
     if(s.open&&pnow-xtReq>400&&M.gates.some(g=>Math.hypot(g.x-f.x,g.y-f.y)<DK.GATE_R)){xtReq=pnow;toHost("dkesc",{})}},
+  deco(){const s=G.dk;if(!s||G.ph!=="play"||!dkIt(myPeer))return;const now=Date.now();
+    for(const m of xtL.marks||[]){if(m.b)continue;const u=1-(now-m.at)/2600;ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.a);ctx.globalAlpha=u*.8;
+      ctx.strokeStyle="#ff6a5a";ctx.lineWidth=3;ctx.lineCap="round";for(const o of [-6,0,6]){ctx.beginPath();ctx.moveTo(-8,o);ctx.lineTo(8,o+3);ctx.stroke()}ctx.restore()}},
   dark(){const s=G.dk;if(!s||isOut(myPeer))return null;
     if(dkIt(myPeer))return{r:120,a:.985,cone:{a:xtL.fa||0,half:.46,R:620}};
     return{r:205,a:.975}},
   post(t){const s=G.dk;if(!s||G.ph!=="play")return;const M=tdMap(),now=Date.now(),X=x=>x-camX,Y=y=>y-camY,iAmIt=dkIt(myPeer),out=isOut(myPeer);
     ctx.save();
     // the 술래's view: footprints and blood
-    if(iAmIt)for(const m of xtL.marks||[]){const u=1-(now-m.at)/2600;ctx.save();ctx.translate(X(m.x),Y(m.y));ctx.rotate(m.a);ctx.globalAlpha=u*.85;
-      ctx.strokeStyle=m.b?"#ff2a3a":"#ff6a5a";ctx.lineWidth=3;ctx.lineCap="round";for(const o of [-6,0,6]){ctx.beginPath();ctx.moveTo(-8,o);ctx.lineTo(8,o+3);ctx.stroke()}
-      if(m.b){ctx.fillStyle="#c01020";ctx.beginPath();ctx.arc(2,8,3,0,7);ctx.fill()}ctx.restore()}
+    const mf=feet(me.x,me.y),lit=(x,y,r)=>Math.hypot(x-mf.x,y-mf.y)<(r||230);
+    // blood: a hurt survivor's trail shows through the dark and lasts
+    if(iAmIt)for(const m of xtL.marks||[]){if(!m.b)continue;const u=1-(now-m.at)/7000;ctx.save();ctx.translate(X(m.x),Y(m.y));ctx.rotate(m.a);ctx.globalAlpha=Math.min(1,u*1.3);
+      ctx.fillStyle="#e01828";ctx.shadowColor="#ff2030";ctx.shadowBlur=10;for(const [ox,oy,r] of [[-6,-4,4.5],[4,3,3.5],[9,-6,2.5],[-1,8,2.5]]){ctx.beginPath();ctx.arc(ox,oy,r,0,7);ctx.fill()}ctx.restore()}
+    // hurt survivors glow for the 술래, hiding or not
+    if(iAmIt)for(const p of dkSurv()){if(!dkHurt(p)||isOut(p)||dkEsc(p))continue;const sp=dkHidSp(p),g=sp?{x:sp.ix,y:sp.iy-30}:fOf(p);if(!g)continue;
+      const a=.7+.3*Math.sin(t*4),x=X(g.x),y=Y(g.y)-(sp?10:40);ctx.save();ctx.globalAlpha=a;ctx.shadowColor="#ff2030";ctx.shadowBlur=30;ctx.strokeStyle="#ff3a4a";ctx.lineWidth=6;
+      ctx.beginPath();ctx.ellipse(x,y,28,42,0,0,7);ctx.stroke();ctx.fillStyle="rgba(255,40,60,.18)";ctx.fill();ctx.shadowBlur=0;ctx.textAlign="center";outlined(ctx,"🩸",x,y-50,"#fff",20,FONT_D,3);ctx.restore()}
     // machines: always faintly visible, with how far along they are
-    M.gens.forEach((g,i)=>{const x=X(g.x),y=Y(g.y-64),v=s.g[i];if(x<-40||x>W+40||y<-40||y>H+40)return;const done=v>=1,on=now-(s.fx[i]||0)<600;
+    M.gens.forEach((g,i)=>{const x=X(g.x),y=Y(g.y-64),v=s.g[i];if(x<-40||x>W+40||y<-40||y>H+40)return;if(!iAmIt&&!lit(g.x,g.y,260))return;const done=v>=1,on=now-(s.fx[i]||0)<600;
       ctx.globalAlpha=done?.95:on?.95:.6;ctx.fillStyle="rgba(10,8,20,.75)";ctx.beginPath();ctx.arc(x,y,17,0,7);ctx.fill();
       ctx.strokeStyle="rgba(255,255,255,.18)";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y,14,0,7);ctx.stroke();
       ctx.strokeStyle=done?"#5ef0c0":"#ffcf3d";ctx.beginPath();ctx.arc(x,y,14,-Math.PI/2,-Math.PI/2+v*Math.PI*2);ctx.stroke();
@@ -214,50 +247,56 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
     for(const p in s.cg){const c=s.cg[p],x=X(c.x),y=Y(c.y),u=1-clamp((now-c.t)/DK.CAGE[Math.min(1,c.n-1)],0,1);
       ctx.strokeStyle="#000";ctx.lineWidth=7;ctx.beginPath();ctx.arc(x,y-34,30,0,7);ctx.stroke();ctx.strokeStyle="#c8c0d8";ctx.lineWidth=4;ctx.stroke();
       for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(x+k*11,y-62);ctx.lineTo(x+k*11,y-6);ctx.stroke()}
-      ctx.strokeStyle=u<.35?"#ff5a6e":"#ffcf3d";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y-34,38,-Math.PI/2,-Math.PI/2+u*Math.PI*2);ctx.stroke()}
-    if(!iAmIt&&!out&&!dkCaged(myPeer))dkRings(t,X,Y);
+      ctx.strokeStyle=c.pz?"#a8a0c0":u<.35?"#ff5a6e":"#ffcf3d";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y-34,38,-Math.PI/2,-Math.PI/2+u*Math.PI*2);ctx.stroke();
+      if(c.pz){ctx.textAlign="center";outlined(ctx,"⏸",x,y-80,"#fff",20,FONT_D,4)}}
+    if(!iAmIt&&!out&&!dkCaged(myPeer)&&hiddenIn(myPeer)<0)dkRings(t,X,Y);
     // pallets: the one you can use right now gets a ring; breaking shows a bar; a stunned 술래 sees stars
     if(!out&&!dkCaged(myPeer)&&s.pl){const f=feet(me.x,me.y),i=dkNearPal(f,iAmIt?1:0);if(i>=0){const o=M.pals[i];dkRing(X(o.cx),Y(o.cy),DK.PL_R*.8,iAmIt?"rgb(255,122,134)":"rgb(255,207,61)",true,0)}}
-    {const f=feet(me.x,me.y);ctx.textAlign="center";
-      if(!iAmIt)M.pals.forEach((o,i)=>{if((s.pl[i]||0)!==0||Math.hypot(o.cx-f.x,o.cy-f.y)>560)return;ctx.globalAlpha=.85;outlined(ctx,"🪵",X(o.cx),Y(o.cy)-92+Math.sin(t*3+i)*3,"#fff",Math.round(22*dkK()),FONT_D,4)});
+    if(iAmIt){const f=feet(me.x,me.y);ctx.textAlign="center";
       M.wins.forEach(o=>{const cx=o.x+o.w/2,cy=o.y+o.h/2;if(Math.hypot(cx-f.x,cy-f.y)>560)return;ctx.globalAlpha=.7;outlined(ctx,"🪟",X(cx),Y(cy)-70,"#fff",Math.round(20*dkK()),FONT_D,4)});ctx.globalAlpha=1}
-    for(const i in s.pb||{}){const b=s.pb[i],o=M.pals[i];dkBar(X(o.cx),Y(o.cy)-90,(now-b.at)/DK.BRK,"#ff7a86","🪓")}
-    for(const p of s.k){if(now>=((s.ps||{})[p]||0))continue;const g=fOf(p);if(!g)continue;for(let j=0;j<3;j++){const a=t*5+j*2.1;ctx.textAlign="center";outlined(ctx,"★",X(g.x)+Math.cos(a)*22,Y(g.y)-100+Math.sin(a)*7,"#ffcf3d",18,FONT_D,3)}}
+    for(const i in s.pb||{}){const b=s.pb[i],o=M.pals[i];if(!iAmIt&&!lit(o.cx,o.cy,300))continue;dkBar(X(o.cx),Y(o.cy)-90,(now-b.at)/DK.BRK,"#ff7a86","🪓")}
+    for(const p of s.k){if(now>=((s.ps||{})[p]||0))continue;const g=fOf(p);if(!g||(!iAmIt&&!lit(g.x,g.y,300)))continue;for(let j=0;j<3;j++){const a=t*5+j*2.1;ctx.textAlign="center";outlined(ctx,"★",X(g.x)+Math.cos(a)*22,Y(g.y)-100+Math.sin(a)*7,"#ffcf3d",18,FONT_D,3)}}
     // hurt survivors: a drop over the head (survivors' side only; the 술래 reads it from the blood)
-    if(!iAmIt)for(const p of dkSurv()){if(!dkHurt(p)||isOut(p))continue;const g=fOf(p);if(!g)continue;ctx.textAlign="center";outlined(ctx,"🩸",X(g.x),Y(g.y)-86,"#fff",18,FONT_D,3)}
+    if(!iAmIt)for(const p of dkSurv()){if(!dkHurt(p)||isOut(p)||isHid(p))continue;const g=fOf(p);if(!g||!lit(g.x,g.y))continue;ctx.textAlign="center";outlined(ctx,"🩸",X(g.x),Y(g.y)-86,"#fff",18,FONT_D,3)}
     // what survivors feel: red eyes in the dark and a red edge when the 술래 is near
     if(!iAmIt&&!out){let kd=1e9;for(const p of s.k){const g=fOf(p);if(!g)continue;const d=Math.hypot(g.x-feet(me.x,me.y).x,g.y-feet(me.x,me.y).y);kd=Math.min(kd,d);
-        if(d<620){const x=X(g.x),y=Y(g.y)-52,a=.55+.45*Math.sin(t*6);ctx.shadowColor="#ff2030";ctx.shadowBlur=14;ctx.fillStyle=`rgba(255,40,50,${a})`;
-          ctx.beginPath();ctx.ellipse(x-8,y,4.5,3,0,0,7);ctx.ellipse(x+8,y,4.5,3,0,0,7);ctx.fill();ctx.shadowBlur=0}}
+}
       if(kd<560){const k=1-kd/560,pulse=.6+.4*Math.sin(t*(4+k*6)),g=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.32,W/2,H/2,Math.max(W,H)*.72);
         g.addColorStop(0,"rgba(200,0,20,0)");g.addColorStop(1,`rgba(200,0,20,${.55*k*pulse})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
     ctx.restore()},
   overlay(t){const s=G.dk;if(!s)return;timerText(s.end);const now=Date.now(),sv=dkSurv();
-    dkPanel(t);
-    const lead=G.st+DK.LEAD-now;if(lead>0){ctx.textAlign="center";outlined(ctx,dkIt(myPeer)?`👹 출발 ${Math.ceil(lead/1000)}`:`🏃 흩어지기 ${Math.ceil(lead/1000)}`,W/2,120,"#ff5a6e",34,FONT_D,7)}
+    dkPanel(t);hidingView();
+    const lead=G.st+DK.LEAD-now;if(lead>0){ctx.textAlign="center";outlined(ctx,dkIt(myPeer)?`👹 출발 ${Math.ceil(lead/1000)}`:`🏃 흩어지기 ${Math.ceil(lead/1000)}`,W/2,hiddenIn(myPeer)>=0?190:120,"#ff5a6e",34,FONT_D,7)}
     if(dkCaged(myPeer)){const c=s.cg[myPeer],u=1-clamp((now-c.t)/DK.CAGE[Math.min(1,c.n-1)],0,1);ctx.textAlign="center";outlined(ctx,"⛓ 감옥 · 구조 대기",W/2,H/2-90,"#ff5a6e",32,FONT_D,7);
       ctx.fillStyle="#000";roundRect(ctx,W/2-122,H/2-70,244,16,8);ctx.fill();ctx.fillStyle=u<.35?"#ff5a6e":"#ffcf3d";roundRect(ctx,W/2-120,H/2-68,240*u,12,6);ctx.fill()}
     // off-screen doors for survivors once they're open
     if(s.open&&!dkIt(myPeer)&&!isOut(myPeer)){const M=tdMap();for(const g of M.gates){const x=g.x-camX,y=g.y-camY;if(x>20&&x<W-20&&y>20&&y<H-20)continue;
       const cx=clamp(x,34,W-34),cy=clamp(y,90,H-60);ctx.textAlign="center";outlined(ctx,g.s<0?"◀🚪":"🚪▶",cx,cy,"#5ef0c0",24,FONT_D,5)}}
-    hint(dkIt(myPeer)?["👹 터치 = 공격 · 🪵 ",{k:"grab"}," 부수기 · 🪟 창틀 느림"]:dkCaged(myPeer)?"⛓ 동료 구조 대기":s.open?"🚪 탈출문으로":["⚙ 수리 · 동료 옆 = 치료·구출 · 🪵 ",{k:"grab"}," 판자 · 🪟 창틀"],dkIt(myPeer)?"#ff5a6e":undefined)}
+    hint(dkIt(myPeer)?["👹 터치 = 공격 · ",{k:"grab"}," 부수기·열기 · 🪟 창틀 느림"]:dkCaged(myPeer)?"⛓ 동료 구조 대기":s.open?"🚪 탈출문으로":["⚙ 수리 · 동료 옆 = 치료·구출 · ",{k:"grab"}," 판자·숨기"],dkIt(myPeer)?"#ff5a6e":undefined)}
 });
 // bots: survivors fix the nearest machine, run when the 술래 gets close, free and heal each other, head out once the doors open.
 // The 술래 hunts what it can see (line of sight, not too far), otherwise patrols to machines that are being fixed.
 if(typeof botAI==="function")botAI("dark",(b,k)=>{const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),ai=aiOf(b),now=Date.now();
   if(isOut(myPeer)||dkCaged(myPeer)){b.br.want=0;tdJoy={x:0,y:0};ai.lbl="대기";return}
+  if(!dkIt(myPeer)&&hiddenIn(myPeer)>=0){tdJoy={x:0,y:0};ai.lbl="숨음";const kq=s.k.map(fOf).filter(Boolean),kd=Math.min(1e9,...kq.map(g=>Math.hypot(g.x-f.x,g.y-f.y)));
+    if(kd>420&&now-(ai.hidAt||now)>5000)aiPress(b,"grab");return}
   if(dkIt(myPeer)){if(now<G.st+DK.LEAD){tdJoy={x:0,y:0};return}
     if(dkNearPal(f,1)>=0&&b.br.blk)aiPress(b,"grab");
-    const vis=dkSurv().filter(p=>dkFree(p)&&now>=(s.im[p]||0)).map(p=>({p,g:fOf(p)})).filter(o=>o.g&&Math.hypot(o.g.x-f.x,o.g.y-f.y)<420&&losClear(M,f.x,f.y,o.g.x,o.g.y));
+    const vis=dkSurv().filter(p=>dkFree(p)&&!isHid(p)&&now>=(s.im[p]||0)).map(p=>({p,g:fOf(p)})).filter(o=>o.g&&Math.hypot(o.g.x-f.x,o.g.y-f.y)<420&&losClear(M,f.x,f.y,o.g.x,o.g.y));
     if(vis.length){vis.sort((a,c)=>Math.hypot(a.g.x-f.x,a.g.y-f.y)-Math.hypot(c.g.x-f.x,c.g.y-f.y));ai.seen={x:vis[0].g.x,y:vis[0].g.y,at:now};ai.lbl="추격";tChase(b,vis[0].p);if(dkNearPal(f,1)>=0&&(b.br.blk||Math.random()<lastDt*2))aiPress(b,"grab");return}
     if(ai.seen&&now-ai.seen.at<3000){ai.lbl="추적";tdSteer(b,ai.seen.x,ai.seen.y,{near:30});return}
+    if(ai.seen&&now-ai.seen.at<6000){const sp=(M.spots||[]).filter(q=>Math.hypot(q.ix-ai.seen.x,q.iy-ai.seen.y)<260).sort((a,c)=>Math.hypot(a.ix-f.x,a.iy-f.y)-Math.hypot(c.ix-f.x,c.iy-f.y)).find(q=>!(ai.opened||{})[q.k]);
+      if(sp){ai.lbl="뒤짐";tdSteer(b,sp.ix,sp.iy+10,{near:16});if(Math.hypot(sp.ix-f.x,sp.iy-f.y)<sp.r*.7){aiPress(b,"grab");(ai.opened||(ai.opened={}))[sp.k]=now}return}}
+    ai.opened={};
     let tg=null,bs=-1e9;M.gens.forEach((g,i)=>{if(s.g[i]>=1)return;const lit=now-(s.fx[i]||0)<1500,d=Math.hypot(g.x-f.x,g.y-f.y);const sc=(lit?1200:0)+s.g[i]*300-d*.6+(ai.pg===i?150:0);if(sc>bs){bs=sc;tg=i}});
     if(s.open){const g=M.gates[(Math.floor(now/9000))%2];ai.lbl="문 지킴";tdSteer(b,g.x,g.y,{near:60});return}
     if(tg!=null){ai.pg=tg;const g=M.gens[tg];ai.lbl="순찰";tdSteer(b,g.x,g.y+50,{near:40});if(b.br.blk)ai.pg=null}return}
   // survivor
   const ks=s.k.map(fOf).filter(Boolean),near=ks.map(g=>({g,d:Math.hypot(g.x-f.x,g.y-f.y)})).sort((a,c)=>a.d-c.d)[0];
   const sk=aiSk(b).s||.6;
-  if(near&&near.d<(dkHurt(myPeer)?340:260)+sk*60){ai.lbl="도망";tdFlee(b,ks,f,M);const pi=dkNearPal(f,0);if(pi>=0&&near.d<220){const o=M.pals[pi],kg=near.g,side=o.v?(f.x-o.cx)*(kg.x-o.cx):(f.y-o.cy)*(kg.y-o.cy);
+  if(near&&near.d<(dkHurt(myPeer)?340:260)+sk*60){ai.lbl="도망";
+    if(near.d>150&&spotUse()==="in"&&!losClear(M,near.g.x,near.g.y,f.x,f.y)&&Math.random()<lastDt*4){ai.hidAt=now;aiPress(b,"grab");return}
+    tdFlee(b,ks,f,M);const pi=dkNearPal(f,0);if(pi>=0&&near.d<220){const o=M.pals[pi],kg=near.g,side=o.v?(f.x-o.cx)*(kg.x-o.cx):(f.y-o.cy)*(kg.y-o.cy);
       if((side<0||dkPalZ(o,kg.x,kg.y))&&Math.random()<lastDt*(3+sk*6))aiPress(b,"grab")}return}
   if(s.open){const g=M.gates.slice().sort((a,c)=>Math.hypot(a.x-f.x,a.y-f.y)-Math.hypot(c.x-f.x,c.y-f.y))[0];ai.lbl="탈출";tdSteer(b,g.x,g.y,{near:10});return}
   const cg=Object.keys(s.cg).filter(p=>p!==myPeer);

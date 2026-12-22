@@ -170,18 +170,38 @@ function tdDark(M,vx,vy,R,alpha,cone){
   const Rg=cone?Math.max(R,cone.R):R,near=M.walls.filter(w=>!w.low&&w.x<vx+Rg&&w.x+w.w>vx-Rg&&w.y<vy+Rg+40&&w.y+w.h>vy-Rg);
   const pts=[],N=220;
   for(let i=0;i<N;i++){const a=i/N*Math.PI*2,dx=Math.cos(a),dy=Math.sin(a);let tm=R;
-    if(cone){let d=Math.abs(((a-cone.a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);if(d<cone.half)tm=R+(cone.R-R)*Math.min(1,(cone.half-d)/(cone.half*.35))}
+    if(cone){if(dkx.createConicGradient)tm=cone.R;else{let d=Math.abs(((a-cone.a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI);if(d<cone.half)tm=R+(cone.R-R)*Math.min(1,(cone.half-d)/(cone.half*.35))}}
     for(const w of near){const ix=1/(dx||1e-9),iy=1/(dy||1e-9);
       const t1=(w.x-vx)*ix,t2=(w.x+w.w-vx)*ix,t3=(w.y-vy)*iy,t4=(w.y+w.h-vy)*iy;
       const tn=Math.max(Math.min(t1,t2),Math.min(t3,t4)),tf=Math.min(Math.max(t1,t2),Math.max(t3,t4));
       if(tf<0||tn>tf||tn<0)continue;const pk=dy<-.3?(w.z??30)+w.h*.6:dy<.3?14:10;if(tn+pk<tm)tm=tn+pk}
     pts.push(vx+dx*tm-camX,vy+dy*tm-camY)}
   dkx.globalCompositeOperation="source-over";dkx.clearRect(0,0,W,H);dkx.fillStyle=`rgba(3,2,10,${alpha})`;dkx.fillRect(0,0,W,H);
+  if(cone&&dkx.createConicGradient){tdSoftCone(pts,vx-camX,vy-camY,R,cone,M,vx,vy);return}
   dkx.globalCompositeOperation="destination-out";const sx=vx-camX,sy=vy-camY,g=dkx.createRadialGradient(sx,sy,R*.25,sx,sy,Rg);
   g.addColorStop(0,"rgba(0,0,0,1)");g.addColorStop(.7,"rgba(0,0,0,.92)");g.addColorStop(1,"rgba(0,0,0,0)");dkx.fillStyle=g;
   dkx.beginPath();dkx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)dkx.lineTo(pts[i],pts[i+1]);dkx.closePath();dkx.fill();
   for(const L of M.lights||[]){const lx=L.x-camX,ly=L.y+30-camY;if(lx<-300||lx>W+300||ly<-300||ly>H+300)continue;
     const lg=dkx.createRadialGradient(lx,ly,10,lx,ly,L.r);lg.addColorStop(0,"rgba(0,0,0,.85)");lg.addColorStop(1,"rgba(0,0,0,0)");dkx.fillStyle=lg;dkx.fillRect(lx-L.r,ly-L.r,L.r*2,L.r*2)}
+  dkx.globalCompositeOperation="source-over";ctx.drawImage(dk,0,0,W,H)}
+// a flashlight with no hard edges: walls still cut it (pts), but the beam fades out at its sides and its far end
+const dk2=document.createElement("canvas");dk2.width=W;dk2.height=H;const dk2x=dk2.getContext("2d");
+const dk3=document.createElement("canvas");dk3.width=W;dk3.height=H;const dk3x=dk3.getContext("2d");
+function tdSoftCone(pts,sx,sy,R,cone,M,vx,vy){const L=dk3x,P=dk2x,TAU=Math.PI*2,Hh=cone.half*1.7,core=cone.half*.55;
+  L.globalCompositeOperation="source-over";L.clearRect(0,0,W,H);
+  const cg=L.createConicGradient(cone.a-Hh,sx,sy),f=x=>x/TAU;
+  cg.addColorStop(0,"rgba(0,0,0,0)");cg.addColorStop(f(Hh-core)*.5,"rgba(0,0,0,.35)");cg.addColorStop(f(Hh-core),"rgba(0,0,0,1)");cg.addColorStop(f(Hh+core),"rgba(0,0,0,1)");
+  cg.addColorStop(f(2*Hh)-f(Hh-core)*.5,"rgba(0,0,0,.35)");cg.addColorStop(f(2*Hh),"rgba(0,0,0,0)");cg.addColorStop(1,"rgba(0,0,0,0)");
+  L.fillStyle=cg;L.fillRect(0,0,W,H);
+  L.globalCompositeOperation="destination-in";const rg=L.createRadialGradient(sx,sy,0,sx,sy,cone.R);rg.addColorStop(0,"rgba(0,0,0,1)");rg.addColorStop(.55,"rgba(0,0,0,.95)");rg.addColorStop(1,"rgba(0,0,0,0)");
+  L.fillStyle=rg;L.fillRect(0,0,W,H);
+  L.globalCompositeOperation="lighter";const cr=L.createRadialGradient(sx,sy,0,sx,sy,R*1.35);cr.addColorStop(0,"rgba(0,0,0,1)");cr.addColorStop(.6,"rgba(0,0,0,.9)");cr.addColorStop(1,"rgba(0,0,0,0)");
+  L.fillStyle=cr;L.fillRect(sx-R*1.4,sy-R*1.4,R*2.8,R*2.8);
+  P.globalCompositeOperation="source-over";P.clearRect(0,0,W,H);P.fillStyle="#000";P.beginPath();P.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)P.lineTo(pts[i],pts[i+1]);P.closePath();P.fill();
+  P.globalCompositeOperation="destination-in";P.drawImage(dk3,0,0);
+  dkx.globalCompositeOperation="destination-out";dkx.drawImage(dk2,0,0);
+  for(const Lt of M.lights||[]){const lx=Lt.x-camX,ly=Lt.y+30-camY;if(lx<-300||lx>W+300||ly<-300||ly>H+300)continue;
+    const lg=dkx.createRadialGradient(lx,ly,10,lx,ly,Lt.r);lg.addColorStop(0,"rgba(0,0,0,.85)");lg.addColorStop(1,"rgba(0,0,0,0)");dkx.fillStyle=lg;dkx.fillRect(lx-Lt.r,ly-Lt.r,Lt.r*2,Lt.r*2)}
   dkx.globalCompositeOperation="source-over";ctx.drawImage(dk,0,0,W,H)}
 let tdRotNow=null;
 function tdRender(t,now){
