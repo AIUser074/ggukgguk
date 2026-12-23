@@ -121,6 +121,17 @@ function dkRing(x,y,r,col,on,fill){ctx.save();ctx.lineWidth=on?5:3;ctx.setLineDa
   if(on){ctx.fillStyle=col.replace(")",",.16)").replace("rgb","rgba");ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,0,7);ctx.fill()}
   if(fill>0){ctx.lineWidth=7;ctx.strokeStyle=col;ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,-Math.PI/2,-Math.PI/2+Math.min(1,fill)*Math.PI*2);ctx.stroke()}ctx.restore()}
 // big progress bar at the bottom while I'm fixing / healing / freeing
+// cages off screen: a small bubble on the screen edge pointing at it, ring = time left
+function dkCageArrows(t){const s=G.dk;if(!s||!s.cg)return;const k=dkK(),r=21*k,m=r+18*k,now=Date.now(),X=x=>x-camX,Y=y=>y-camY;
+  for(const p in s.cg){if(p===myPeer)continue;const c=s.cg[p],sx=X(c.x),sy=Y(c.y)-40;if(sx>-10&&sx<W+10&&sy>-10&&sy<H+10)continue;
+    const cx=W/2,cy=H/2,dx=sx-cx,dy=sy-cy,sc=Math.min((W/2-m)/Math.abs(dx||1e-6),(H/2-m)/Math.abs(dy||1e-6)),bx=cx+dx*sc,by=cy+dy*sc,a=Math.atan2(dy,dx);
+    const T=dkCageT(c.n),u=1-clamp((now-c.t)/T,0,1),col=c.pz?"#a8a0c0":u<.35?"#ff5a6e":"#5ef0c0",pul=u<.35?1+.08*Math.sin(t*10):1;
+    ctx.save();ctx.translate(bx,by);ctx.scale(pul,pul);
+    ctx.fillStyle="rgba(0,0,0,.75)";ctx.beginPath();ctx.moveTo(Math.cos(a)*(r+15*k),Math.sin(a)*(r+15*k));ctx.lineTo(Math.cos(a+.6)*r,Math.sin(a+.6)*r);ctx.lineTo(Math.cos(a-.6)*r,Math.sin(a-.6)*r);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.18)";ctx.lineWidth=3.5*k;ctx.beginPath();ctx.arc(0,0,r-1,0,7);ctx.stroke();
+    ctx.strokeStyle=col;ctx.beginPath();ctx.arc(0,0,r-1,-Math.PI/2,-Math.PI/2+u*Math.PI*2);ctx.stroke();
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.font=`${Math.round(19*k)}px ${FONT_D}`;ctx.fillText("⛓",0,1);ctx.textBaseline="alphabetic";ctx.restore()}}
 function dkAbHud(t){const s=G.dk;if(!s||!s.ab||!dkIt(myPeer)||dkLead())return;const A=DK_AB[s.ab],k=dkK(),r=30*k,x=W/2,y=H-(cv.clientWidth<700?150:80)*k,now=Date.now();
   ctx.save();ctx.fillStyle="rgba(0,0,0,.65)";ctx.beginPath();ctx.arc(x,y,r+6*k,0,7);ctx.fill();ctx.fillStyle=DK_CATC[A.c];ctx.globalAlpha=.9;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.globalAlpha=1;
   if(A.cd){const left=(s.cd||0)-now;if(left>0){ctx.fillStyle="rgba(0,0,0,.6)";ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*(left/A.cd));ctx.closePath();ctx.fill()}}
@@ -363,7 +374,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
         g.addColorStop(0,"rgba(200,0,20,0)");g.addColorStop(1,`rgba(200,0,20,${.55*k*pulse})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H)}}
     ctx.restore()},
   overlay(t){const s=G.dk;if(!s)return;timerText(s.end);const now=Date.now(),sv=dkSurv();
-    dkPanel(t);hidingView();dkActBar(t);dkAbHud(t);
+    dkCageArrows(t);dkPanel(t);hidingView();dkActBar(t);dkAbHud(t);
     const lead=G.st+DK.LEAD-now;if(lead>0){ctx.textAlign="center";const sec=Math.ceil(lead/1000),yy=hiddenIn(myPeer)>=0?190:120;
       if(!dkIt(myPeer))outlined(ctx,(s.ab?"👹 출발 ":"👹 능력 선택 중 ")+sec,W/2,yy,"#ff5a6e",34,FONT_D,7);else if(s.ab)outlined(ctx,DK_AB[s.ab].i+" 출발 "+sec,W/2,yy,"#ff5a6e",34,FONT_D,7)}
     if(dkCaged(myPeer)){const c=s.cg[myPeer],u=1-clamp((now-c.t)/dkCageT(c.n),0,1);ctx.textAlign="center";outlined(ctx,"⛓ 감옥 · 구조 대기",W/2,H/2-90,"#ff5a6e",32,FONT_D,7);
