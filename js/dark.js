@@ -477,12 +477,17 @@ function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
   let known=window.DKSEEALL?allK.filter(o=>o.d<560||(o.los&&o.d<420)):allK.filter(o=>o.los&&o.d<DK_SEE+10);
   for(const o of known)ai.kSeen={x:o.g.x,y:o.g.y,at:now};
   if(!known.length&&ai.kSeen&&now-ai.kSeen.at<2500){const g={x:ai.kSeen.x,y:ai.kSeen.y};known=[{g,d:D(g,f),los:false,toward:0,mem:1}]}
+  // just got away but the heart is still pounding: keep running from where it was last seen (don't sit down to fix)
+  if(!known.length&&ai.kSeen&&hb<380&&now<(ai.runT||0)+3000){const g={x:ai.kSeen.x,y:ai.kSeen.y};known=[{g,d:Math.max(D(g,f),hb),los:false,toward:0,mem:2}];ai.runT=Math.max(ai.runT||0,now-3000)}
   known.sort((a,c)=>a.d-c.d);const th=known[0];
   // heartbeat close but nothing seen: drop this machine and go work somewhere else
   if(!th&&hb<300&&ai.gg!=null&&!(ai.ban&&now<(ai.ban["g"+ai.gg]||0))){(ai.ban||(ai.ban={}))["g"+ai.gg]=now+7000;if(xtL.act&&xtL.act.k==="fix"){xtL.act=null;xtL.help={}}}
   if(th)ai.heardK={x:th.g.x,y:th.g.y,at:now};
   if(hiddenIn(myPeer)>=0){tdJoy={x:0,y:0};ai.lbl="숨음";if((!th||th.d>480)&&now-(ai.hidAt||0)>3500)aiPress(b,"grab");return}
   // once running, keep running a little (no flicker at the edge of the range)
+  let urgent=null;{let bd=1e9;for(const p in s.cg){if(p===myPeer)continue;const c=s.cg[p],T=dkCageT(c.n),left=T-(now-c.t);if(left<12000||left/T<.4){const d=D(c,f);if(d<bd){bd=d;urgent=p}}}}
+  if(urgent){const kOn=known.find(o=>!o.mem&&o.d<150&&o.los);if(!kOn){ai.rp=urgent;ai.lbl="구출!";if(xtL.act&&xtL.act.k!=="free"){xtL.act=null;xtL.help={}}
+      if(xtL.act){tdJoy={x:0,y:0};return}const c=s.cg[urgent],sp=dkStand(M,c.x,c.y,f);if(dkTask(f)&&dkTask(f).k==="free"&&D(sp,f)<DK.HELP_R+6){tdJoy={x:0,y:0};aiPress(b,"grab");return}tdSteer(b,sp.x,sp.y,{near:14});return}}
   const hurt=dkHurt(myPeer),chased0=th&&(th.d<(hurt?330:280)+sk*40||(th.los&&th.d<400));if(chased0)ai.runT=now+1100;
   const chased=th&&(chased0||(now<(ai.runT||0)&&th.d<520));
   if(th&&chased){ai.lbl="도망";ai.safeAt=0;
@@ -504,7 +509,8 @@ function dkBot2(b,k){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y)
   if(s.open){if(ai.gate==null||now>(ai.gateT||0)){const gs=M.gates.map((g,i)=>({i,sc:D(g,f)+(th&&D(g,th.g)<500?900:0)+(ai.gate===i?-150:0)})).sort((a,c)=>a.sc-c.sc);ai.gate=gs[0].i;ai.gateT=now+3000}
     const g=M.gates[ai.gate];ai.lbl="탈출";tdSteer(b,g.x,g.y,{near:10});return}
   if(xtL.act){tdJoy={x:0,y:0};return}
-  const work=(x,y,r,lbl)=>{ai.lbl=lbl;if(dkTask(f)&&Math.hypot(x-f.x,y-f.y)<r+20){tdJoy={x:0,y:0};aiPress(b,"grab");return}
+  const calm=hb>=200&&now>=(ai.runT||0)+2500;
+  const work=(x,y,r,lbl)=>{ai.lbl=lbl;const tk=dkTask(f);if(tk&&(tk.k!=="fix"||calm)&&Math.hypot(x-f.x,y-f.y)<r+20){tdJoy={x:0,y:0};aiPress(b,"grab");return}
     tdSteer(b,x,y,{near:14});if(b.br.blk){ai.stk=(ai.stk||0)+lastDt;if(ai.stk>1){ai.stk=0;ai.offK=(ai.offK||0)+1}}else ai.stk=0};
   // rescue: only when the 술래 isn't known to be by that cage
   // rescue: start only if the 술래 isn't known near that cage (450); once going, give up only if it gets really close (300)
