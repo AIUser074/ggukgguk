@@ -122,13 +122,15 @@ function dkRing(x,y,r,col,on,fill){ctx.save();ctx.lineWidth=on?5:3;ctx.setLineDa
   if(fill>0){ctx.lineWidth=7;ctx.strokeStyle=col;ctx.beginPath();ctx.ellipse(x,y,r,r*.72,0,-Math.PI/2,-Math.PI/2+Math.min(1,fill)*Math.PI*2);ctx.stroke()}ctx.restore()}
 // big progress bar at the bottom while I'm fixing / healing / freeing
 // cages off screen: a small bubble on the screen edge pointing at it, ring = time left
-function dkCageArrows(t){const s=G.dk;if(!s||!s.cg)return;const k=dkK(),r=21*k,m=r+18*k,now=Date.now(),X=x=>x-camX,Y=y=>y-camY;
+function dkCageArrows(t){const s=G.dk;if(!s||!s.cg)return;const k=dkK(),r=21*k,m=r+18*k,now=Date.now(),X=x=>x-camX,Y=y=>y-camY;const placed=[];
   for(const p in s.cg){if(p===myPeer)continue;const c=s.cg[p],sx=X(c.x),sy=Y(c.y)-40;if(sx>-10&&sx<W+10&&sy>-10&&sy<H+10)continue;
-    const cx=W/2,cy=H/2,dx=sx-cx,dy=sy-cy,sc=Math.min((W/2-m)/Math.abs(dx||1e-6),(H/2-m)/Math.abs(dy||1e-6)),bx=cx+dx*sc,by=cy+dy*sc,a=Math.atan2(dy,dx);
+    const cx=W/2,cy=H/2,dx=sx-cx,dy=sy-cy,sc=Math.min((W/2-m)/Math.abs(dx||1e-6),(H/2-m)/Math.abs(dy||1e-6)),bx=cx+dx*sc;let by=cy+dy*sc;if(bx<(xtL.pnR||0)+r&&by<(xtL.pnB||0)+r)by=(xtL.pnB||0)+r+8*k;for(let i=0;i<8&&placed.some(q=>Math.hypot(q[0]-bx,q[1]-by)<r*2.2);i++){if(Math.abs(by-cy)>H/2-m-2)bx+=bx<cx?r*2.3:-r*2.3;else by+=by<cy?r*2.3:-r*2.3}placed.push([bx,by]);const a=Math.atan2(sy-by,sx-bx);
     const T=dkCageT(c.n),u=1-clamp((now-c.t)/T,0,1),col=c.pz?"#a8a0c0":u<.35?"#ff5a6e":"#5ef0c0",pul=u<.35?1+.08*Math.sin(t*10):1;
     ctx.save();ctx.translate(bx,by);ctx.scale(pul,pul);
     ctx.fillStyle="rgba(0,0,0,.75)";ctx.beginPath();ctx.moveTo(Math.cos(a)*(r+15*k),Math.sin(a)*(r+15*k));ctx.lineTo(Math.cos(a+.6)*r,Math.sin(a+.6)*r);ctx.lineTo(Math.cos(a-.6)*r,Math.sin(a-.6)*r);ctx.closePath();ctx.fill();
     ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fill();
+    {const ca=Math.cos(a),sa=Math.sin(a),tip=r+15*k,base=r+4*k,w=7*k;ctx.fillStyle=col;ctx.strokeStyle="rgba(0,0,0,.8)";ctx.lineWidth=2*k;ctx.lineJoin="round";
+      ctx.beginPath();ctx.moveTo(ca*tip,sa*tip);ctx.lineTo(ca*base-sa*w,sa*base+ca*w);ctx.lineTo(ca*base+sa*w,sa*base-ca*w);ctx.closePath();ctx.stroke();ctx.fill()}
     ctx.strokeStyle="rgba(255,255,255,.18)";ctx.lineWidth=3.5*k;ctx.beginPath();ctx.arc(0,0,r-1,0,7);ctx.stroke();
     ctx.strokeStyle=col;ctx.beginPath();ctx.arc(0,0,r-1,-Math.PI/2,-Math.PI/2+u*Math.PI*2);ctx.stroke();
     ctx.textAlign="center";ctx.textBaseline="middle";ctx.font=`${Math.round(19*k)}px ${FONT_D}`;ctx.fillText("⛓",0,1);ctx.textBaseline="alphabetic";ctx.restore()}}
@@ -171,7 +173,7 @@ function dkPanel(t){const k=dkK();ctx.save();ctx.scale(k,k);const s=G.dk,now=Dat
     outlined(ctx,nm+(me_?" (나)":""),x0+40,y+4,col,16,FONT_B,3);
     if(cg){const c=s.cg[p],u=1-clamp((now-c.t)/dkCageT(c.n),0,1);ctx.fillStyle="#000";roundRect(ctx,x0+w-78,y-6,64,10,5);ctx.fill();ctx.fillStyle=c.pz?"#a8a0c0":u<.35?"#ff5a6e":"#ffcf3d";roundRect(ctx,x0+w-77,y-5,62*u,8,4);ctx.fill()}
     else if(!esc&&!out&&s.hits[p])outlined(ctx,"⛓".repeat(Math.min(2,s.hits[p])),x0+w-44,y+4,"#ff5a6e",13,FONT_D,3)}
-  y+=30;ctx.textAlign="left";outlined(ctx,"👹 "+(s.ab?DK_AB[s.ab].i+" ":"")+s.k.map(p=>{const n=peerName(p);return n.length>8?n.slice(0,8)+"…":n}).join(", ")+(dkIt(myPeer)?" (나)":""),x0+12,y,"#ff7a86",16,FONT_B,3);ctx.restore()}
+  y+=30;ctx.textAlign="left";outlined(ctx,"👹 "+(s.ab?DK_AB[s.ab].i+" ":"")+s.k.map(p=>{const n=peerName(p);return n.length>8?n.slice(0,8)+"…":n}).join(", ")+(dkIt(myPeer)?" (나)":""),x0+12,y,"#ff7a86",16,FONT_B,3);ctx.restore();xtL.pnB=(y+14)*k;xtL.pnR=(x0+w)*k}
 // a hurt survivor runs hot: a red pulse behind them, heat haze rising, a little shiver (world layer: only seen where it's lit)
 function dkDrawHurt(c,t){const x=c.gx+PW/2,y=c.gy+PH-c.z,ph=(c.peer||"").length*1.7,p=.5+.5*Math.sin(t*7+ph);
   ctx.save();const g=ctx.createRadialGradient(x,y-26,6,x,y-26,58);g.addColorStop(0,`rgba(255,60,40,${.35+.3*p})`);g.addColorStop(1,"rgba(255,40,30,0)");ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y-26,58,0,7);ctx.fill();ctx.restore();
