@@ -200,6 +200,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
   solids(){const s=G.dk;if(!s||!s.pl||!dkIt(myPeer))return null;const M=tdMap(),out=[];M.pals.forEach((o,i)=>{if(s.pl[i]===1)out.push(o)});return out},
   make(R){return dkMapExtras(makeHouse(R),R)},
   arena(){return tdMap()},
+  timeup(){if(G.dk)dkOver()},
   start(){const pick=G.opt.dkk,ps0=shuffled(allPeers()),ps=ps0.includes(pick)?[pick,...ps0.filter(p=>p!==pick)]:ps0,k=1;
     G.dk={pk:dkDealCards(),ab:null,cd:0,pls:0,lg:0,blk:{},tp:null,k:ps.slice(0,k),g:tdMap().gens.map(()=>0),pl:tdMap().pals.map(()=>0),pb:{},ps:{},fx:{},lf:{},cg:{},hu:{},hits:{},esc:{},im:{},bo:{},ks:{},sc:{},open:0,need:0,end:G.st+tmo("dark",150)*1000+DK.LEAD-3500,ev:null};
     {const need=dkNeed(),M=tdMap();G.dk.ga=dkPickGa(M,Math.min((M.gensAll||M.gens).length,need+DK_SPARE));G.dk.g=G.dk.ga.map(()=>0);dkApplyGa(M);G.dk.need=Math.min(G.dk.g.length,need)}},
