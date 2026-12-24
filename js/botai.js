@@ -302,11 +302,15 @@ function copBrain(b,k,s,M,f,now,ps,thieves,L,thAll){const ai=aiOf(b),pn=performa
 // --- 🧟 좀비: zombies split up and cut people off; people keep the old hide/flee smarts but dash on purpose ---
 botAI("zombie",(b,k,dt,now)=>{const M=tdMap(),f=feet(me.x,me.y),ps=allPeers(),old=AI_OLD.zombie;
   if(isZ(myPeer)){const hu=ps.filter(p=>!isZ(p)&&!isHid(p)&&p!==myPeer);
-    const t=aiTarget(b,"z",hu,id=>{const g=seeF(id);if(!g)return 1e9;return Math.abs(g.x-f.x)>620||Math.abs(g.y-f.y)>350?1e9:dist(g,f)},{share:"zb:",shareW:260});
+    const t=aiTarget(b,"z",hu,id=>{const g=seeF(id);if(!g)return 1e9;const d=dist(g,f);return d>(window.ZSEE||340)?1e9:d},{share:"zb:",shareW:260});
     if(t==null){aiOf(b).lbl="수색";old(b,dt,now);if(grabQueued&&!nearSpot(M,f))grabQueued=false;shoveQueued=false;return}aiOf(b).lbl="사냥→"+peerName(t);tChase(b,t);tStrike(b,t,{range:150});return}
   if(isHid(myPeer)){aiOf(b).lbl="숨음";return}
-  old(b,dt,now);if(grabQueued&&!nearSpot(M,f))grabQueued=false;shoveQueued=false;aiOf(b).lbl="생존";
-  const zs=ps.filter(p=>isZ(p));const zp=zs.map(seeF).filter(Boolean);let nd=1e9,nz=null;for(const z of zp){const d=dist(z,f);if(d<nd){nd=d;nz=z}}
+  const zs=ps.filter(p=>isZ(p));const zp=zs.map(seeF).filter(z=>z&&dist(z,f)<480);
+  // jumping into a bin with a zombie watching is a trap: run the long way round, hide only once out of its sight
+  const seen=zp.some(z=>dist(z,f)<360&&losClear(M,z.x,z.y,f.x,f.y));
+  if(zp.length&&(seen||zp.some(z=>dist(z,f)<260))){b.br.spk=undefined;aiOf(b).lbl="도망";tEvadeGrid(b,zp,{far:true,dash:true,dashAt:150});if(!tdJoy||Math.hypot(tdJoy.x,tdJoy.y)<.3){aiOf(b).eg=null;tEvade(b,zp,{})}}
+  else{old(b,dt,now);if(grabQueued&&!nearSpot(M,f))grabQueued=false;shoveQueued=false;aiOf(b).lbl="생존"}
+  let nd=1e9,nz=null;for(const z of zp){const d=dist(z,f);if(d<nd){nd=d;nz=z}}
   if(nz&&nd<120&&!nearSpot(M,f)&&aiCan.dash()){const cl=((f.x-nz.x)*nz.vx+(f.y-nz.y)*nz.vy)/(nd||1);if(cl>60||nd<80)aiPress(b,"grab",{aim:()=>({x:f.x*2-nz.x+(Math.random()-.5)*60,y:f.y*2-nz.y+(Math.random()-.5)*60})})}});
 
 // --- 🚗 범퍼카: hit them from the centre side so they fly out; jump a car that's coming at me ---

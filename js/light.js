@@ -126,23 +126,28 @@ if(typeof botAI==="function")botAI("mole",(b,k)=>{const s=G.ml;if(!s)return;cons
 
 // ================= 🧊 얼음땡 (platformer) =================
 const fzIt=p=>!!(G.fz&&G.fz.it.includes(p)),fzIce=p=>!!(G.fz&&G.fz.ice&&p in G.fz.ice);
-const FZ_LEAD=2500;const _frozenFz=frozen;frozen=function(){return _frozenFz()||(G.m==="frz"&&G.ph==="play"&&(fzIce(myPeer)||(fzIt(myPeer)&&Date.now()<G.st+FZ_LEAD)))};
+// REST: the 술래 stops for a beat after each freeze (time to run or to thaw someone) · IMM: just thawed = can't be frozen again yet
+// 1–2 runners can hardly thaw each other: their ice melts by itself (MELT) and the 술래 needs a set number of freezes (GOAL) instead of all-at-once
+const FZ={REST:1000,IMM:3000,MELT:[0,2200,3500],GOAL:[0,3,6]},fzRest=p=>!!(G.fz&&G.fz.rt&&(G.fz.rt[p]||0)>Date.now()),fzGoal=()=>FZ.GOAL[allPeers().filter(p=>!fzIt(p)).length]||0;
+const FZ_LEAD=2500;const _frozenFz=frozen;frozen=function(){return _frozenFz()||(G.m==="frz"&&G.ph==="play"&&(fzIce(myPeer)||(fzIt(myPeer)&&(Date.now()<G.st+FZ_LEAD||fzRest(myPeer)))))};
 const _smFz=speedMul;speedMul=function(now){let m=_smFz(now);if(G.m==="frz"&&fzIt(myPeer))m*=1.05;return m};
 function fzOver(itWin){const s=G.fz,ps=allPeers(),its=ps.filter(fzIt),run=ps.filter(p=>!fzIt(p));
   const I=its.map(p=>({n:peerName(p),v:`🧊 ${s.n[p]|0}명 얼림`})),Rf=run.filter(p=>!fzIce(p)).map(p=>({n:peerName(p),v:`🏃 생존${s.rs[p]?` · 땡 ${s.rs[p]}번`:""}`})),
     Ri=run.filter(fzIce).map(p=>({n:peerName(p),v:"🧊 잡힘"}));
-  hostEnd(itWin?[...I,...Ri,...Rf]:[...Rf,...I,...Ri],itWin?"🧊 술래 승리 · 전원 얼음":`🏃 도망자 승리 (${Rf.length}명)`)}
+  hostEnd(itWin?[...I,...Ri,...Rf]:[...Rf,...I,...Ri],itWin?(fzGoal()?`🧊 술래 승리 · ${s.sn|0}번 얼림`:"🧊 술래 승리 · 전원 얼음"):`🏃 도망자 승리 (${Rf.length}명)`)}
 addMode("frz",{name:"얼음땡",icon:"🧊",desc:"술래 터치 = 얼음 · 동료 터치 = 땡",min:2,maps:true,
   opts:[],keys:["🧊 얼음 동료 터치 = 땡 · 술래면 터치 = 얼음"]},{key:"fz",
-  start(){const ps=shuffled(allPeers()),k=ps.length>=7?2:1;G.fz={it:ps.slice(0,k),ice:{},im:{},n:{},rs:{},end:G.st+tmo("frz",45)*1000,ev:null}},
+  start(){const ps=shuffled(allPeers()),k=ps.length>=7?2:1;G.fz={it:ps.slice(0,k),ice:{},im:{},n:{},rs:{},rt:{},end:G.st+tmo("frz",45)*1000,ev:null}},
   host(){const s=G.fz;if(!s)return;const now=Date.now();if(now<G.st)return;const ps=allPeers();
     s.it=s.it.filter(p=>ps.includes(p));if(!s.it.length){const free=ps.filter(p=>!fzIce(p));if(free.length)s.it.push(free[Math.floor(Math.random()*free.length)])}
     for(const p in s.ice)if(!ps.includes(p)||fzIt(p))delete s.ice[p];
-    const run=ps.filter(p=>!fzIt(p));if(run.length&&run.every(fzIce)){fzOver(true);return}
+    const run=ps.filter(p=>!fzIt(p));const goal=fzGoal();
+    if(goal){if((s.sn|0)>=goal){fzOver(true);return}for(const p of run)if(fzIce(p)&&now-s.ice[p]>=FZ.MELT[run.length]){delete s.ice[p];s.im[p]=now+FZ.IMM;s.ev={k:"u",t:p,by:p,at:now}}}
+    else if(run.length&&run.every(fzIce)){fzOver(true);return}
     if(now>=s.end||!run.length)fzOver(false)},
   on(topic,from,d){const s=G.fz,now=Date.now();if(!s||now<G.st)return;const t=String(d.t||"");if(!allPeers().includes(t))return;
-    if(topic==="ifrz"){if(!fzIt(from)||fzIt(t)||fzIce(t)||now<(s.im[t]||0))return;s.ice[t]=now;s.n[from]=(s.n[from]|0)+1;s.ev={k:"f",t,by:from,at:now}}
-    if(topic==="iunf"){if(fzIt(from)||fzIce(from)||!fzIce(t))return;delete s.ice[t];s.im[t]=now+1600;s.rs[from]=(s.rs[from]|0)+1;s.ev={k:"u",t,by:from,at:now}}},
+    if(topic==="ifrz"){if(!fzIt(from)||fzIt(t)||fzIce(t)||now<(s.im[t]||0)||(s.rt[from]||0)>now)return;s.ice[t]=now;s.rt[from]=now+FZ.REST;s.sn=(s.sn|0)+1;s.n[from]=(s.n[from]|0)+1;s.ev={k:"f",t,by:from,at:now}}
+    if(topic==="iunf"){if(fzIt(from)||fzIce(from)||!fzIce(t))return;delete s.ice[t];s.im[t]=now+FZ.IMM;s.rs[from]=(s.rs[from]|0)+1;s.ev={k:"u",t,by:from,at:now}}},
   round(){placeMe(spawnPoint())},
   tick(dt,now){const s=G.fz;if(!s)return;
     if(s.ev&&s.ev.at!==xtL.ev){xtL.ev=s.ev.at;const q=posOf(s.ev.t);if(q){popup(q.x+PW/2,q.y-20,s.ev.k==="f"?"얼음!":"땡!",s.ev.k==="f"?"#bfeaff":"#5ef0c0");stars(q.x+PW/2,q.y+PH/2)}
@@ -153,11 +158,11 @@ addMode("frz",{name:"얼음땡",icon:"🧊",desc:"술래 터치 = 얼음 · 동�
       if(fzIt(myPeer)&&!fzIt(p)&&!fzIce(p)&&Date.now()>=(s.im[p]||0)){xtReq=now;toHost("ifrz",{t:p});break}
       if(!fzIt(myPeer)&&fzIce(p)){xtReq=now;toHost("iunf",{t:p});break}}},
   overlay(t){const s=G.fz;if(!s)return;timerText(s.end);const ps=allPeers(),run=ps.filter(p=>!fzIt(p)),ice=run.filter(fzIce).length;
-    ctx.textAlign="left";outlined(ctx,`🧊 얼음 ${ice}/${run.length}`,16,36,"#f4eefc",22);
+    ctx.textAlign="left";outlined(ctx,fzGoal()?`🧊 얼음 ${s.sn|0}/${fzGoal()}`:`🧊 얼음 ${ice}/${run.length}`,16,36,"#f4eefc",22);
     for(const p of ps){const q=posOf(p);if(!q)continue;const o=scr(q.x,q.y);
       if(fzIce(p)){ctx.fillStyle="rgba(170,225,255,.55)";roundRect(ctx,o.x-8,o.y-10,PW+16,PH+14,10);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.stroke();
         ctx.fillStyle="rgba(255,255,255,.8)";ctx.fillRect(o.x-2,o.y-4,8,PH-10);ctx.fillRect(o.x+8,o.y-4,14,5)}
-      if(fzIt(p)){ctx.textAlign="center";outlined(ctx,"술래",o.x+PW/2,o.y-48,"#ff5a6e",17,FONT_D,4)}}
+      if(fzIt(p)){ctx.textAlign="center";outlined(ctx,fzRest(p)?"💫":"술래",o.x+PW/2,o.y-48,"#ff5a6e",17,FONT_D,4)}}
     const lead=G.st+FZ_LEAD-Date.now();if(lead>0){ctx.textAlign="center";outlined(ctx,`술래 출발 ${Math.ceil(lead/1000)}`,W/2,120,"#ff5a6e",36,FONT_D,7)}
     hint(fzIt(myPeer)?"🧊 술래 · 터치 = 얼음":fzIce(myPeer)?"🧊 얼음 · 동료 대기":"🏃 얼음 동료 터치 = 땡",fzIt(myPeer)?"#ff5a6e":fzIce(myPeer)?"#bfeaff":undefined)}
 });

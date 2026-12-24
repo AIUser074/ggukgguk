@@ -2,9 +2,9 @@
 // ---------- 🚌 막차 (스타 유즈맵 "눈치 보며 동료 버리기 PLUS" 참고)
 // Every round the bus pulls in at a new stop and everyone gets off. Stand on money beacons (far ones pay more, the richest
 // ones sit behind traps), then sneak back aboard. Anyone aboard can pay the fare to leave at once. Miss the bus or die
-// (traps, mines) and you lose EVERYTHING. First to 900 wins. Money buys units (벌처·고스트·골리앗·SCV) and tricks. ----------
+// (traps, mines) and you lose EVERYTHING. First to the goal (500 by default) wins. Money buys units (벌처·고스트·골리앗·SCV) and tricks. ----------
 XKEYS.push("bus");XTOPICS.push("bsb","bsd","bsy","bsu","bsn","bsk","bse","bsx","bsz");
-Object.assign(XOPT,{rd:25,cut:900});G.opt=Object.assign({},XOPT,G.opt);
+Object.assign(XOPT,{rd:25,cut:500});G.opt=Object.assign({},XOPT,G.opt);
 const BUS={MW:1280,MH:1660,BX:640,BY:96,RATE:[0,1,2,4,7,12],RC:["255,255,255","90,150,255","60,200,110","255,190,40","255,120,50","235,70,120"],ROWS:[{k:1,y:290,w:[560,760]},{k:2,y:570,w:[820,1040]},{k:3,y:870,w:[600,820]},{k:4,y:1190,w:[900,1100]},{k:5,y:1530,w:[1060,1180]}],RH:56,W:230,H:92,Z:74,TH:84,TW:160,LEAVE:1000,AUTO:3000,BROKE:4000,GONE:3000,SHOP:8000,RIDE:2600,BR:46,TR:58};
 // units: kept until you die
 const BUS_UNITS=[]; // units were cut: just the bus, the money and the items
@@ -84,13 +84,13 @@ function busDeco(w,z){const s=G.bus;const x=w.x,y=w.y+w.h-z,W2=w.w;
     ctx.fillStyle="#000";ctx.beginPath();ctx.arc(wx,wy,9,0,7);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.arc(wx,wy,7.5,0,7);ctx.fill();i++}}
   ctx.fillStyle="#fff";ctx.font=`bold 15px ${FONT_B}`;ctx.textAlign="center";ctx.fillText("막차",x+W2/2,w.y-z+w.h/2+5)}
 
-addMode("bus",{name:"막차",icon:"🚌",desc:"색깔 줄에서 돈 벌기 · 승리 조건: 900원 또는 탑승 (탑다운)",min:2,opts:[
-    {k:"cut",label:"목표",vals:[900,1500],fmt:v=>v+"원"},{k:"rd",label:"최대",vals:[15,25],fmt:v=>v+"판"}],
+addMode("bus",{name:"막차",icon:"🚌",desc:"색깔 줄에서 돈 벌기 · 승리 조건: 목표 금액 (탑다운)",min:2,opts:[
+    {k:"cut",label:"목표",vals:[500,900,1500],fmt:v=>v+"원"},{k:"rd",label:"최대",vals:[15,25],fmt:v=>v+"판"}],
   keys:["🚌 색깔 줄 = 돈 (아래일수록 비쌈) · 버스 문 = 탑승 · 탑승자 ",{k:"grab"}," 출발 (출발비) · 아래로 걸으면 하차 · ",{k:"shove"}," 아이템/밀치기"]},{key:"bus",td:true,
   cfg:{spd:.72},
   make(R){return busMap(R)},arena(){return tdMap()},
   start(){const M=tdMap(),ps=allPeers(),bank={};for(const p of ps)bank[p]=0;
-    G.bus={pd:[],r:0,R:[15,25].includes(G.opt.rd)?G.opt.rd:25,cut:[900,1500].includes(G.opt.cut)?G.opt.cut:900,bc:[],tr:[],mn:[],ban:[],bank,cur:{},on:[],dead:[],un:{},arm:{},ck:{},sk:{},ds:{},iv:{},ov:0,
+    G.bus={pd:[],r:0,R:[15,25].includes(G.opt.rd)?G.opt.rd:25,cut:[500,900,1500].includes(G.opt.cut)?G.opt.cut:500,bc:[],tr:[],mn:[],ban:[],bank,cur:{},on:[],dead:[],un:{},arm:{},ck:{},sk:{},ds:{},iv:{},ov:0,
       ph:"shop",t0:G.st,t1:0,se:G.st,bx:BUS.BX,by:BUS.BY,c0:80,ev:"",evs:[],act:{},nx:{},nid:1,fx:null,last:null,mv:null};busRide(G.bus,G.st)},
   host(){const s=G.bus,now=nowMs();if(!s||now<G.st)return;const ps=allPeers();
     for(const p of ps){if(s.bank[p]==null)s.bank[p]=0}

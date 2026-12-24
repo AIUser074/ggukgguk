@@ -3,7 +3,7 @@
 // A mode opts in with td:true in its hooks plus make(R) (builds the map from the round seed).
 // Optional hooks: cfg {spd,slide,r,bump,dcd}, lock(now), speed(), color(peer), under(c), above(c), hidden(c), dark()
 XKEYS.push("hd","bp","zb","pn");XTOPICS.push("hcatch","zbite","paint","spot");
-Object.assign(XOPT,{ht:60,zt:60,pt2:40});G.opt=Object.assign({},XOPT,G.opt);
+Object.assign(XOPT,{ht:60,zt:45,pt2:40});G.opt=Object.assign({},XOPT,G.opt);
 const FR=17,TD_GRAV=1500;
 function tdOn(){const h=XT[G.m];return !!(h&&h.td&&G.ph!=="free")}
 function tdMap(){const h=XT[G.m];const key=G.sd+"/"+G.ms;if(!xtL.M||xtL.Ms!==key){const M=h.make(rng((G.sd||1)*7+11));
@@ -336,7 +336,7 @@ function addSpots(M){ // keep spots whose front is reachable
   M.spots=(M.spots||[]).filter(sp=>tdFree(M,sp.x,sp.y,FR+2));M.spots.forEach((sp,i)=>{sp.k=i;if(sp.ref)sp.ref.sk=i});return M}
 
 // ================= 🔦 숨바꼭질 =================
-const hideT=()=>[45,60,90].includes(G.opt.ht)?G.opt.ht:60,HIDE_LEAD=12000,HIDE_PING=20000;
+const hideT=()=>[45,60,90].includes(G.opt.ht)?G.opt.ht:60,HIDE_LEAD=12000,HIDE_PING=20000,HIDE_SHOW=2600;
 function makeHouse(R){
   const C=Math.max(4,Math.round(5.2*mapS())),Rw=Math.max(3,Math.round(3.8*mapS())),cw=540,ch=450,T=24,w=C*cw,h=Rw*ch,walls=[],rocks=[],spots=[],rooms=[];
   const WC={top:"#b8a4d8",side:"#5a4878"};
@@ -371,7 +371,7 @@ function hideOver(s,alive,hiders){const ps=allPeers(),sks=s.sk.filter(p=>ps.incl
     cg=caught.map(p=>({n:peerName(p),v:`${secs((G.ot[p]||0)-HIDE_LEAD)}초 버팀`}));
   if(won)L.push(...sk,...cg);else L.push(...hid,...cg,...sk);
   hostEnd(L,won?"🔦 술래 승리 · 전원 발견":`🙈 숨은 사람 승리! (${alive.length}명)`)}
-function hidePinging(s){const e=Date.now()-s.he;return e>0&&e%HIDE_PING<1600&&e>=HIDE_PING}
+function hidePinging(s){const e=Date.now()-s.he;return e>0&&e%HIDE_PING<HIDE_SHOW&&e>=HIDE_PING}
 addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고 찾기 (탑다운)",min:2,elim:true,
   opts:[{k:"ht",label:"찾는 시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🔦 WASD 이동 · 숨을 곳 앞에서 ",{k:"grab"}," 숨기 / 열어보기"]},{key:"hd",td:true,
   spot:{st:()=>G.hd,canHide:p=>{const s=G.hd;return!!s&&!s.sk.includes(p)&&!G.out.includes(p)},canSearch:p=>{const s=G.hd;return!!s&&s.sk.includes(p)&&Date.now()>=s.he},
@@ -396,7 +396,7 @@ addMode("hide",{name:"숨바꼭질",icon:"🔦",desc:"캄캄한 집에서 숨고
     if(!playing()||!s.sk.includes(myPeer)||Date.now()<s.he||now-xtReq<200)return;const f=feet(me.x,me.y);
     for(const [p,o] of others){if(s.sk.includes(p)||isOut(p)||isHid(p))continue;const g=feet(o.dx,o.dy);if(Math.hypot(f.x-g.x,f.y-g.y)<FR*2+12){xtReq=now;toHost("hcatch",{t:p});break}}},
   post(t){const s=G.hd;if(!s||G.ph!=="play")return;const sk=s.sk.includes(myPeer);
-    if(hidePinging(s)&&(sk||isOut(myPeer))){const e=(Date.now()-s.he)%HIDE_PING/1600;
+    if(hidePinging(s)&&(sk||isOut(myPeer))){const e=(Date.now()-s.he)%HIDE_PING/HIDE_SHOW;
       for(const p of allPeers()){if(s.sk.includes(p)||isOut(p))continue;const q=posOf(p);if(!q)continue;const x=q.x+PW/2-camX,y=q.y+PH-camY-20;
         ctx.strokeStyle=`rgba(255,207,61,${1-e})`;ctx.lineWidth=5;for(const k of [0,.35]){ctx.beginPath();ctx.arc(x,y,20+(e+k)%1*120,0,7);ctx.stroke()}
         const cx=clamp(x,30,W-30),cy=clamp(y,90,H-60);if(cx!==x||cy!==y){ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.arc(cx,cy,10,0,7);ctx.fill()}}}},
@@ -441,7 +441,9 @@ addMode("bumper",{name:"범퍼카",icon:"🚗",desc:"링 밖으로 밀어내기 
 });
 
 // ================= 🧟 좀비 술래 =================
-const zT=()=>[45,60,90].includes(G.opt.zt)?G.opt.zt:60,Z_LEAD=3000;
+const zT=()=>[45,60,90].includes(G.opt.zt)?G.opt.zt:45,Z_LEAD=3000;
+// zombies shamble: slower than people, so running works — corners, numbers and lunges are what catch you
+const ZB={SPD:.8,DCD:4000,BT:2000};
 const isZ=p=>!!(G.zb&&G.zb.z&&p in G.zb.z);
 function makeTown(R){
   const C=Math.max(3,Math.round(4*mapS())),Rw=Math.max(2,Math.round(3*mapS())),cw=520,ch=460,w=C*cw,h=Rw*ch,walls=[],rocks=[],roofs=["#c0504a","#4a7ac0","#c09a4a","#6a5a9a","#4a9a7a"];
@@ -466,7 +468,7 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"좀비 감염 · 끝까
   opts:[{k:"zt",label:"시간",vals:[45,60,90],fmt:v=>v+"초"}],keys:["🧟 WASD 이동 · ",{k:"grab"}," 대시 · 숨을 곳에 숨기(8초) · ",{k:"shove"}," 밀치기"]},{key:"zb",td:true,
   spot:{st:()=>G.zb,canHide:p=>!!G.zb&&!isZ(p),canSearch:p=>!!G.zb&&isZ(p)&&Date.now()>=G.st+Z_LEAD,
     found(t,by,now){const s=G.zb;if(t in s.z)return;s.z[t]=now-G.st;s.bt[t]=now+1500;s.ev={by,t,at:now}},maxIn:8000},
-  cfg:{dcd:()=>isZ(myPeer)?2600:1500},
+  cfg:{dcd:()=>isZ(myPeer)?ZB.DCD:1500},
   make:makeTown,arena(){return tdMap()},
   start(){G.st=Math.min(G.st,Date.now()+300);
     const ps=shuffled(allPeers()),k=ps.length>=7?2:1,z={};ps.slice(0,k).forEach(p=>z[p]=0);G.zb={z,z0:ps.slice(0,k),bt:{},end:G.st+zT()*1000,ev:null,occ:{}}},
@@ -474,10 +476,10 @@ addMode("zombie",{name:"좀비 술래",icon:"🧟",desc:"좀비 감염 · 끝까
     if(!ps.some(p=>p in s.z)){const pick=ps[Math.floor(Math.random()*ps.length)];if(pick){s.z[pick]=Date.now()-G.st;s.z0.push(pick)}}
     const humans=ps.filter(p=>!(p in s.z));if(!humans.length||Date.now()>=s.end)zbOver(s,humans)},
   on(topic,from,d){const s=G.zb,now=Date.now();if(topic==="spot"&&s)return spotHost(s,XT.zombie.spot,from,d);if(topic!=="zbite"||!s||now<G.st+Z_LEAD||!(from in s.z))return;const t=String(d.t||"");
-    if(t in s.z||!allPeers().includes(t)||now<(s.bt[from]||0)||isHid(t))return;s.z[t]=now-G.st;s.bt[t]=now+1500;s.ev={by:from,t,at:now}},
+    if(t in s.z||!allPeers().includes(t)||now<(s.bt[from]||0)||isHid(t))return;s.z[t]=now-G.st;s.bt[t]=now+ZB.BT;s.bt[from]=now+ZB.BT*.6;s.ev={by:from,t,at:now}},
   round(){const M=tdMap();placeMe(tdSpawn(M))},
   lock(){const s=G.zb;if(!s||!isZ(myPeer))return false;const now=Date.now();return(s.z0.includes(myPeer)&&now<G.st+Z_LEAD)||now<(s.bt[myPeer]||0)},
-  speed(){return isZ(myPeer)?1.08:1},
+  speed(){return isZ(myPeer)?ZB.SPD:1},
   color(p){return isZ(p)?"#93c47d":null},
   zom(p){return isZ(p)},
   // a couple of flies buzzing around a zombie's head

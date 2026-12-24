@@ -136,7 +136,8 @@ function tdNear(M,x,y){for(let r=0;r<900;r+=24)for(let k=0;k<16;k++){const a=k/1
 // which map a round gets: a theme by seed (some keep the hand-made house/town in the mix)
 const HIDE_MAPS=["house0","house","school","hospital","dungeon","mart","ship"],ZOMBIE_MAPS=["town","school","hospital","dungeon","mart","ship"];
 function pickMap(list,R,big){const id=list[Math.floor(R()*list.length)];return id==="house0"?makeHouse(R):id==="town"?makeTown(R):genMap(R,id,big)}
-XT.hide.make=R=>pickMap(HIDE_MAPS,R,true);XT.zombie.make=R=>pickMap(ZOMBIE_MAPS,R);
+// one seeker can't cover a mansion: up to 4 players hide in the small version
+XT.hide.make=R=>pickMap(HIDE_MAPS,R,mapS()>.9);XT.zombie.make=R=>pickMap(ZOMBIE_MAPS,R);
 XT.hide.round=function(){const M=tdMap(),s=G.hd;const sk=s&&s.sk.includes(myPeer);placeMe(sk?tdNear(M,M.w/2,M.h/2):tdSpawn(M))};
 // the map's theme name pops up at the start of the round
 const _drawHudG=drawHud;

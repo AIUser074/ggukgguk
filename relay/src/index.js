@@ -46,6 +46,11 @@ export default {
 const MAX_MSG = 4096, MAX_PEERS = 24;
 
 export class Room extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    // the object is evicted while sockets sleep: remember the last round seen, or a tab parked on the results screen logs the same end over and over
+    this.ctx.blockConcurrencyWhile(async () => { const x = await this.ctx.storage.get("g"); if (x) { this.g = x.g; this.gT = x.gT; } });
+  }
   // room settings, Among Us style: the one who makes it names it, caps the head count and may lock it with a password.
   // They live while anyone is in; when the room empties it forgets them (the code can be reused as a fresh room).
   async cfgGet() {
@@ -170,7 +175,7 @@ export class Room extends DurableObject {
       if (a.p && a.p.n && !a.gone) { a.gone = 1; this.log(a, "leave", { n: name(a.p.n), sec: Math.round((Date.now() - (a.t0 || Date.now())) / 1000), left: this.ctx.getWebSockets().length - 1 }); }
     }
     const n = this.ctx.getWebSockets().filter(w => w !== ws && w.readyState === 1).length;
-    if (!n) { this.cfg = null; this.ctx.waitUntil(this.ctx.storage.delete(["pw", "cfg"]).catch(() => {})); }
+    if (!n) { this.cfg = null; this.g = null; this.ctx.waitUntil(this.ctx.storage.delete(["pw", "cfg", "g"]).catch(() => {})); }
     else this.cfgGet().then(cfg => this.broadcast(JSON.stringify({ t: "cfg", cfg: this.pub(cfg, ws) }), ws)).catch(() => {});
     this.report(true, n).catch(() => {});
   }
@@ -198,6 +203,7 @@ export class Room extends DurableObject {
         this.log(a, "end", { m: G.m, r: G.r, sec: this.gT ? Math.round((Date.now() - this.gT) / 1000) : null, title: rt, res: l, pt: ptOf(G) });
       }
       this.g = { r: G.r, ph: G.ph, m: G.m, rt: G.ph === "end" && G.res ? String(G.res.t || "").slice(0, 60) : "" };
+      if (["r", "ph", "m", "rt"].some(k => this.g[k] !== g0[k])) this.ctx.waitUntil(this.ctx.storage.put("g", { g: this.g, gT: this.gT || 0 }).catch(() => {}));
     }
   }
   log(a, kind, data) {

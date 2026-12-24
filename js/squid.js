@@ -92,6 +92,8 @@ function smDoors(M,s){const key=s?(s.ph==="find"?"o"+s.open.join(","):"c"):"c";i
   for(let k=0;k<10;k++){if(s&&s.ph==="find"&&s.open.includes(k))continue;const r=smRoom(k),y=r.top?SM.RD-16:1240-SM.RD;M.walls.push({x:r.dx-SM.DOOR/2,y,w:SM.DOOR,h:16,z:44,top:"#5a2a3a",side:"#3a1a2a",door:1,k})}M.grid=null}
 function smPick(n){const c=[2,3,4,1].filter(N=>N<n);let N=c.find(x=>n%x)||c[0]||1;if(c.length>1&&Math.random()<.5){const alt=c.filter(x=>n%x);if(alt.length)N=alt[Math.floor(Math.random()*alt.length)]}
   const K=clamp(Math.floor((n-1)/N),1,10),ids=shuffled([0,1,2,3,4,5,6,7,8,9]).slice(0,K);return{N,open:ids}}
+// too many in a room: whoever came in first keeps the place (shove them out and the queue moves up)
+function smQueue(s,L){const t=p=>s.en&&s.en[p]?s.en[p].t:1e15;return L.slice().sort((a,b)=>t(a)-t(b)||(a<b?-1:1))}
 function smOccupants(){const o={};for(const p of sqAlive()){const f=ffeet(p);if(!f)continue;const k=smRoomOf(f);if(k>=0)(o[k]||(o[k]=[])).push(p)}return o}
 addMode("sqmingle",{name:"짝짓기",icon:"💃",desc:"발표 인원수대로 방 들어가기 (탑다운)",min:2,elim:true,opts:[],
   keys:["💃 숫자만큼 모여서 방에 쏙! 넘치면 ",{k:"shove"}," 밀어내기 · ",{k:"grab"}," 대시"]},{key:"sm",td:true,
@@ -99,9 +101,10 @@ addMode("sqmingle",{name:"짝짓기",icon:"💃",desc:"발표 인원수대로 �
   cfg:{spd:.78,dcd:()=>1500},
   start(){const now=G.st;G.sm={ph:"spin",ps:now,pe:now+6000,N:0,open:[],rd:1,ev:null,res:null}},
   host(){const s=G.sm,now=nowMs();if(!s||now<G.st)return;
-    if(s.ph==="spin"&&now>=s.pe){const al=sqAlive(),p=smPick(al.length);Object.assign(s,{ph:"find",N:p.N,open:p.open,pe:now+(al.length>4?11000:9000)})}
+    if(s.ph==="find"){const en=s.en;for(const p of sqAlive()){const f=ffeet(p),k=f?smRoomOf(f):-1;if(k<0)delete en[p];else if(!en[p]||en[p].k!==k)en[p]={k,t:now}}}
+    if(s.ph==="spin"&&now>=s.pe){const al=sqAlive(),p=smPick(al.length);Object.assign(s,{ph:"find",en:{},N:p.N,open:p.open,pe:now+(al.length>4?11000:9000)})}
     else if(s.ph==="find"&&now>=s.pe){s.ph="shut";s.pe=now+500}
-    else if(s.ph==="shut"&&now>=s.pe){const occ=smOccupants(),safe=[];for(const k of s.open)if(occ[k]&&occ[k].length===s.N)safe.push(...occ[k]);
+    else if(s.ph==="shut"&&now>=s.pe){const occ=smOccupants(),safe=[];for(const k of s.open)if(occ[k]&&occ[k].length>=s.N)safe.push(...smQueue(s,occ[k]).slice(0,s.N));
       const dead=sqAlive().filter(p=>!safe.includes(p));for(const p of dead){G.out.push(p);G.ot[p]=now-G.st}
       s.res={safe,dead,at:now};s.ph="res";s.pe=now+2600}
     else if(s.ph==="res"&&now>=s.pe){const al=sqAlive();if(al.length<=1||s.rd>=2){const out=G.out.slice().reverse();
@@ -117,7 +120,7 @@ addMode("sqmingle",{name:"짝짓기",icon:"💃",desc:"발표 인원수대로 �
     for(let k=0;k<10;k++){const r=smRoom(k),op=s.ph==="find"&&s.open.includes(k),ly=r.top?SM.RD+14:1240-SM.RD-30;ctx.fillStyle="#000";ctx.beginPath();ctx.arc(r.dx,ly,11,0,7);ctx.fill();
       ctx.fillStyle=op?(Math.floor(t*6)%2?"#5ef0c0":"#3ac090"):s.ph==="find"?"#5a2a3a":"#ff5a6e";ctx.beginPath();ctx.arc(r.dx,ly,8,0,7);ctx.fill();
       ctx.textAlign="center";outlined(ctx,String(k+1),r.x+r.w/2,r.top?r.y+44:r.y+r.h-20,"rgba(90,40,60,.5)",40,FONT_D,0);
-      if(s.ph==="find"&&op){const n=(smOccupants()[k]||[]).length;outlined(ctx,`${n}/${s.N}`,r.dx,r.top?SM.RD+52:1240-SM.RD-50,n===s.N?"#5ef0c0":n>s.N?"#ff5a6e":"#fff",22,FONT_D,5)}}
+      if(s.ph==="find"&&op){const n=(smOccupants()[k]||[]).length;outlined(ctx,`${n}/${s.N}`,r.dx,r.top?SM.RD+52:1240-SM.RD-50,n>=s.N?"#5ef0c0":"#fff",22,FONT_D,5)}}
     ctx.textAlign="center";const cy=M.cy;if(s.N&&s.ph!=="spin")outlined(ctx,String(s.N),SM.CX,cy+24,"#ff4a7a",70,FONT_D,8);else{ctx.font=`44px ${FONT_D}`;ctx.fillText("🎵",SM.CX,cy+16)}},
   overlay(){const s=G.sm;if(!s)return;const now=nowMs();ctx.textAlign="left";outlined(ctx,`💃 ${s.rd}라운드 · 생존 ${sqAlive().length}명`,16,36,"#f4eefc",22);
     ctx.textAlign="center";
@@ -127,7 +130,7 @@ addMode("sqmingle",{name:"짝짓기",icon:"💃",desc:"발표 인원수대로 �
     else if(s.res)outlined(ctx,s.res.safe.includes(myPeer)?"살았다!":isOut(myPeer)?"탈락...":"",W/2,90,s.res.safe.includes(myPeer)?"#5ef0c0":"#ff5a6e",56,FONT_D,9);
     if(isOut(myPeer))hint("👻 구경 중","#a99cc8");
     else if(s.ph==="spin")hint("숫자 발표 후 초록 불 방으로");
-    else if(s.ph==="find"){const k=smRoomOf(feet(me.x,me.y)),n=k>=0?(smOccupants()[k]||[]).length:0;hint(k<0?`초록 불 방에 딱 ${s.N}명!`:!s.open.includes(k)?"여긴 닫힌 방!":n===s.N?"인원 딱 맞음":n>s.N?["인원 초과 ",{k:"shove"}," 로 밀어내"]:`${s.N-n}명 부족`,k>=0&&n===s.N?"#5ef0c0":"#ffcf3d")}}
+    else if(s.ph==="find"){const k=smRoomOf(feet(me.x,me.y)),oc=k>=0?smOccupants()[k]||[]:[],n=oc.length,inQ=n>=s.N&&smQueue(s,oc).indexOf(myPeer)<s.N;hint(k<0?`초록 불 방에 딱 ${s.N}명!`:!s.open.includes(k)?"여긴 닫힌 방!":inQ?"자리 확보":n>=s.N?["정원 초과 · 먼저 온 사람 우선 · ",{k:"shove"}," 밀어내기"]:`${s.N-n}명 부족`,k>=0&&inQ?"#5ef0c0":"#ffcf3d")}}
 });
 
 // ================= 🥛 유리다리 (탑다운): hop tile to tile; one of each pair may be fake; walk off the edge and you fall =================
@@ -138,6 +141,11 @@ function sgTile(g,i,side){const y=g.startTop-65-SG.TH-i*SG.SP,x=side?640+SG.GX/2
 function sgSurf(f,s){const g=sgGeo(s.N),inR=r=>f.x>r.x-4&&f.x<r.x+r.w+4&&f.y>r.y-4&&f.y<r.y+r.h+4;
   if(f.y>=g.startTop-4&&f.x>340&&f.x<940)return{k:"start"};if(f.y<=g.fin+4&&f.x>340&&f.x<940)return{k:"fin"};
   for(let i=0;i<s.N;i++)for(const side of [0,1]){const id=i*2+side;if(s.b.includes(id))continue;if(inR(sgTile(g,i,side)))return{k:"tile",i,side,id}}return null}
+// nobody strolls off an edge: walking stops at the rim (a shove still throws you off), and a landing just short of a tile is caught by the fingertips
+const SG_GRIP=30;
+function sgNear(f,s){const g=sgGeo(s.N),L=[{x:340,y:g.startTop,w:600,h:SG.BRIDGE},{x:340,y:0,w:600,h:g.fin}];for(let i=0;i<s.N;i++)for(const d of [0,1])if(!s.b.includes(i*2+d))L.push(sgTile(g,i,d));
+  let b=null,bd=SG_GRIP;for(const r of L){const x=clamp(f.x,r.x+3,r.x+r.w-3),y=clamp(f.y,r.y+3,r.y+r.h-3),d=Math.hypot(x-f.x,y-f.y);if(d<bd){bd=d;b={x,y}}}return b}
+function sgHold(p){me.x=p.x-PW/2;me.y=p.y-PH+8;me.vx=me.vy=0;return feet(me.x,me.y)}
 function makeGlass(){const s=G.sg||{N:6},g=sgGeo(s.N);
   return{id:"glass2",w:W,h:g.h,walls:[],rocks:[],noDark:1,void:"#05040c",
     floor(t){const S=G.sg||s,gg=sgGeo(S.N);const grd=ctx.createLinearGradient(0,camY,0,camY+H);grd.addColorStop(0,"#07061a");grd.addColorStop(1,"#02020a");ctx.fillStyle=grd;ctx.fillRect(0,0,W,gg.h);
@@ -167,13 +175,14 @@ addMode("sqglass",{name:"유리다리 (탑다운)",icon:"🥛",desc:"가짜 유�
     if(topic==="sgb"&&s.fk[i]===side&&!s.b.includes(id))s.b.push(id);
     if(topic==="sgo"&&s.fk[i]!==side&&!s.ok.includes(id))s.ok.push(id);
     if(topic==="sgf"&&!s.fin.includes(from)&&!G.out.includes(from))s.fin.push(from)},
-  round(){const g=sgGeo(G.sg?G.sg.N:6),ps=sqAlive().sort(),i=Math.max(0,ps.indexOf(myPeer));xtL.M=null;placeMe({x:400+((i*97)%480)-PW/2,y:g.startTop+90+((i*53)%110)-PH+8})},
+  round(){me._sgP=null;me._sgA=0;const g=sgGeo(G.sg?G.sg.N:6),ps=sqAlive().sort(),i=Math.max(0,ps.indexOf(myPeer));xtL.M=null;placeMe({x:400+((i*97)%480)-PW/2,y:g.startTop+90+((i*53)%110)-PH+8})},
   act(){jumpQueued=true;return true},
   btn(){return"점프"},
   tick(dt,now){const s=G.sg;if(!s)return;const M=tdMap();if(M.h!==sgGeo(s.N).h){xtL.M=null;tdMap()}
     if(s.b.length!==xtL.nb){if(s.b.length>(xtL.nb|0))sfx2("boom",.35);xtL.nb=s.b.length}
-    if(!playing()||isOut(myPeer)||s.fin.includes(myPeer)||(me.z||0)>1)return;const f=feet(me.x,me.y),u=sgSurf(f,s);
-    if(!u){sqFall(f);return}
+    if(!playing()||isOut(myPeer)||s.fin.includes(myPeer))return;if((me.z||0)>1){me._sgA=1;return}let f=feet(me.x,me.y),u=sgSurf(f,s);
+    if(!u&&me.s!=="tumble"){const q=me._sgA?sgNear(f,s):me._sgP;if(q){f=sgHold(q);u=sgSurf(f,s)}}
+    if(!u){sqFall(f);return}me._sgA=0;me._sgP={x:f.x,y:f.y};
     if(u.k==="tile"){if(s.fk[u.i]===u.side){if(performance.now()-xtReq>400){toHost("sgb",{i:u.id});popup(f.x,f.y-60,"와장창!","#bfeaff");stars(f.x,f.y-10);sqFall(f,"으아아악~")}}
       else if(!s.ok.includes(u.id)&&me._okq!==u.id){me._okq=u.id;toHost("sgo",{i:u.id})}}
     if(u.k==="fin"&&now-(me._fq||0)>600){me._fq=now;toHost("sgf",{});confetti(f.x,f.y-20)}},

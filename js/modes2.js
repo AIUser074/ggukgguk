@@ -139,6 +139,8 @@ addMode("bomber",{name:"물풍선",icon:"💧",desc:"물풍선 배틀 · 최후�
 });
 
 // ================= 🌸 무궁화꽃이 피었습니다 =================
+// MG_GRACE: hearing the last syllable, letting go of the key and the network each take time; only movement after that counts
+const MG_GRACE=500;
 const MG_SYL="무궁화꽃이피었습니다".split(""),MG_COST=12,MG_REGEN=24,MG_IDLE=2200,MG_TOP={x:640,y:170};
 function makeField(R){const w=1280,h=2600,rocks=[];
   for(let k=0;k<16;k++){const x=120+R()*(w-240),y=520+R()*(h-900);if(rocks.some(r=>Math.hypot(r.x-x,r.y-y)<200))continue;rocks.push({x,y,r:24,tree:1})}
@@ -164,7 +166,7 @@ addMode("rlgl",{name:"무궁화꽃",icon:"🌸",desc:"술래가 볼 때 움직�
     // a stalling it gets nudged: no chant for 2.2 s and the next syllable comes out by itself
     if(!doll&&s.ph==="c"&&now-(s.lc||G.st)>MG_IDLE){s.lc=now;s.idx++;s.ev={k:"s",i:s.idx,at:now};if(s.idx>=MG_SYL.length){s.ph="l";s.ls=now;s.le=now+1500+Math.random()*1100}}
     const run=ps.filter(p=>p!==s.it&&!G.out.includes(p)&&!s.pz.includes(p));
-    if(s.ph==="l"){if(now>s.ls+220){for(const p of run){const v=p===myPeer?Math.hypot(me.vx,me.vy):(o=>o?Math.hypot(+o.p.vx||0,+o.p.vy||0):0)(others.get(p));
+    if(s.ph==="l"){if(now>s.ls+MG_GRACE){for(const p of run){const v=p===myPeer?Math.hypot(me.vx,me.vy):(o=>o?Math.hypot(+o.p.vx||0,+o.p.vy||0):0)(others.get(p));
         if(v>28){G.out.push(p);G.ot[p]=now-G.st;G.ex={p,at:now,k:"fall"};s.ev={k:"o",t:p,at:now}}}}
       if(now>=s.le){s.ph="c";s.idx=0;s.seq++;s.lc=now;s.dn=now+500+Math.random()*700}}
     if(doll&&now>=s.end&&run.length){s.to=run.slice();for(const p of run){G.out.push(p);G.ot[p]=now-G.st}}
