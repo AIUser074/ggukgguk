@@ -27,7 +27,7 @@ function drawPlatforms(t){
     if(p.y-camY>H+40||p.y+p.h-camY<-160)continue;
     if(ar){const ax=p.cx??p.x;if(ax>camX+W+40||ax+p.w<camX-40)continue;if(drawArenaPlat(p,ax,p.y,t))continue}
     if(p.ground){
-      const gc={soccer:["#1f4a2e","#7be07a"],hoops:["#6b3d22","#e0a35a"],dodge:["#3b2f1d","#c9b58a"]}[G.m]||(G.m==="race"&&RACE_TH[raceTheme()].gnd)||["#1c1538","#5ef0c0"];
+      const gc={soccer:["#1f4a2e","#7be07a"],hoops:["#6b3d22","#e0a35a"],dodge:["#3b2f1d","#c9b58a"]}[G.m]||(isRc()&&RACE_TH[raceTheme()].gnd)||["#1c1538","#5ef0c0"];
       ctx.fillStyle=gc[0];ctx.fillRect(p.x,p.y,p.w,p.h+400);ctx.fillStyle=gc[1];ctx.fillRect(p.x,p.y,p.w,6);continue}
     if(p.finish){
       ctx.fillStyle="#000";roundRect(ctx,p.x,p.y+4,p.w,p.h,8);ctx.fill();
@@ -49,7 +49,8 @@ function drawPlatforms(t){
     let x=p.cx??p.x,y=p.y;
     if(p.broken){ctx.strokeStyle="rgba(201,181,138,.35)";ctx.setLineDash([6,6]);ctx.lineWidth=2;roundRect(ctx,x,y,p.w,p.h,8);ctx.stroke();ctx.setLineDash([]);continue}
     if(p.cr)x+=Math.sin(now/18)*3;
-    let top={race:p.ice?"#bfe8ff":p.cv?"#ff8ad8":RACE_TH[raceTheme()].top,hoops:"#e0a35a",bomb:"#ff8ad8",crown:"#ffcf3d",sumo:"#7be07a"}[G.m]||"#ffcf3d";
+    const rTop=isRc()?p.ice?"#bfe8ff":p.cv?"#ff8ad8":RACE_TH[raceTheme()].top:"";
+    let top={race:rTop,tt:rTop,hoops:"#e0a35a",bomb:"#ff8ad8",crown:"#ffcf3d",sumo:"#7be07a"}[G.m]||"#ffcf3d";
     if(p.mv)top="#6ea8ff";else if(p.crumble)top="#c9b58a";else if(p.cp)top="#ffcf3d";else if(p.spring)top="#ff9a4d";
     if(p.spring){
       const sq=now-(p.boing||0)<150?6:0;
@@ -70,7 +71,7 @@ function drawPlatforms(t){
       ctx.fillStyle=on?"#5ef0c0":"#a99cc8";ctx.beginPath();ctx.moveTo(x+24,y-56);ctx.lineTo(x+58,y-46);ctx.lineTo(x+24,y-36);ctx.fill();
     }
   }
-  if(G.m==="race")for(const it of ITEMS){
+  if(isRc())for(const it of G.m==="tt"?TT.items:ITEMS){
     if(now<it.back||it.y-camY>H+40||it.y-camY<-40)continue;
     const yy=it.y+Math.sin(t*3+it.x)*5;
     ctx.fillStyle="#000";ctx.beginPath();ctx.arc(it.x,yy,17,0,7);ctx.fill();
@@ -416,7 +417,7 @@ function render(t,now){
   const team=p=>MODES[G.m]&&MODES[G.m].team&&G.tm?G.tm[p]:undefined;
   const bombHd=G.m==="bomb"&&G.bomb&&playing()?G.bomb.hd:null,crownHd=G.m==="crown"&&G.crown?G.crown.hd:null;
   const iAmOut=isOut(myPeer);
-  for(const [peer,o] of others){const p=o.p;const mine=me.holding===peer;if(peerStale(peer)&&!mine)continue;if(!iAmOut&&isOut(peer)&&!mine)continue; // ghosts are only seen by other ghosts
+  for(const [peer,o] of others){const p=o.p;const mine=me.holding===peer;if(peerStale(peer)&&!mine)continue;if(G.m==="tt"&&(p.tt!==TT.th||(typeof isBot==="function"&&isBot(peer))))continue;if(!iAmOut&&isOut(peer)&&!mine)continue; // ghosts are only seen by other ghosts
     list.push({x:mine?me.x:o.dx,y:mine?me.y-PH+6:o.dy,f:p.f,s:mine?"held":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
       moving:Math.abs(p.x-o.dx)>2||Math.abs(+p.vx||0)>40,im:p.im,vy:+p.vy||0,og:p.og,sp:shoveAge(o,p),team:team(peer),z:p.s==="held"||mine?1:0,ghost:isOut(peer),host:peer===hostPeer,bomb:bombHd===peer,crown:crownHd===peer,peer})}
   if(dummy)list.push({x:dummy.x,y:dummy.y,f:dummy.f,s:dummy.s,color:dummy.color,hat:0,eye:1,name:"허수아비",moving:Math.abs(dummy.vx)>20,im:now<(dummy.immune||0),z:dummy.s==="held"?1:0});
@@ -424,7 +425,7 @@ function render(t,now){
     shove:now-(me.shoveT||0)<160,im:now<(me.immune||0),team:team(myPeer),z:me.s==="held"?1:2,ghost:isOut(myPeer),host:isHost&&others.size>0,bomb:bombHd===myPeer,crown:crownHd===myPeer});
   list.sort((a,b)=>(a.ghost?-1:0)-(b.ghost?-1:0)||a.z-b.z);
   spreadLabels(list);
-  for(const c of list)drawChar(ctx,c,t);
+  for(const c of list){if(G.m==="tt"&&!c.isMe)ttFaint(c,t,.5);else drawChar(ctx,c,t)}
   if(G.m==="soccer"||G.m==="hoops")drawBall(t);
   if(G.m==="hoops")drawAim();
   if(G.m==="dodge")drawPoops();

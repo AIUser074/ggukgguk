@@ -29,6 +29,14 @@ export default {
       const r = await env.LOGS.get(env.LOGS.idFromName("main")).fetch("https://log/purge" + url.search, { method: "POST" });
       return new Response(r.body, { status: r.status, headers: cors });
     }
+    // weekly time-trial boards: GET /board?g=race&k=<week.track.sig>&d=<device> · POST /score · GET /ghost (the leader's run)
+    if (url.pathname === "/board" || url.pathname === "/score" || url.pathname === "/ghost") {
+      const cors = { "access-control-allow-origin": "*", "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+      if (url.pathname === "/score" && req.method !== "POST") return new Response('{"error":"method"}', { status: 405, headers: cors });
+      if (+(req.headers.get("content-length") || 0) > 9000) return new Response('{"error":"big"}', { status: 413, headers: cors });
+      const r = await env.LOGS.get(env.LOGS.idFromName("main")).fetch("https://log" + url.pathname + url.search, req.method === "POST" ? { method: "POST", body: (await req.text()).slice(0, 9000) } : {});
+      return new Response(r.body, { status: r.status, headers: cors });
+    }
     if (url.pathname === "/rooms") {
       const r = await env.LIST.get(env.LIST.idFromName("list")).fetch("https://list/get");
       return new Response(r.body, { headers: { "access-control-allow-origin": "*", "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -247,12 +255,40 @@ export class RoomList extends DurableObject {
   }
 }
 
+const weekNow = t => Math.floor(((t ?? Date.now()) / 864e5 + 9 / 24 + 3) / 7); // Monday 00:00 Korea time
 export class LogStore extends DurableObject {
+  async score(url, req, sql) {
+    const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200 }), q = url.searchParams;
+    let b = null; if (url.pathname === "/score") { try { b = JSON.parse(await req.text()); } catch (e) {} if (!b || typeof b !== "object") return J({ error: "bad" }, 400); }
+    const g = String(b ? b.g : q.get("g")), k0 = String(b ? b.k : q.get("k")), d = String((b ? b.d : q.get("d")) || ""), test = (b ? b.t : q.get("t")) ? "t:" : "";
+    if (!["race"].includes(g) || !/^\d{3,5}\.[0-9]\.[a-z0-9]{1,8}$/.test(k0)) return J({ error: "bad" }, 400);
+    const k = test + g + ":" + k0;
+    if (url.pathname === "/ghost") { const r = [...sql.exec("SELECT n, c, ms, gh FROM score WHERE k = ? ORDER BY ms, ts LIMIT 1", k)][0]; return J(r || {}); }
+    let best = false;
+    if (b) {
+      const now = Date.now(), ms = Math.round(+b.ms), gh = String(b.gh || ""), wk = +k0.split(".")[0];
+      if (wk !== weekNow(now) && wk !== weekNow(now - 6e5)) return J({ error: "week", wk: weekNow(now) }, 409);
+      if (!/^[A-Za-z0-9]{12,40}$/.test(d) || !(ms >= 7000 && ms <= 6e5)) return J({ error: "bad" }, 400);
+      // the run comes with its own path, 4 letters every 0.1 s: its length has to match the time
+      if (!/^[A-Za-z0-9_-]*$/.test(gh) || gh.length > 4800 || gh.length % 4 || (ms < 118000 && Math.abs(gh.length / 4 - ms / 100) > 4)) return J({ error: "run" }, 400);
+      const old = [...sql.exec("SELECT ms, ts FROM score WHERE k = ? AND d = ?", k, d)][0];
+      if (!old && [...sql.exec("SELECT COUNT(*) AS n FROM score WHERE k = ?", k)][0].n >= 2000) return J({ error: "full" }, 429);
+      if (!old || ms < old.ms) { best = true; sql.exec("INSERT OR REPLACE INTO score VALUES (?, ?, ?, ?, ?, ?, ?)", k, d, clean(b.n) || "익명", /^#[0-9a-f]{6}$/i.test(b.c) ? b.c : "#ffcf3d", ms, gh, now); }
+      if (Math.random() < 0.05) { sql.exec("DELETE FROM score WHERE ts < ?", now - KEEP_MS); sql.exec("DELETE FROM score WHERE k LIKE 't:%' AND ts < ?", now - 864e5); }
+    }
+    const top = [...sql.exec("SELECT d, n, c, ms FROM score WHERE k = ? ORDER BY ms, ts LIMIT 10", k)].map(r => ({ n: r.n, c: r.c, ms: r.ms, me: d && r.d === d ? 1 : 0 }));
+    const total = [...sql.exec("SELECT COUNT(*) AS n FROM score WHERE k = ?", k)][0].n, m = d ? [...sql.exec("SELECT ms, ts FROM score WHERE k = ? AND d = ?", k, d)][0] : null;
+    const me = m ? { ms: m.ms, r: 1 + [...sql.exec("SELECT COUNT(*) AS n FROM score WHERE k = ? AND (ms < ? OR (ms = ? AND ts < ?))", k, m.ms, m.ms, m.ts)][0].n } : null;
+    return J({ top, total, me, best, wk: weekNow() });
+  }
   constructor(ctx, env) {
     super(ctx, env);
     this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS log (ts INTEGER, room TEXT, who TEXT, kind TEXT, data TEXT)");
     this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS log_ts ON log (ts)");
     this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS owner (h TEXT PRIMARY KEY, ts INTEGER)");
+    // one row per device and course: its best run. d is a random id the browser made up, never shown to anyone
+    this.ctx.storage.sql.exec("CREATE TABLE IF NOT EXISTS score (k TEXT, d TEXT, n TEXT, c TEXT, ms INTEGER, gh TEXT, ts INTEGER, PRIMARY KEY (k, d))");
+    this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS score_ms ON score (k, ms, ts)");
   }
   async fetch(req) {
     const url = new URL(req.url), sql = this.ctx.storage.sql;
@@ -263,6 +299,7 @@ export class LogStore extends DurableObject {
       return new Response("ok");
     }
     if (url.pathname === "/owner" && req.method === "POST") { const d = await req.json(); if (d && d.h) sql.exec("INSERT OR REPLACE INTO owner VALUES (?, ?)", String(d.h).slice(0, 64), Date.now()); return new Response("ok"); }
+    if (url.pathname === "/board" || url.pathname === "/ghost" || url.pathname === "/score") return this.score(url, req, sql);
     if (url.pathname === "/purge" && req.method === "POST") {
       const rooms = url.searchParams.getAll("room").map(r => String(r).slice(0, 24)).filter(Boolean), before = +(url.searchParams.get("before") || 0);
       let n = 0;

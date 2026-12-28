@@ -141,7 +141,7 @@ function buildTitle(){
   j.append(el("button",{class:"btn big primary",onclick:()=>code?goRoom(code,linkPw.value):showRooms()},code?`▶ ${code} 방 들어가기`:"▶ 시작"),linkRow);
   if(code)j.append(el("div",{class:"row center"},el("button",{class:"btn ghost",onclick:()=>{history.replaceState(null,"",location.pathname+location.search);buildTitle()}},"다른 방 고르기")));
   if(typeof installBtn==="function")j.append(el("div",{class:"row center install-row"},installBtn()));
-  j.append(el("p",{class:"privacy-note",style:"margin:10px 0 0;font-size:12px;opacity:.7;text-align:center",text:"채팅·놀이 기록(닉네임·판 결과) 30일 저장 · 게임 개선용"}));
+  j.append(el("p",{class:"privacy-note",style:"margin:10px 0 0;font-size:12px;opacity:.7;text-align:center",text:"채팅·놀이 기록(닉네임·판 결과) 30일 저장 · 게임 개선용 · 기록 도전 랭킹에 닉네임 표시"}));
 }
 const titlePw=ph=>el("input",{class:"code-in",type:"password",placeholder:ph||"비밀번호",maxlength:32,autocomplete:"off","aria-label":"비밀번호"});
 function goRoom(c,pw){const k=roomCode(c)||"main";setRoomPw(k,k==="main"?"":(pw||""));clearInterval(roomListT);enterRoom(k)}
@@ -262,7 +262,7 @@ function renderPanel(){
     }
     if(isHost){const n=allPeers().length,ok=n>=d.min;
       body.append(el("button",{class:"btn big primary",disabled:!ok,onclick:()=>{hostStart();closeModals()}},ok?`▶ ${d.name} 시작`:`👥 ${d.min}명부터 (지금 ${n}명)`))
-      body.append(el("button",{class:"btn big",onclick:()=>{const pool=MODE_ORDER.filter(m=>MODES[m]&&!["party","sqs"].includes(m)&&n>=MODES[m].min&&m!==G.m);
+      body.append(el("button",{class:"btn big",onclick:()=>{const pool=MODE_ORDER.filter(m=>MODES[m]&&!["party","sqs","tt"].includes(m)&&n>=MODES[m].min&&m!==G.m);
         if(!pool.length)return;const m=pool[Math.floor(Math.random()*pool.length)];hostSelect(m);hostStart();closeModals();toast(`🎲 ${MODES[m].icon} ${MODES[m].name}!`)}},"🎲 랜덤 게임 시작"))}
     else body.append(el("p",{class:"muted center",text:"👑 방장 선택"}));
   }

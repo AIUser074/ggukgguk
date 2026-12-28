@@ -64,6 +64,7 @@ function curMap(){
   if(G.m==="dodge")return MAPS.lobby;
   return MAPS[G.m]||MAPS.lobby;
 }
+const isRc=()=>G.m==="race"||G.m==="tt";
 function worldH(){if(G.m==="race")return RH;const a=arena();return a&&a.h>H?a.h:H}
 // seeded course so every player gets the same random map each round
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -105,7 +106,7 @@ function islandWidth(){ // the sumo island shrinks after 20s, down to 220px
 function updateCourse(now){
   if(G.m==="sumo"){const isl=MAPS.island[0],w=Math.round(islandWidth());isl.w=w;isl.x=640-w/2;return}
   const a=arena();if(G.m!=="race"&&!a)return;
-  const t=now/1000;
+  const t=G.m==="tt"?TT.t:now/1000; // a time trial runs on its own clock: the same movers for every try
   for(const p of a?a.plats:MAPS.race){
     if(p.mv){const nx=p.bx+Math.sin(t*p.sp+p.ph)*p.ax;p.dx=p.cx===undefined?0:nx-p.cx;p.cx=nx}
     if(p.crumble&&p.cr){const e=now-p.cr;p.broken=e>650&&e<3600;if(e>=3600){p.cr=0;p.broken=false}}
@@ -286,6 +287,7 @@ function updateDummy(dt,now){
 
 // ---------- my actions ----------
 function targets(){
+  if(G.m==="tt")return[]; // everyone runs alone
   const now=performance.now();
   const c=[];
   for(const [peer,o] of others)if(!isOut(peer)&&!peerStale(peer))c.push({peer,x:o.dx,y:o.dy,s:o.p.s,im:o.p.im});
@@ -417,7 +419,7 @@ function playerStep(dt,now){
     if(isOut(myPeer)&&G.m==="sumo"&&me.y>H){me.x=clamp(me.x,0,W-PW);me.y=120;me.vy=0} // ghosts get back up to watch
     physics(me,dt,want);
     if(me.onGround){me.lastGround=now;me.jumping=false}
-    if(G.m==="race")raceExtras(now);
+    if(isRc())raceExtras(now);
     if(me.s==="tumble"&&me.onGround&&Math.abs(me.vx)<120)me.s="ok";
     if(me.s==="tumble"&&now>me.until)me.s="ok";
     checkStomp(prevBottom);
@@ -467,7 +469,7 @@ function modeEffects(){
 }
 function release(vy){me.relBy=me.heldBy;me.relT=performance.now();me.s="ok";me.heldBy=null;me.heldOk=false;me.vy=vy;me.vx=(Math.random()<.5?-1:1)*200;me.mash=0;me.onGround=false;pushPresence(true)}
 function raceExtras(now){
-  for(const it of ITEMS){
+  for(const it of G.m==="tt"?TT.items:ITEMS){
     if(now<it.back)continue;
     if(Math.abs(me.x+PW/2-it.x)<34&&Math.abs(me.y+PH/2-it.y)<44){
       it.back=now+10000;
