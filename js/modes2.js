@@ -311,15 +311,16 @@ function lavaArena(){if(xtL.la&&xtL.las===G.sd)return xtL.la;const c=genRace((G.
     plat(p,x,y,t){if(!p.top)return false;ctx.fillStyle="#000";roundRect(ctx,x-2,y-2,p.w+4,p.h+6,8);ctx.fill();ctx.fillStyle="#ffcf3d";roundRect(ctx,x,y,p.w,p.h,7);ctx.fill();
       ctx.textAlign="center";outlined(ctx,"꼭대기",x+p.w/2,y-14,"#ffcf3d",22,FONT_D,5);return true}};xtL.las=G.sd;return xtL.la}
 const lavaY=()=>{const t=Math.max(0,(nowMs()-G.st)/1000-4);return LV_H+40-(24*t+1.5*t*t)};
+function lavaDraw(y,t){if(y>camY+H+40)return;const g=ctx.createLinearGradient(0,y,0,y+200);g.addColorStop(0,"#ffb03a");g.addColorStop(.3,"#ff5a1a");g.addColorStop(1,"#8a1008");ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(0,y+400);for(let x=0;x<=W;x+=20)ctx.lineTo(x,y+Math.sin(x*.03+t*3)*7);ctx.lineTo(W,y+800);ctx.lineTo(0,y+800);ctx.fill();
+    ctx.fillStyle="rgba(255,220,120,.8)";for(let i=0;i<14;i++){const x=(i*97+t*40)%W,bob=Math.sin(t*4+i)*6;ctx.beginPath();ctx.arc(x,y+18+bob,4,0,7);ctx.fill()}}
 addMode("lava",{name:"차오르는 용암",icon:"🌋",desc:"차오르는 용암 피해 위로 (플랫포머)",min:1,elim:true,opts:[],keys:["🌋 위로 · 용암 닿으면 탈락"]},{key:"lv",
   arena(){return lavaArena()},
   start(){G.lv={s:1}},
   host(){const now=nowMs();if(now<G.st)return;const alive=allPeers().filter(p=>!G.out.includes(p));if(G.n0>=2?alive.length<=1:alive.length===0)elimOver(alive,"🌋");else if(now-G.st>tmo("lava",80)*1000)elimOver(alive,"🌋")},
   round(){const a=lavaArena();for(const p of a.plats){p.broken=false;p.cr=0}const ps=allPeers().sort(),i=Math.max(0,ps.indexOf(myPeer));placeMe({x:80+((i*157)%1080),y:LV_H-40-PH})},
   tick(dt,now){if(!playing()||isOut(myPeer))return;if(me.y+PH>lavaY()+8&&now-xtReq>400){xtReq=now;toHost("fall",{});boom(me.x+PW/2,me.y+PH);popup(me.x+PW/2,me.y-20,"앗뜨거!","#ff7a3a")}},
-  deco(t){const y=lavaY();if(y>camY+H+40)return;const g=ctx.createLinearGradient(0,y,0,y+200);g.addColorStop(0,"#ffb03a");g.addColorStop(.3,"#ff5a1a");g.addColorStop(1,"#8a1008");ctx.fillStyle=g;
-    ctx.beginPath();ctx.moveTo(0,y+400);for(let x=0;x<=W;x+=20)ctx.lineTo(x,y+Math.sin(x*.03+t*3)*7);ctx.lineTo(W,y+800);ctx.lineTo(0,y+800);ctx.fill();
-    ctx.fillStyle="rgba(255,220,120,.8)";for(let i=0;i<14;i++){const x=(i*97+t*40)%W,bob=Math.sin(t*4+i)*6;ctx.beginPath();ctx.arc(x,y+18+bob,4,0,7);ctx.fill()}},
+  deco(t){lavaDraw(lavaY(),t)},
   overlay(){const d=Math.max(0,Math.round((lavaY()-(me.y+PH))/10));const alive=allPeers().filter(p=>!isOut(p)).length;ctx.textAlign="left";
     outlined(ctx,`🌋 용암까지 ${d}m`,16,36,d<15?"#ff5a6e":"#f4eefc",24);outlined(ctx,`생존 ${alive}명`,16,64,"#a99cc8",18);
     if(isOut(myPeer))hint("🔥 탈락 · 관전 중","#a99cc8");else hint("🌋 위로 · 용암 점점 가속")}

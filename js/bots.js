@@ -197,8 +197,10 @@ const PB={};
 PB.lobby=idleBrain;
 // a person looks for the next step after every landing; without that beat a bot climbs in 15 s, twice as fast as the kids (20–50 s)
 const RACE_LOOK=[.3,.5];
-PB.race=b=>{const fin=MAPS.race.find(p=>p.finish);if(!fin)return idleBrain(b);const br=b.br;
-  if(me.onGround&&me.plat!==br.lkP){br.lkP=me.plat;br.lk=(RACE_LOOK[0]+Math.random()*RACE_LOOK[1])*(me.plat&&(me.plat.crumble||me.plat.cv)?0:1)}
+PB.race=b=>{const fin=MAPS.race.find(p=>p.finish);if(!fin)return idleBrain(b);const br=b.br;riBot(b);
+  if(me.onGround&&me.plat!==br.lkP){br.lkP=me.plat;br.lk=(RACE_LOOK[0]+Math.random()*RACE_LOOK[1])*(me.plat&&(me.plat.crumble||me.plat.cv||me.plat.bl!==undefined)?0:1)}
+  // a blinking step: wait for it to come back instead of jumping at one about to go (unless the one underfoot is going too)
+  {const nx=me.onGround&&br.path&&br.path[0]===me.plat&&br.path[1],left=p=>BLINK.on-(rcT()+p.bl)%BLINK.per;if(nx&&nx.bl!==undefined&&left(nx)<.95&&!me.plat.crumble&&!(me.plat.bl!==undefined&&left(me.plat)<.6)){press3(b,0,false);return}}
   if(br.lk>0&&me.onGround){br.lk-=lastDt;press3(b,0,false);return}
   goTo(b,pxOf(fin)+fin.w/2,fin.y,{plat:fin})};
 PB.bomb=b=>{const bm=G.bomb;if(!bm||!bm.hd)return idleBrain(b);

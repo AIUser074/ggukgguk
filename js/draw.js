@@ -49,9 +49,10 @@ function drawPlatforms(t){
     let x=p.cx??p.x,y=p.y;
     if(p.broken){ctx.strokeStyle="rgba(201,181,138,.35)";ctx.setLineDash([6,6]);ctx.lineWidth=2;roundRect(ctx,x,y,p.w,p.h,8);ctx.stroke();ctx.setLineDash([]);continue}
     if(p.cr)x+=Math.sin(now/18)*3;
-    const rTop=isRc()?p.ice?"#bfe8ff":p.cv?"#ff8ad8":RACE_TH[raceTheme()].top:"";
+    if(p.bl!==undefined&&p.warn&&Math.floor(now/90)%2)continue;
+    const rTop=isRc()?p.ice?"#bfe8ff":p.cv?"#ff8ad8":(G.m==="tt"?TT_TR[TT.th]:RACE_TH[raceTheme()]).top:"";
     let top={race:rTop,tt:rTop,hoops:"#e0a35a",bomb:"#ff8ad8",crown:"#ffcf3d",sumo:"#7be07a"}[G.m]||"#ffcf3d";
-    if(p.mv)top="#6ea8ff";else if(p.crumble)top="#c9b58a";else if(p.cp)top="#ffcf3d";else if(p.spring)top="#ff9a4d";
+    if(p.mv)top="#6ea8ff";else if(p.crumble)top="#c9b58a";else if(p.cp)top="#ffcf3d";else if(p.spring)top="#ff9a4d";else if(p.bl!==undefined)top=p.warn?"#ff5a6e":"#c78bff";
     if(p.spring){
       const sq=now-(p.boing||0)<150?6:0;
       ctx.strokeStyle="#000";ctx.lineWidth=4;ctx.beginPath();
@@ -71,6 +72,7 @@ function drawPlatforms(t){
       ctx.fillStyle=on?"#5ef0c0":"#a99cc8";ctx.beginPath();ctx.moveTo(x+24,y-56);ctx.lineTo(x+58,y-46);ctx.lineTo(x+24,y-36);ctx.fill();
     }
   }
+  if(isRc())raceGimDraw(t);
   if(isRc())for(const it of G.m==="tt"?TT.items:ITEMS){
     if(now<it.back||it.y-camY>H+40||it.y-camY<-40)continue;
     const yy=it.y+Math.sin(t*3+it.x)*5;
@@ -387,6 +389,7 @@ function drawRaceHud(wall){
   ctx.textAlign="center";outlined(ctx,`${rank}등 / ${total}명 · ${hm}m / ${hmax}m`,W/2,36,rank===1?"#ffcf3d":"#f4eefc",20);
   const inv=[];const now=performance.now();if(me.feather)inv.push(`더블점프 ×${me.feather}`);if(now<(me.boostUntil||0))inv.push(`부스트 ${((me.boostUntil-now)/1000).toFixed(1)}초`);
   if(inv.length){ctx.textAlign="center";outlined(ctx,inv.join("  ·  "),W/2,62,"#ff9a4d",17,FONT_B,4)}
+  riHud(now);
   const mx=W-28,top=110,bot=H-30;
   ctx.fillStyle="rgba(18,13,34,.8)";roundRect(ctx,mx-10,top-10,20,bot-top+20,10);ctx.fill();
   const toY=y=>top+(clamp((y-FINISH_Y)/(RH-FINISH_Y),0,1))*(bot-top);
@@ -425,7 +428,7 @@ function render(t,now){
     shove:now-(me.shoveT||0)<160,im:now<(me.immune||0),team:team(myPeer),z:me.s==="held"?1:2,ghost:isOut(myPeer),host:isHost&&others.size>0,bomb:bombHd===myPeer,crown:crownHd===myPeer});
   list.sort((a,b)=>(a.ghost?-1:0)-(b.ghost?-1:0)||a.z-b.z);
   spreadLabels(list);
-  for(const c of list){if(G.m==="tt"&&!c.isMe)ttFaint(c,t,.5);else drawChar(ctx,c,t)}
+  for(const c of list){if(G.m==="tt"&&!c.isMe)ttFaint(c,t,.5);else drawChar(ctx,c,t);if(G.m==="race")riMark(c,t)}
   if(G.m==="soccer"||G.m==="hoops")drawBall(t);
   if(G.m==="hoops")drawAim();
   if(G.m==="dodge")drawPoops();

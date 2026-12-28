@@ -139,7 +139,7 @@ function convey(p,x,y,t){ // moving chevrons show the belt direction
 // arrows at the screen edge for players (and the crown) you can't see on wide maps
 function drawOffscreen(){
   if(typeof xtOverlay==="function")xtOverlay();
-  if(worldW()<=W)return;
+  if(worldW()<=W||G.m==="tt")return;
   const marks=[];
   for(const [peer,o] of others){if(isOut(peer)||peerStale(peer))continue;const x=o.dx+PW/2;if(x<camX-10||x>camX+W+10)marks.push({x,y:o.dy,c:safeColor(o.p.c),n:clean(o.p.n)||"",b:G.m==="bomb"&&G.bomb&&G.bomb.hd===peer})}
   if(G.m==="crown"&&G.crown){const c=G.crown,hx=c.hd&&c.hd!==myPeer?(others.get(c.hd)?.dx??0)+PW/2:c.x;if(!c.hd||c.hd!==myPeer)if(hx<camX||hx>camX+W)marks.push({x:hx,y:c.hd?others.get(c.hd)?.dy??300:c.y,c:"#ffcf3d",n:"👑",k:1})}

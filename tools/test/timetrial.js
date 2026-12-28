@@ -21,7 +21,7 @@ const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(
  await B.locator('#ttC .ttg').tap();await B.waitForTimeout(300);ok('폰: 다시 버튼',await B.evaluate(()=>!TT.card&&TT.t===0));
  const box=await B.locator('#cv').boundingBox();await B.touchscreen.tap(box.x+(14+70*2+31)/1280*box.width,box.y+(14+31)/720*box.height);await B.waitForTimeout(500);ok('폰: 맵 탭 → 정글',await B.evaluate(()=>TT.th===2&&raceTheme()===2),await B.evaluate(()=>TT.th));ok('A는 자기 맵 그대로',await A.evaluate(()=>TT.th===0));
  await A.evaluate(()=>ttCard(false));await A.keyboard.press('Digit4');await A.waitForTimeout(400);ok('PC: 4번 = 공장',await A.evaluate(()=>TT.th===3));await A.screenshot({path:'/tmp/shots/tt_fac_pc.png'});
- const all=await A.evaluate(()=>[0,1,2,3].map(i=>{const c=ttCourse(i),L=c.a.plats;return[c.key,L.length,!!route(L[0],L[L.length-1],L)]}));ok('4개 맵 전부 완주 가능',all.every(x=>x[2]),all);
+ const all=await A.evaluate(()=>[0,1,2,3,4,5].map(i=>{const c=ttCourse(i),L=c.a.plats;return[c.key,L.length,!!route(L[0],L[L.length-1],L)]}));ok('코스 6개 전부 길 있음',all.every(x=>x[2]),all);
  await A.reload();await A.waitForTimeout(1500);await A.click('#joinBox .btn.primary');await A.waitForTimeout(4000);ok('새로고침해도 내 기록 남음',await A.evaluate(()=>Object.keys(ttMine).length>=1));
  await B.evaluate(()=>{if(isHost)hostToLobby()});await A.evaluate(()=>{if(isHost)hostToLobby()});await A.waitForTimeout(1200);const h=await A.evaluate(()=>isHost)?A:B;await h.evaluate(()=>{hostSelect('race');hostStart()});await h.waitForTimeout(4500);ok('끝내고 빨리 오르기 정상',await h.evaluate(()=>G.m==='race'&&MAPS.race.length>10&&!TT.card&&ITEMS.length>0));
  ok('JS 에러 없음',!er.length,er);console.log(bad?'실패 '+bad:'전부 통과');await b.close();process.exit(bad?1:0)})()

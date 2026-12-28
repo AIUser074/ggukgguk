@@ -198,7 +198,7 @@ function genCourse(seed,L,dif){
       else if(th===RTHEMES.factory){ctx.strokeStyle="rgba(255,180,220,.12)";ctx.lineWidth=16;for(let i=0;i<7;i++){const sx=((i*220-camX*.3)%(W+220)+W+220)%(W+220)-110;ctx.beginPath();ctx.moveTo(sx,0);ctx.lineTo(sx,H);ctx.stroke()}}
       else for(let i=0;i<6;i++){const cx=((i*300-camX*.1+t*10)%(W+300)+W+300)%(W+300)-150;puff(cx,90+(i%3)*50,34,th===RTHEMES.ice||th.lava?"rgba(255,255,255,.15)":"rgba(255,255,255,.8)")}}};
 }
-const hzTime=()=>(Date.now()-G.st)/1000;
+const hzTime=()=>G.m==="tt"?TT.t:(Date.now()-G.st)/1000;
 function hzPos(h,t){
   if(h.k==="saw")return{x:h.x+Math.sin(t*h.sp+h.ph)*h.ax,y:h.y+(h.ay?Math.cos(t*h.sp+h.ph)*h.ay:0)};
   if(h.k==="ham"){const a=Math.sin(t*h.sp+h.ph)*h.amp;return{x:h.px+Math.sin(a)*h.len,y:h.py+Math.cos(a)*h.len,a,v:Math.cos(t*h.sp+h.ph)}}
