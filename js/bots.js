@@ -144,7 +144,7 @@ function goTo(b,tx,ty,opt){opt=opt||{};const br=b.br,L=plats(),cx=cxOf(me),feet=
   const goal=opt.plat||platBelow(tx,ty-2,L);
   if(!br.rt||br.rtT<=0||br.goal!==goal||br.from!==cur){br.rtT=.25;br.goal=goal;br.from=cur;br.path=cur&&goal?route(cur,goal,L):null}else br.rtT-=lastDt;
   let ax=tx,next=null;
-  if(br.path&&br.path.length>2&&br.path[1].spring&&(me.vy<-300||Math.abs(cx-(pxOf(br.path[1])+br.path[1].w/2))<br.path[1].w/2+10)){br.path=br.path.slice(1);br.cur=br.path[0]} // on the spring: aim past it
+  if(br.path&&br.path.length>2&&br.path[1].spring&&me.plat===br.path[1]){br.path=br.path.slice(1);br.cur=br.path[0]} // really bounced off it (a plain jump is fast too): aim past it
   if(br.path&&br.path.length>1){next=br.path[1];const nx=pxOf(next),m=Math.min(30,next.w/2-4);ax=clamp(tx,nx+m,nx+next.w-m);if(Math.abs(ax-cx)<8&&next.w>80)ax=nx+next.w/2}
   if(next&&cur&&me.onGround&&next.y-cur.y>8){const cxP=pxOf(cur),nx=pxOf(next);
     if(cx>cxP-PW/2-30&&cx<cxP+cur.w+PW/2+30&&nx<cxP+cur.w+PW&&nx+next.w>cxP-PW){ // the next platform is (partly) under this one: it can only be reached over an edge
@@ -156,7 +156,7 @@ function goTo(b,tx,ty,opt){opt=opt||{};const br=b.br,L=plats(),cx=cxOf(me),feet=
         ax=br.dside<0?eL:eR;br.drop=1}
       else{ax=ax<cxP?Math.min(ax,eL):Math.max(ax,eR);br.dside=ax<cxP?-1:1;br.dcur=cur;br.drop=1}}} // target is past the edge: walk all the way off, not just up to it
   else if(me.onGround)br.drop=0;
-  if(next&&next.spring&&br.path[2]){const n2=br.path[2],d2=Math.sign(pxOf(n2)+n2.w/2-(pxOf(next)+next.w/2))||1;ax=pxOf(next)+next.w/2+d2*(next.w/2+40)} // hit the spring running
+  if(next&&next.spring&&br.path[2]){const n2=br.path[2],d2=Math.sign(pxOf(n2)+n2.w/2-(pxOf(next)+next.w/2))||1;const mid=pxOf(next)+next.w/2;ax=Math.abs(cx-mid)<next.w/2+6&&feet>next.y-70&&me.vy>0?mid+d2*(next.w/2+40):mid+d2*(14)} // land on the spring first, lean toward the next step only when about to touch it
   if(br.wigT>0){br.wigT-=lastDt;press3(b,br.wig,false);return}
   let dir=Math.abs(ax-cx)<(opt.near??10)&&!br.drop?0:Math.sign(ax-cx);
   // no progress toward the goal for 3 s (stuck in a loop, jittering on a ledge): break out with a random hop
@@ -195,7 +195,12 @@ function stompIfClose(id){const q=posOf(id);if(!q)return;const dx=q.x-me.x;if(Ma
 // ---------- per mode (platformer) ----------
 const PB={};
 PB.lobby=idleBrain;
-PB.race=b=>{const fin=MAPS.race.find(p=>p.finish);if(!fin)return idleBrain(b);goTo(b,pxOf(fin)+fin.w/2,fin.y,{plat:fin})};
+// a person looks for the next step after every landing; without that beat a bot climbs in 15 s, twice as fast as the kids (20–50 s)
+const RACE_LOOK=[.3,.5];
+PB.race=b=>{const fin=MAPS.race.find(p=>p.finish);if(!fin)return idleBrain(b);const br=b.br;
+  if(me.onGround&&me.plat!==br.lkP){br.lkP=me.plat;br.lk=(RACE_LOOK[0]+Math.random()*RACE_LOOK[1])*(me.plat&&(me.plat.crumble||me.plat.cv)?0:1)}
+  if(br.lk>0&&me.onGround){br.lk-=lastDt;press3(b,0,false);return}
+  goTo(b,pxOf(fin)+fin.w/2,fin.y,{plat:fin})};
 PB.bomb=b=>{const bm=G.bomb;if(!bm||!bm.hd)return idleBrain(b);
   if(bm.hd===myPeer){const t=nearestOf(aliveIds());if(t)chase(b,t,{near:0})}
   else{const q=posOf(bm.hd);if(q)fleeFrom(b,[{x:q.x+PW/2,y:q.y+PH}])}};

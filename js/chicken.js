@@ -4,7 +4,7 @@
 // Pieces stay for the rest of the game, so the course gets nastier every round. Points only count when SOME make it and
 // SOME don't. Finish +10, first +5, alone +5, every kill by your trap +3. First to 50 (or best after 10 rounds) wins.
 XKEYS.push("ch");XTOPICS.push("chp","chl","chf","chd");
-const CH={SAFE:320,CROWD:170,PICK:6000,PLACE:11000,RACE:25000,SCORE:4000,GO:2000,WIN:30,ROUNDS:3};
+const CH={TAIL:4000,SAFE:320,CROWD:170,PICK:6000,PLACE:9000,RACE:25000,SCORE:4000,GO:2000,WIN:30,ROUNDS:3};
 const CH_ITEMS={
   saw:{i:"🪚",n:"톱날",d:"왔다갔다 · 닿으면 아웃",w:24,kill:1,q:"Q 가로/세로"},
   ham:{i:"🔨",n:"흔들 망치",d:"휘둘러서 날려버림",w:22,kill:1},
@@ -143,18 +143,18 @@ function chDrawGhost(it,t){const a=chArena(),k=it.k;ctx.save();ctx.globalAlpha=.
   ctx.globalAlpha=1;ctx.textAlign="center";ctx.font=`30px ${FONT_D}`;ctx.fillText(CH_ITEMS[k].i,x,y-(k==="wall"?124:k==="hole"||k==="spike"?30:30));ctx.restore()}
 
 // ---------- rounds ----------
-function chNewRound(s,now){s.r++;s.ph="pick";s.t0=now;s.of={};s.pk={};s.pl={};s.fin=[];s.dead={};s.gain={};s.rt=0;s.msg="";s.note="";
+function chNewRound(s,now){s.r++;s.cut=0;s.ph="pick";s.t0=now;s.of={};s.pk={};s.pl={};s.fin=[];s.dead={};s.gain={};s.rt=0;s.msg="";s.note="";
   if((s.noneRun||0)>=2){const kc=s.kc||{},bad=s.items.filter(q=>CH_ITEMS[q.k].kill||q.k==="cannon").sort((a,b)=>(kc[b.i]||0)-(kc[a.i]||0)||a.i-b.i).slice(0,2);
     if(bad.length){s.items=s.items.filter(q=>!bad.includes(q));s.fx={k:"boom",x:bad[0].x,y:bad[0].y,at:now};s.note=`💥 계속 아무도 못 가서 제일 악랄한 함정 ${bad.map(q=>CH_ITEMS[q.k].i).join("")} 자동 철거!`}s.noneRun=0}
   else if(s.none)s.note="💣 전원 실패 · 철거 폭탄 지급";
   const ks=Object.keys(CH_ITEMS),wsum=ks.reduce((a,k)=>a+CH_ITEMS[k].w,0),roll=()=>{let t=Math.random()*wsum;for(const k of ks){if((t-=CH_ITEMS[k].w)<0)return k}return"saw"};
   for(const p of allPeers()){const o=[];while(o.length<3){const k=roll();if(!o.includes(k))o.push(k)}if(s.none&&!o.includes("bomb"))o[2]="bomb";s.of[p]=o}}
-function chScore(s,now){const ps=allPeers(),F=s.fin.filter(p=>ps.includes(p)),n=ps.length,ok=F.length>0&&F.length<n;s.gain={};
+function chScore(s,now){const ps=allPeers(),F=s.fin.filter(p=>ps.includes(p)),n=ps.length,ok=F.length>0&&(F.length<n||n===1);s.gain={};
   for(const p of ps)s.gain[p]={fin:0,first:0,solo:0,kill:0};
   if(ok){for(const p of F)s.gain[p].fin=10;s.gain[F[0]].first=5;if(F.length===1&&n>2)s.gain[F[0]].solo=5;
     for(const [v,by] of Object.entries(s.dead))if(by&&by!==v&&s.gain[by])s.gain[by].kill+=3}
   for(const p of ps){const g=s.gain[p];s.sc[p]=(s.sc[p]||0)+g.fin+g.first+g.solo+g.kill}
-  s.none=!F.length;s.noneRun=s.none?(s.noneRun||0)+1:0;s.msg=!F.length?"😵 전원 실패 · 0점":F.length===n?"😴 전원 통과 · 0점":"";s.ph="score";s.t0=now}
+  s.none=!F.length;s.noneRun=s.none?(s.noneRun||0)+1:0;s.msg=!F.length?"😵 전원 실패 · 0점":F.length===n&&n>1?"😴 전원 통과 · 0점":"";s.ph="score";s.t0=now}
 function chOver(s){const ps=allPeers().slice().sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0));hostEnd(ps.map(p=>({n:peerName(p),v:`${s.sc[p]||0}점`})),`🐔 ${peerName(ps[0])} 우승! (${s.sc[ps[0]]||0}점)`)}
 
 addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"함정 설치 후 달리기 · 나만 통과 시 득점 (플랫포머)",min:1,opts:[],
@@ -165,7 +165,9 @@ addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"함정 설�
   host(){const s=G.ch;if(!s||Date.now()<G.st)return;const now=Date.now(),ps=allPeers(),el=now-s.t0;
     if(s.ph==="pick"){if(el>CH.PICK||ps.every(p=>s.pk[p])){for(const p of ps)if(!s.pk[p])s.pk[p]=s.of[p][Math.floor(Math.random()*3)];s.ph="place";s.t0=now}}
     else if(s.ph==="place"){if(el>CH.PLACE||ps.every(p=>s.pl[p])){s.ph="race";s.t0=now;s.rt=now+CH.GO}}
-    else if(s.ph==="race"){const done=ps.every(p=>s.fin.includes(p)||s.dead[p]!==undefined);if(now>s.rt+CH.RACE||done){for(const p of ps)if(!s.fin.includes(p)&&s.dead[p]===undefined)s.dead[p]=null;chScore(s,now)}}
+    else if(s.ph==="race"){const res=p=>s.fin.includes(p)||s.dead[p]!==undefined,hum=ps.filter(p=>!BOTS.has(p)),done=ps.every(res);
+      // every person is done and only bots are still running: don't make them sit and watch
+      if(hum.length&&hum.every(res)&&s.rt+CH.RACE-now>CH.TAIL&&!s.cut){s.cut=1;s.rt=Math.min(s.rt,now-(CH.RACE-CH.TAIL))}if(now>s.rt+CH.RACE||done){for(const p of ps)if(!s.fin.includes(p)&&s.dead[p]===undefined)s.dead[p]=null;chScore(s,now)}}
     else if(s.ph==="score"&&el>CH.SCORE){if(ps.some(p=>(s.sc[p]||0)>=CH.WIN)||s.r>=CH.ROUNDS)return chOver(s);chNewRound(s,now)}},
   timeup(){if(G.ch)chOver(G.ch)},
   on(topic,from,d){const s=G.ch,now=Date.now();if(!s)return;

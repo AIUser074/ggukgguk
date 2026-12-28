@@ -67,7 +67,7 @@ function curMap(){
 function worldH(){if(G.m==="race")return RH;const a=arena();return a&&a.h>H?a.h:H}
 // seeded course so every player gets the same random map each round
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function genRace(seed,rh){
+function genRace(seed,rh,th){
   const Rn=rng(seed||1),P=[{x:0,y:rh-40,w:W,h:40,ground:true}],I=[];
   let y=rh-40,cx=640,cp1=false,cp2=false,big=false;
   while(y>420){
@@ -81,7 +81,9 @@ function genRace(seed,rh){
     if(!cp1&&prog>.33||!cp2&&prog>.66){if(prog>.66)cp2=true;else cp1=true;p.cp=1;p.w=260;p.x=Math.round(clamp(cx-130,0,W-260))}
     else if(!wasBig&&prog>.15&&r<.2){p.mv=1;p.ax=90+Rn()*110;p.sp=.9+Rn()*.9;p.ph=Rn()*6.28;p.bx=clamp(p.x,p.ax,W-w-p.ax-40)}
     else if(!wasBig&&prog>.3&&r<.36){p.crumble=1}
-    else if(!wasBig&&prog>.2&&r<.46){p.spring=1;p.w=90;p.x=Math.round(cx-45);big=true}
+    else if(!wasBig&&prog>(th===2?.04:.2)&&r<(th===2?.72:.46)){p.spring=1;p.w=90;p.x=Math.round(cx-45);big=true}
+    else if(th===1&&!wasBig){p.ice=1;p.w+=40;p.x-=20}
+    else if(th===3&&!wasBig&&r<.86)p.cv=(Rn()<.5?-1:1)*(100+Rn()*70)
     P.push(p);
     if(!p.spring&&Rn()<.22)I.push({x:cx,y:y-48,k:Rn()<.55?"f":"b",back:0});
     if(!big&&Rn()<.15){const sx=clamp(W-cx,90,W-90);if(Math.abs(sx-cx)>300)P.push({x:Math.round(sx-70),y:Math.round(y-30),w:140,h:18,side:1})}
@@ -90,9 +92,9 @@ function genRace(seed,rh){
   return {P,I,fy:fin.y};
 }
 function ensureCourse(){
-  const rh=RACE_LEN[G.opt.len|0]||3600,k=G.sd+":"+rh;
+  const rh=RACE_LEN[G.opt.len|0]||3600,th=raceTheme(),k=G.sd+":"+rh+":"+th;
   if(k===courseKey)return;courseKey=k;RH=rh;
-  const c=genRace(G.sd,rh);MAPS.race=c.P;ITEMS=c.I;FINISH_Y=c.fy;
+  const c=genRace(G.sd,rh,th);MAPS.race=c.P;ITEMS=c.I;FINISH_Y=c.fy;
 }
 function islandWidth(){ // the sumo island shrinks after 20s, down to 220px
   const e=Math.max(0,(Date.now()-G.st)/1000-20);

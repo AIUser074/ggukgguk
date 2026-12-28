@@ -49,9 +49,10 @@ function touching(p){const o=others.get(p);return o&&Math.abs(o.dx-me.x)<PW+4&&M
 
 // ================= 🏃 술래잡기 (countdown tag) =================
 const secs1=ms=>(Math.max(0,ms)/1000).toFixed(1);
-const tagT=()=>[7,10,15].includes(G.opt.tt)?G.opt.tt:10;
+// a big crowd shares the time: with 10 s each, 8 players took almost 3 minutes and everyone who was out just watched
+const tagT=()=>{const t=[7,10,15].includes(G.opt.tt)?G.opt.tt:10,n=G.n0||allPeers().length;return Math.max(3,Math.round(t*Math.min(1,4/Math.max(1,n))*2)/2)};
 addMode("tag",{name:"술래잡기",icon:"🏃",desc:"술래일 때 시간 감소 · 0초면 탈락",min:2,maps:true,elim:true,
-  opts:[{k:"tt",label:"내 시간",vals:[7,10,15],fmt:v=>v+"초"}],keys:["🏃 도망 · 술래면 ",{k:"right"}," 몸으로 터치"]},{key:"tg",
+  opts:[{k:"tt",label:"내 시간",vals:[7,10,15],fmt:v=>v+"초 (4명 기준)"}],keys:["🏃 도망 · 술래면 ",{k:"right"}," 몸으로 터치"]},{key:"tg",
   start(){const tl={};for(const p of allPeers())tl[p]=tagT()*1000;G.tg={it:null,cd:0,tl,ev:null}},
   host(){const t=G.tg;if(!t)return;const now=Date.now();if(now<G.st)return;
     const alive=allPeers().filter(p=>!G.out.includes(p));
@@ -402,7 +403,7 @@ xtTick=function(dt){_xtTickRace(dt);
   hostEnd(res,`🏁 1등 ${clean(G.fin[0][0])}!`)};
 // 빨리 오르기 harder: narrower steps, more moving and crumbling ones (same layout, so every step stays reachable)
 const _genRace=genRace;
-genRace=function(seed,rh){const c=_genRace(seed,rh),R=rng((seed||1)*7+3);let prev=null;
+genRace=function(seed,rh,th){const c=_genRace(seed,rh,th),R=rng((seed||1)*7+3);let prev=null;
   for(const p of c.P){
     if(!p.ground&&!p.cp&&!p.finish&&!p.spring&&!p.side&&!(prev&&prev.spring)){
       if(!p.mv){const w=Math.max(90,Math.round(p.w*.75));p.x+=Math.round((p.w-w)/2);p.w=w}
