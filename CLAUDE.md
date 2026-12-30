@@ -81,6 +81,7 @@
 
 ## 💥 이펙트·아이콘 그림 (2026-12-30, 전부 직접 그림)
 - 이펙트 `js/fxart.js`: 게임은 그대로 `popup(x,y,"꽈당!",색)`을 부르고, `FX_MAP`이 말 → 그림(`FXA` 25종, `icon`은 아이콘이 튀어나옴)으로 바꿈. 점수는 숫자만(원이면 동전). 새 말을 쓰면 `FX_MAP`에 줄 추가, `node tools/test/fx_sheet.js`가 그림 없는 말을 찾아 줌. 그리기는 `fxDraw` 하나(옆모습·탑다운 공용).
+- 타격(퍽·쾅·슛 = `pow`·`kick`)은 0.4초: 별이 번쩍 → 조각으로 흩어짐(`fxShatter`, 길이 `FX_LIFE`). 제자리에 오래 떠 있지 않게.
 - 동작 효과(잡기 `grab`·던지기 `fly`·빠져나오기 `free`·대시류 `whoosh`)는 `fxAct(이름, peer)`: 물건·테두리 그림이 떠오르면 아이템처럼 보여서(2026-12-30 사용자 의견) 몸에 붙는 짧은 흰 선만. 새 동작 효과도 이쪽으로. 확인 `node tools/test/grab_fx.js`.
 - 아이콘(모든 이모지): `img/e/<코드>.webp`를 `tools/art/icons/*.js`에서 구움 — `node tools/art/build.js [그룹]`. 도구·색은 `tools/art/kit.js`, 견본은 `icons/sample.js`. 새 이모지를 쓰면 그려서 굽고 `js/emoji.js`의 `EM_KEYS`에 추가(없으면 기기 기본 이모지로 나옴). 파일만 바꾸면 `sw.js` 캐시 때문에 안 바뀌니 `EM_V`를 올릴 것.
 

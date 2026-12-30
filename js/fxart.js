@@ -12,7 +12,7 @@ const FX_MAP=[
 const FX_HANGUL=/[가-힣ㄱ-ㅎ]/;
 function fxPop(x,y,text,color){text=String(text);const num=/[+\-−]\s?\d+/.exec(text),base={x,y,vx:0,vy:-46,t:0,life:.8,color,rot:Math.random()*.5-.25};
   if(num){const won=/원/.test(text),ch=/🐥/.test(text);fx.push(Object.assign(base,{kind:"num",vy:-60,life:.9,text:num[0].replace(/\s/g,""),ic:won?"1fa99":ch?"1f425":null}));return}
-  for(const[re,name,ic,mod]of FX_MAP)if(re.test(text)){if(FX_ACT[name]){fx.push({kind:"act",name,x,y:y+50,vx:0,vy:0,t:0,life:FX_ACT[name]});return}fx.push(Object.assign(base,{kind:"art",name,ic,mod}));return}
+  for(const[re,name,ic,mod]of FX_MAP)if(re.test(text)){if(FX_ACT[name]){fx.push({kind:"act",name,x,y:y+50,vx:0,vy:0,t:0,life:FX_ACT[name]});return}fx.push(Object.assign(base,{kind:"art",name,ic,mod},FX_LIFE[name]?{life:FX_LIFE[name],vy:0}:null));return}
   const em=typeof emSplit==="function"&&emSplit(text),k=em&&em.find(p=>p.k);if(k){fx.push(Object.assign(base,{kind:"art",name:"icon",ic:k.k}));return}
   if(!FX_HANGUL.test(text)){fx.push(Object.assign(base,{kind:"num",text,life:.9,vy:-60}));return}
   fx.push(Object.assign(base,{kind:"art",name:"miss"}))}
@@ -21,8 +21,13 @@ const fxCloud=(n,r,b)=>{let d="";for(let i=0;i<n;i++){const a=i/n*6.2832,c=(i+1)
 const FXD={b9:fxBurst(9,30,17,.2),b9i:fxBurst(9,18,10,.45),b7:fxBurst(7,24,13,.1),cl:fxCloud(8,20,9),cl2:fxCloud(6,10,5.6),puff:fxCloud(5,8.5,5.1)};
 // n things flying out from the middle: i-th at angle a, distance grows with u
 const fxOut=(g,n,r0,r1,u,a0,fn)=>{const e=1-(1-u)*(1-u);for(let i=0;i<n;i++){const a=a0+i/n*6.2832,r=r0+(r1-r0)*e;g.save();g.translate(Math.cos(a)*r,Math.sin(a)*r);g.rotate(a);fn(i,a);g.restore()}};
+// a hit: the star flashes for about 0.1 s, then breaks into shards that fly off and shrink away
+const FX_SHARD=["M-9 5L10 0L-7 -6Z","M-7 6L8 3L-3 -7Z","M-6 -5L9 -2L-4 6Z"];
+const fxShatter=(g,u,out,inn,c1,c2,R)=>{if(u<.3){SP(g,out,c1,3.4);if(inn)SF(g,inn,c2);else SF(g,SE(0,0,8,8),c2);return}
+  const v=(u-.3)/.7,e=1-(1-v)*(1-v),k=1-v*v;for(let i=0;i<8;i++){const a=i*.7854+.2,q=R*(i%2?1:.72),d=10+q*e;g.save();g.translate(Math.cos(a)*d,Math.sin(a)*d+v*v*10);g.rotate(a+v*(i%2?2.4:-2));g.scale(k*(i%2?.85:1.05),k*(i%2?.85:1.05));SP(g,FX_SHARD[i%3],i%2?c2:c1,2.6);g.restore()}};
+const FX_LIFE={pow:.4,kick:.36};
 const FXA={ // g at the spot, u 0→1 over its life
- pow(g,u){SP(g,FXD.b9,"#ff7a70",3.4);SF(g,FXD.b9i,"#ffe27a");fxOut(g,5,26,46,u,.5,()=>SL(g,"M0 0L9 0",SI,3.2))},
+ pow(g,u){fxShatter(g,u,FXD.b9,FXD.b9i,"#ff7a70","#ffe27a",54)},
  squish(g,u){for(const s of[-1,1])SL(g,`M${s*20} -10C${s*31} -4 ${s*31} 6 ${s*20} 11`,"#ffd35c",4.4);fxOut(g,3,12,40,u,-2.6,()=>{});for(let i=0;i<3;i++){const e=1-(1-u)*(1-u),a=-2.35+i*.78;g.save();g.translate(Math.cos(a)*(14+26*e),Math.sin(a)*(12+20*e));g.rotate(u*4+i);SP(g,SSTAR(0,0,8,.52),"#ffd35c",2.6);g.restore()}SL(g,"M-9 -4L0 5L9 -4M-9 4L0 13L9 4",SI,8);SL(g,"M-9 -4L0 5L9 -4M-9 4L0 13L9 4","#fff6e6",3.6)},
  slip(g,u){g.save();g.scale(1,.55);g.rotate(u*3);SL(g,"M-26 0A26 26 0 0 1 18 -19M26 0A26 26 0 0 1 -18 19",SI,8);SL(g,"M-26 0A26 26 0 0 1 18 -19M26 0A26 26 0 0 1 -18 19","#9fd6ff",4);g.restore();for(let i=0;i<3;i++){const a=u*7+i*2.094;g.save();g.translate(Math.cos(a)*24,Math.sin(a)*10-12);SP(g,SSTAR(0,0,8.5,.52),"#ffd35c",2.7);g.restore()}},
  dizzy(g,u){g.save();g.rotate(u*7);const d="M0 0C5 -5 11 1 7 7C1 14 -11 9 -11 -1C-11 -13 3 -18 13 -11C23 -3 20 13 9 19";SL(g,d,SI,7.6);SL(g,d,"#d3b4ff",3.4);g.restore();for(const s of[-1,1]){g.save();g.translate(s*25,-10+Math.sin(u*9+s)*3);SP(g,SSTAR(0,0,7,.52),"#ffd35c",2.6);g.restore()}},
@@ -42,7 +47,7 @@ const FXA={ // g at the spot, u 0→1 over its life
  alert(g,u){SP(g,FXD.b9,"#ffd35c",3.4);SL(g,"M0 -11L0 2M0 9.6L0 10",SI,7.4)},
  ring(g,u,f){const c=/5ef0c0/.test(f.color||"")?"#a6f0dc":"#fff6e6";for(const s of[-1,1])SL(g,`M${s*13} -11C${s*20} -5 ${s*20} 5 ${s*13} 11M${s*22} -17C${s*33} -8 ${s*33} 8 ${s*22} 17`,SI,7.6);for(const s of[-1,1])SL(g,`M${s*13} -11C${s*20} -5 ${s*20} 5 ${s*13} 11M${s*22} -17C${s*33} -8 ${s*33} 8 ${s*22} 17`,c,3.6);SP(g,SSTAR(0,0,11,.5),"#ffd35c",3)},
  bite(g,u){const o=Math.abs(Math.cos(Math.min(1,u*2.4)*3.1416))*12;for(const s of[-1,1]){g.save();g.translate(0,s*(o+1));g.scale(1,s);SP(g,"M-24 6C-20 20 20 20 24 6Z","#ff7a70",3.2);SP(g,"M-21 9L-15 -4L-9 9ZM-7 10L0 -5L7 10ZM9 9L15 -4L21 9Z","#fffdf8",2.6);g.restore()}},
- kick(g,u){SP(g,FXD.b7,"#ffd35c",3.2);SF(g,SE(0,0,8,8),"#fffdf8");for(const y of[-10,0,10])SL(g,`M${-24-(y?0:5)} ${y}L${-36-(y?0:9)} ${y}`,"#fff6e6",3.8)},
+ kick(g,u){fxShatter(g,u,FXD.b7,null,"#ffd35c","#fffdf8",44)},
  miss(g,u){for(const[x,y,s]of[[-13,4,.8],[3,-3,1.15],[16,5,.7]]){g.save();g.translate(x+x*u*.8,y-u*8);g.scale(s*(1-u*.35),s*(1-u*.35));SP(g,FXD.puff,"#e6e2f0",3);g.restore()}},
  icon(g,u,f){const im=typeof emImg==="function"&&emImg(f.ic);if(f.mod!=="no"&&f.mod!=="drop")fxOut(g,7,26,42,u,.2,()=>SL(g,"M0 0L8 0","#ffe27a",3.8));if(f.mod==="drop"){g.translate(0,u*26);g.rotate(u*2.4)}if(im)g.drawImage(im,-25,-25,50,50);if(f.mod==="no"){SL(g,"M-17 17L17 -17",SI,10);SL(g,"M-17 17L17 -17","#ff7a70",5)}}};
 // 동작 효과(잡기·던지기·빠져나오기): 아이템처럼 보이지 않게 테두리·물건 그림 없이, 떠오르지 않고 몸에 붙는 짧은 흰 선만
