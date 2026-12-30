@@ -9,7 +9,7 @@ const BTN_LBL={
   bp:{grab:"아이템"},
   kart:{jump:"드리프트",shove:null},
   sqtug:{jump:null},sqglass:{jump:null},
-  west:{jump:null},
+  west:{jump:null},yum:{jump:null},octo:{jump:null,shove:"때리기"},
   rlgl:{jump:()=>G.mg&&G.mg.it===myPeer?"외치기":"점프"},
   bus:{shove:()=>{if(typeof busAct!=="function"||!G.bus)return"밀치기";if(typeof busOn==="function"&&busOn(myPeer))return null;const a=busAct(myPeer),it=a.item&&a.n>0?BUS_ITEMS.find(x=>x.k===a.item):null;return it&&it.k!=="shld"?`${it.i} ${it.n}`:"밀치기"}},
   chicken:{jump:()=>{const p=G.ch&&G.ch.ph;return p==="place"||p==="pick"?null:"점프"},
