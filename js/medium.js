@@ -101,7 +101,7 @@ addMode("mine",{name:"보물 광산",icon:"⛏",desc:"광석 캐서 점수 · �
     if(landed&&me.plat&&me.plat.bi!=null&&!me.plat.broken){const p=me.plat,T=MN_T[p.ty],hs=xtL.dh;hs[p.bi]=(hs[p.bi]|0)+1;xtL.dg={i:p.bi,u:hs[p.bi]/T.h};stars(me.x+PW/2,p.y+6);
       if(hs[p.bi]>=T.h){p.broken=true;toHost("mdig",{i:p.bi});msfx(p.ty==="x"?"boom":T.v?"coin":"stomp",.5);if(T.v)popup(p.x+p.w/2,p.y-10,"+"+T.v,p.ty==="c"?"#fff":T.o);xtL.dg=null;me.onGround=false;xtL.og=false}
       else msfx("stomp",.25)}},
-  overlay(){const s=G.mn;if(!s)return;timerText(s.end);board(s.sc,v=>v+"점",70);ctx.textAlign="right";outlined(ctx,`⛏ ${mnFloor()}/${MN_ROWS}층`,W-20,40,"#f4eefc",24);
+  overlay(){const s=G.mn;if(!s)return;timerText(s.end);board(s.sc,v=>v+"점",70);ctx.textAlign="right";outlined(ctx,`⛏ ${mnFloor()}/${MN_ROWS}층`,W-20-HUDR,40,"#f4eefc",24);
     hint(["⛏ ",{k:"jump"}," 착지 = 캐기 · 깬 사람만 점수 · 머리 밟기 = 20% 뺏기"])}
 });
 const _recvMn=receive;receive=function(kind,from,d){const pre=G.m==="mine"&&kind==="stomp"&&playing()&&me.s!=="squash"&&performance.now()>=(me.immune||0);
@@ -359,7 +359,7 @@ addMode("dball",{name:"피구",icon:"🏐",desc:"공 맞으면 외야 · 외야�
       if(b[5]&&b[6]!==t&&!o&&d<38&&now-(xtL.hr||0)>400){xtL.hr=now;if(!holding&&now-(xtL.catchT||-1e9)<380)toHost("dbp",{i,c:1});else toHost("dbh",{i});return}
       if(!holding&&!b[5]&&d<40&&now-(xtL.pr||0)>300){xtL.pr=now;toHost("dbp",{i});return}}},
   overlay(){const s=G.db;if(!s)return;timerText(s.end);const ps=allPeers(),inner=t=>ps.filter(p=>dbTeam(p)===t&&!s.out[p]).length;
-    ctx.textAlign="left";outlined(ctx,`${TEAMNAME[0]} ${inner(0)}명`,16,36,"#ffa0ac",24);ctx.textAlign="right";outlined(ctx,`${TEAMNAME[1]} ${inner(1)}명`,W-16,36,"#9cc8ff",24);
+    ctx.textAlign="left";outlined(ctx,`${TEAMNAME[0]} ${inner(0)}명`,16,36,"#ffa0ac",24);ctx.textAlign="right";outlined(ctx,`${TEAMNAME[1]} ${inner(1)}명`,W-16-HUDR,36,"#9cc8ff",24);
     const holding=s.b.some(b=>b[4]===myPeer);hint(dbOut(myPeer)?["🏐 외야 · 상대 맞히면 복귀 · ",{k:"grab"}," 던지기"]:holding?["🏐 ",{k:"grab"}," 던지기 · 방향 = 이동 방향"]:["🏐 공 줍기 · 날아오는 공에 ",{k:"grab"}," = 캐치"],TEAM[dbTeam(myPeer)])}
 });
 if(typeof botAI==="function")botAI("dball",(b,k)=>{const s=G.db,ai=aiOf(b);if(!s)return;const f=feet(me.x,me.y),t=dbTeam(myPeer),z=dbZone(myPeer),clampZ=(x,y)=>({x:clamp(x,z.x+20,z.x+z.w-20),y:clamp(y,z.y+20,z.y+z.h-20)}),ps=allPeers();

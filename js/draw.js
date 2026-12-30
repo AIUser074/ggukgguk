@@ -1,6 +1,8 @@
 "use strict";
 // ---------- rendering ----------
 const cv=document.getElementById("cv");let ctx=cv.getContext("2d");
+// HUDR: game units the top-right HUD steps left so the ☰ button has the corner (uikit.js sets it; 0 when the button sits beside the picture)
+let HUDR=0;
 // paint a still thing once and stamp the picture after that. fn draws around 0,0 with the global ctx; box=[x,y,w,h] must hold all of it.
 // Everything that changes the look goes into key.
 const _ospr=new Map();

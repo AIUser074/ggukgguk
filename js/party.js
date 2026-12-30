@@ -141,7 +141,7 @@ hostToLobby=function(){const pt=G.pt;if(!isHost||!pt||!pt.on)return _hostToLobby
 // HUD: party standings, spectating label
 const _drawHud2=drawHud;
 drawHud=function(t){_drawHud2(t);
-  const pt=G.pt;if(pt&&pt.on&&G.ph!=="free"){ctx.textAlign="right";outlined(ctx,pt.fin?"🎉 파티 최종 결과":`🎉 파티 ${pt.i}/${pt.n}판`,W-16,G.m==="race2"?70:36,"#ffcf3d",20,FONT_D,5);
+  const pt=G.pt;if(pt&&pt.on&&G.ph!=="free"){ctx.textAlign="right";outlined(ctx,pt.fin?"🎉 파티 최종 결과":`🎉 파티 ${pt.i}/${pt.n}판`,W-16-HUDR,G.m==="race2"?70:36,"#ffcf3d",20,FONT_D,5);
     if(G.ph==="end"&&!pt.fin){const ids=allPeers().sort((a,b)=>(pt.sc[b]|0)-(pt.sc[a]|0));panel(W-250,60,236,34+ids.length*28);let y=88;
       ctx.textAlign="left";outlined(ctx,"총점",W-236,y,"#ffcf3d",16,FONT_D,4);y+=26;
       ids.forEach((p,i)=>{ctx.textAlign="left";outlined(ctx,`${i+1}. ${peerName(p)}`,W-236,y,p===myPeer?"#ffcf3d":"#fff",16,FONT_B,3);

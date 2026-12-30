@@ -219,7 +219,7 @@ function fbTop(){const {X0,X1,GY0,GY1,GD}=FB;
 const _drawRockFB=drawRock;
 drawRock=function(k){if(k.fb)return fbDrawBall(fbBall());if(k.gk!==undefined)return fbDrawKeeper(k.gk,fbKeepers()[k.gk],performance.now()/1000);if(k.fpost)return fbDrawPost(k);return _drawRockFB(k)};
 const _drawWallFB=drawWall;drawWall=function(w){if(w.inv)return;return _drawWallFB(w)};
-function fbMini(){const s=G.ts;if(!s)return;const mw=210,mh=mw*(FB.Y1-FB.Y0+80)/(FB.X1-FB.X0+160),x0=W-mw-16,y0=60,sx=mw/(FB.X1-FB.X0+160),ox=FB.X0-80,oy=FB.Y0-40;
+function fbMini(){const s=G.ts;if(!s)return;const mw=210,mh=mw*(FB.Y1-FB.Y0+80)/(FB.X1-FB.X0+160),x0=W-mw-16-HUDR,y0=60,sx=mw/(FB.X1-FB.X0+160),ox=FB.X0-80,oy=FB.Y0-40;
   ctx.fillStyle="#000";roundRect(ctx,x0-4,y0-4,mw+8,mh+8,10);ctx.fill();ctx.fillStyle="#3f9a4b";roundRect(ctx,x0,y0,mw,mh,7);ctx.fill();
   ctx.strokeStyle="rgba(255,255,255,.7)";ctx.lineWidth=1.5;ctx.strokeRect(x0+(FB.X0-ox)*sx,y0+(FB.Y0-oy)*sx,(FB.X1-FB.X0)*sx,(FB.Y1-FB.Y0)*sx);
   const mx=x0+((FB.X0+FB.X1)/2-ox)*sx;ctx.beginPath();ctx.moveTo(mx,y0+(FB.Y0-oy)*sx);ctx.lineTo(mx,y0+(FB.Y1-oy)*sx);ctx.stroke();

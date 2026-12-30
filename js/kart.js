@@ -304,7 +304,7 @@ addMode("kart",{name:"꾹꾹 카트",icon:"🏎️",desc:"3바퀴 카트 레이�
     ctx.textAlign="center";if(it){const K=Object.keys(KT_ITEMS),ic=now<it.t?KT_ITEMS[K[Math.floor(pn/70)%K.length]].i:KT_ITEMS[it.k].i;ctx.font=`46px ${FONT_D}`;ctx.fillText(ic,W/2,by+60);
       if(now>=it.t){if(it.n>1)outlined(ctx,`x${it.n}`,W/2+30,by+80,"#fff",18,FONT_D,4);outlined(ctx,"E",W/2-32,by+80,"#ffcf3d",16,FONT_D,4)}}
     // minimap
-    const mw=230,mh=mw*M.h/M.w,mx=W-mw-18,my=14,ms=mw/M.w;ctx.fillStyle="rgba(18,13,34,.72)";roundRect(ctx,mx-8,my-8,mw+16,mh+16,12);ctx.fill();
+    const mw=230,mh=mw*M.h/M.w,mx=W-mw-18-HUDR,my=14,ms=mw/M.w;ctx.fillStyle="rgba(18,13,34,.72)";roundRect(ctx,mx-8,my-8,mw+16,mh+16,12);ctx.fill();
     ctx.save();ctx.translate(mx,my);ctx.scale(ms,ms);ctx.lineJoin="round";ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=KT.HW*1.6;ctx.stroke(M.kt.path);ctx.strokeStyle="#5a5e6e";ctx.lineWidth=KT.HW*1.1;ctx.stroke(M.kt.path);ctx.restore();
     {const f=feet(me.x,me.y),a=me.ka||0,x=mx+f.x*ms,y=my+f.y*ms;ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.moveTo(x+Math.cos(a)*14,y+Math.sin(a)*14);ctx.lineTo(x+Math.cos(a+2.5)*8,y+Math.sin(a+2.5)*8);ctx.lineTo(x+Math.cos(a-2.5)*8,y+Math.sin(a-2.5)*8);ctx.closePath();ctx.fill()}
     for(const p of r.slice().reverse()){const f=p===myPeer?feet(me.x,me.y):ffeet(p);if(!f)continue;const mine=p===myPeer;ctx.fillStyle="#000";ctx.beginPath();ctx.arc(mx+f.x*ms,my+f.y*ms,mine?7:5,0,7);ctx.fill();ctx.fillStyle=mine?"#ffcf3d":peerColor(p);ctx.beginPath();ctx.arc(mx+f.x*ms,my+f.y*ms,mine?5.5:3.8,0,7);ctx.fill()}

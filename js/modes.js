@@ -243,7 +243,7 @@ addMode("race2",{name:"장애물 레이스",icon:"🏎️",desc:"랜덤 코스 �
     ctx.fillStyle=me.color;ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(pr(me.x),y,9,0,7);ctx.fill();ctx.stroke();
     const el=xtL.fin&&r?(r.fin.find(f=>f[2]===myPeer)||[0,Date.now()-G.st])[1]:Date.now()-G.st;
     ctx.textAlign="left";outlined(ctx,"⏱ "+fmtMs(el),16,40,"#f4eefc",22);
-    ctx.textAlign="right";outlined(ctx,a.theme.name,W-16,40,"#f4eefc",20);
+    ctx.textAlign="right";outlined(ctx,a.theme.name,W-16-HUDR,40,"#f4eefc",20);
     if(Date.now()-G.st<2500){ctx.textAlign="center";outlined(ctx,a.theme.name,W/2,200,"#ffcf3d",48,FONT_D,8)}
     if(r&&r.fin.length){let yy=74;ctx.textAlign="left";r.fin.slice(0,6).forEach((f,i)=>{outlined(ctx,`${i+1}등 ${clean(f[0])} ${fmtMs(f[1])}`,16,yy,i===0?"#ffcf3d":"#f4eefc",16,FONT_B,4);yy+=22})}}
 });

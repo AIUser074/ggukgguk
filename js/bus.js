@@ -256,7 +256,7 @@ function busOverlay(s,now){const mine=Math.floor(s.cur[myPeer]||0),on=busOn(myPe
   const sc={};for(const p of allPeers())sc[p]=s.bank[p]|0;board(sc,v=>v+"원",ev?76:54);
   if((s.ph==="earn"||s.ph==="leave")&&!dead){ctx.textAlign="center";const col=on?"#5ef0c0":"#ffe066";outlined(ctx,`${on?"✅ 탑승 중 · 확정":"⚠ 이번 판"} +${mine}원 · 총 ${busMoney(myPeer)}원`,W/2,H-74,col,22,FONT_D,6);
     if(!on){const pd=busPadAt(feet(me.x,me.y));if(pd)outlined(ctx,`💰 +${busPadRate(pd)}원/초 버는 중!`,W/2,H-104,`rgb(${pd.g?"255,207,61":BUS.RC[pd.k]})`,26+Math.sin(now/90)*1.5,FONT_D,6);else outlined(ctx,"💤 수입 없음 · 색깔 줄로",W/2,H-104,"#b9b2cc",18,FONT_D,5)}}
-  if(s.ph!=="ride"){const bank=s.bank[myPeer]|0,tot=dead?0:busMoney(myPeer),rem=Math.max(0,s.cut-tot),c=busCost(),ok=tot>=c,pw=250,px=W-pw-16;
+  if(s.ph!=="ride"){const bank=s.bank[myPeer]|0,tot=dead?0:busMoney(myPeer),rem=Math.max(0,s.cut-tot),c=busCost(),ok=tot>=c,pw=250,px=W-pw-16-HUDR;
     ctx.fillStyle="rgba(18,13,34,.82)";roundRect(ctx,px,104,pw,74,14);ctx.fill();ctx.textAlign="left";
     outlined(ctx,rem?`🏁 승리까지 ${rem}원`:"🏁 탑승 = 승리",px+14,132,"#ffcf3d",22,FONT_D,5);
     outlined(ctx,`🎫 출발비 ${c}원 ${s.ph==="shop"||s.ph==="gone"?"":ok?"✓ 낼 수 있음":"✗ 부족"}`,px+14,162,s.ph==="shop"||s.ph==="gone"||ok?"#f4eefc":"#ff7a8a",17,FONT_B,4);ctx.textAlign="center"}

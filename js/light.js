@@ -168,7 +168,7 @@ function snTake(l){const f=snPlan()[l.k];if(!f)return;const m=ctx.getTransform()
   xtL.photo={c,fx:fx-camX,fy:fy-camY,fw,fh,at:performance.now(),ids:l.ids.slice(),pts:l.pts}
   for(const p of l.ids){const q=posOf(p);if(q)popup(q.x+PW/2,q.y-24,"+"+l.pts,l.pts>1?"#ffcf3d":"#fff")}}
 function snPolaroid(){const P=xtL.photo;if(!P)return;const age=(performance.now()-P.at)/1000;if(age>3.6){xtL.photo=null;return}
-  const e=t=>1-Math.pow(1-t,3),u=e(Math.min(1,age/.55)),TW=176,TH=TW*P.fh/P.fw,TX=W-TW-30,TY=78,
+  const e=t=>1-Math.pow(1-t,3),u=e(Math.min(1,age/.55)),TW=176,TH=TW*P.fh/P.fw,TX=W-TW-30-HUDR,TY=78,
     w=P.fw+(TW-P.fw)*u,h=P.fh+(TH-P.fh)*u,x=P.fx+(TX-P.fx)*u,y=P.fy+(TY-P.fy)*u,pad=7*u,cap=34*u,rot=-.06*u,a=age>3.1?Math.max(0,1-(age-3.1)/.5):1;
   ctx.save();ctx.globalAlpha=a;ctx.translate(x+w/2,y+h/2);ctx.rotate(rot);
   ctx.fillStyle="rgba(0,0,0,.35)";ctx.fillRect(-w/2-pad+6,-h/2-pad+8,w+pad*2,h+pad*2+cap);

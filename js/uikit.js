@@ -201,11 +201,12 @@ const moreBox=el("div",{class:"modal",id:"more",hidden:true});
  setInterval(()=>{face();document.documentElement.classList.toggle("free",G.ph==="free"&&isHost)},700);
  $("roomChip").title="방 · 초대 링크";
  document.body.append(moreBox);moreBox.addEventListener("pointerdown",e=>{if(e.target===moreBox)closeModals()})}
+const muteOn=()=>/🔇/.test($("btnMute").textContent);
 function openMore(){closeModals();const tile=(i,t,fn,c)=>el("button",{class:c||"",onclick:fn},el("i",{text:i}),el("span",{text:t})),go=f=>()=>{closeModals();f()};
   const fs=typeof fsEl==="function"&&fsEl(),touch=isTouch();
   moreBox.replaceChildren(el("div",{class:"sheet",role:"dialog","aria-label":"메뉴"},el("header",{},el("h2",{text:"메뉴"}),el("button",{class:"x","aria-label":"닫기",onclick:closeModals},"✕")),
     el("div",{class:"sheet-body"},el("div",{class:"mtiles"},
-      tile("🔗","친구 초대",go(copyLink),"c1"),tile("🏠","방",go(()=>pOpen("room"))),tile("🔊","소리",go(()=>openSettings("etc"))),
+      G.ph==="free"?null:tile("🎮","게임",go(()=>pOpen("game")),"c1"),G.ph==="free"?null:tile("🐾","내 캐릭터",go(()=>openSettings("char"))),tile("🔗","친구 초대",go(copyLink),"c1"),tile("🏠","방",go(()=>pOpen("room"))),tile(muteOn()?"🔇":"🔊",muteOn()?"소리 켜기":"소리 끄기",e=>{$("btnMute").click();openMore()}),tile("🎵","소리 크기",go(()=>openSettings("etc"))),
       touch?null:tile("⌨️","조작키",go(()=>openSettings("keys"))),$("btnFull").hidden?null:tile(fs?"🔲":"📺",fs?"창 모드":"전체화면",go(()=>toggleFullscreen())),
       tile("🎓","조작 연습",go(startTutorial)),tile("💬","의견",go(()=>window.openFeedback&&window.openFeedback())),tile("🚪","나가기",go(()=>leaveRoom()),"c2")))));
   moreBox.hidden=false}
@@ -278,3 +279,42 @@ document.head.append(el("style",{text:`.rotate{background:#cfe4b0;color:var(--in
 @media (max-height:520px){.touch .ctabs{flex-wrap:nowrap;overflow-x:auto;padding:0 2px 5px 0;scrollbar-width:none}.touch .ctabs button{flex:none}
  .touch #title .join{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.touch #title .join .btn.big.primary{flex:1 1 55%;width:auto}.touch #title .join .row.center{flex:none}.touch #title .join .row.center .btn.ghost{min-height:48px;font-size:16px;padding:4px 14px}.touch #title .join .row.center:empty{display:none}.touch #title .privacy-note,.touch #title .join .warn{flex:0 0 100%}}
 `}));
+
+// ---------- full-bleed stage (2026-12-30): the game fills the window, buttons float in the corners ----------
+// Everyone still sees the same 16:9 view (fair for hide & seek); a wider or taller screen gets a blurred copy of the picture around it.
+// Lobby: all buttons. During a round: only ☰, beside the picture when there is room, else in the corner with the HUD moved over (HUDR).
+document.head.append(el("style",{text:`
+body{padding:0;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
+.wrap,.touch .wrap,.touch.in .wrap{padding:0;display:block;max-width:none}
+.stage{position:fixed;inset:0;overflow:hidden}
+#cvb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(16px) brightness(.93);transform:scale(1.08);pointer-events:none}#cvb[hidden]{display:none}
+canvas#cv,.touch canvas#cv{position:relative;max-width:none;max-height:none;border:0;border-radius:0;box-shadow:0 0 0 4px var(--line)}
+.bar,.touch.in .bar{position:fixed;z-index:9;top:calc(10px + var(--st));left:calc(12px + var(--sl));right:calc(12px + var(--sr));width:auto;min-height:0;padding:0;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:flex-start;gap:8px;pointer-events:none}
+.bar>*{pointer-events:auto}.bar h1{display:none}
+.tools,.touch.in .bar .tools{margin-left:auto;display:flex;flex-direction:row;gap:8px;order:9}
+.tools .ib,.touch.in .bar .tools .ib{width:54px;min-width:54px;height:54px;font-size:27px}
+.tools #btnPanel,.touch.in .bar .tools #btnPanel{order:0;width:auto;height:54px;padding:0 18px 0 12px;display:inline-flex;align-items:center;gap:6px;font-size:28px}
+.bar .tools #btnPanel{border-radius:var(--w2)!important}
+#btnPanel .bl,.touch #btnPanel .bl{display:block;font-size:20px}
+.chip,.status{min-height:46px}.touch.in #roomChip{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;padding:6px 12px}
+.touch.in .status{width:auto;flex-direction:row;padding:5px 12px;font-size:16px;gap:7px}
+.playing .bar .tools .ib:not(#btnMore),.playing #roomChip,.playing #stat{display:none!important}
+.playing #btnMore{opacity:.9}
+.log,.touch .log{left:calc(12px + var(--sl))}.log{bottom:calc(14px + var(--sb))}.touch .log{bottom:calc(var(--b,96px) + 30px + var(--sb))}
+.toasts{top:calc(74px + var(--st))}
+.tpad .lt{left:calc(14px + var(--sl))}.tpad .rt{left:calc(26px + var(--sl) + var(--b))}.tpad .jp{right:calc(14px + var(--sr))}.tpad .gb{right:calc(26px + var(--sr) + var(--b)*1.18)}.tpad .sv{right:calc(14px + var(--sr) + var(--b)*.2)}.tpad .ch{right:calc(26px + var(--sr) + var(--b)*1.3)}
+.touch .log{--b:clamp(76px,23vmin,150px)}
+.coach{top:calc(76px + var(--st))}
+@media (max-height:520px){.tools .ib,.touch.in .bar .tools .ib{width:50px;min-width:50px;height:50px;font-size:25px}.tools #btnPanel,.touch.in .bar .tools #btnPanel{height:50px;padding:0 14px 0 9px;font-size:26px}#btnPanel .bl,.touch #btnPanel .bl{font-size:18px}
+ .touch.in .bar{top:calc(7px + var(--st))}.touch .coach{top:calc(62px + var(--st))}.toasts{top:calc(64px + var(--st))}.playing .toasts{top:calc(50px + var(--st))}}
+@media (max-width:700px){.touch.in #roomChip{max-width:120px}}
+@media (max-height:520px){.mtiles{grid-template-columns:repeat(5,1fr)!important;gap:8px!important}}
+`}));
+{const st=document.querySelector(".stage"),bg=el("canvas",{id:"cvb",width:320,height:180,"aria-hidden":"true",hidden:true}),bc=bg.getContext("2d"),R=document.documentElement;st.prepend(bg);let gap=0;
+ const fit=()=>{const w=innerWidth,h=innerHeight,z=Math.min(w,h*16/9),sx=(w-z)/2,sy=(h-z*9/16)/2;gap=Math.max(sx,sy);bg.hidden=gap<5;
+   const b=$("btnMore").offsetWidth||54,cs=getComputedStyle($("tools").parentNode),r=parseFloat(cs.right)||12,t=parseFloat(cs.top)||10;
+   HUDR=sx>=b+r+2||sy>=b+t+2?0:Math.ceil(Math.max(0,b+r+8-sx)/(z/W))};
+ // the surround: a small copy of the picture, a few times a second is plenty behind the blur
+ let last=0;const _r=render;render=function(t,now){_r(t,now);if(gap>=5&&now-last>120){last=now;bc.drawImage(cv,0,0,320,180)}};
+ const mode=()=>{const p=G.ph!=="free"&&entered;if(R.classList.contains("playing")!==p){R.classList.toggle("playing",p);fit()}};
+ setInterval(mode,200);addEventListener("resize",fit);if(typeof ResizeObserver==="function")new ResizeObserver(fit).observe(st);const _e=enterRoom;enterRoom=function(c){_e(c);setTimeout(fit,50);setTimeout(fit,600)};fit()}

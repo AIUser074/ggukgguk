@@ -258,7 +258,7 @@ hostToLobby=function(){const q=G.sq;if(!isHost||!q||!q.on)return _sqLobby();if(G
   _sqLobby();sqNext()};
 const _sqHud=drawHud;
 drawHud=function(t){_sqHud(t);const q=G.sq;if(!q||!q.on||G.ph==="free")return;const al=allPeers().filter(p=>!q.dead.includes(p)).length;
-  ctx.textAlign="right";outlined(ctx,q.fin?"🦑 오징어게임 최종":`🦑 ${q.i}/${SQ_LIST.length} · 생존 ${al}/${allPeers().length} · 상금 ${sqWon(al)}`,W-16,36,"#ff4a7a",20,FONT_D,5)};
+  ctx.textAlign="right";outlined(ctx,q.fin?"🦑 오징어게임 최종":`🦑 ${q.i}/${SQ_LIST.length} · 생존 ${al}/${allPeers().length} · 상금 ${sqWon(al)}`,W-16-HUDR,36,"#ff4a7a",20,FONT_D,5)};
 
 // ---------- menu ----------
 (function(){MODE_GROUPS.splice(1,0,["🦑 오징어게임 (탑다운)",["sqs","rlgl","sqtug","sqmingle","sqglass","sqduel"]]);
