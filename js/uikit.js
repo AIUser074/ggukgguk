@@ -1,4 +1,5 @@
 "use strict";
+const NEW_TILL={octo:Date.UTC(2027,0,15),yum:Date.UTC(2027,0,15)};
 // ---------- UI v3 (2026-12-30): 새 그림체에 맞춘 아기자기한 UI. 맨 마지막에 로드 ----------
 // 규칙: 잉크색 선(--line) + 납작한 파스텔(그라데이션 없음) + 손그림처럼 살짝 삐뚤한 모서리(--w1·--w2), 누르는 것은 PC 40px·폰 44px 이상.
 // 색 = 역할: 초록 시작/확인 · 노랑 고른 것 · 하늘 보조 · 분홍 닫기/나가기 · 흰색 나머지
@@ -40,6 +41,7 @@ input[type=range]{height:34px;accent-color:#7cc266}
 .hero{background:#fff3cf}.rcard{background:#e6f4d6}.team.t0{background:#ffe3e0}.team.t1{background:#e0f0ff}
 .room-row{min-height:58px;font-size:18px}.room-row:hover{background:#f6fbe9}
 .toast{background:var(--paper);border:3px solid var(--line);border-radius:var(--w2);box-shadow:0 3px 0 var(--line);font-size:17px;padding:7px 16px}
+.mode{position:relative}.mode .nw{position:absolute;top:-5px;right:-4px;font:normal 12px Jua,sans-serif;background:#ff7a70;color:#fff;border:2px solid var(--line);border-radius:9px;padding:1px 6px;line-height:1.25}
 .playing .log li{transition:opacity .4s}.playing .log li.old{opacity:0}.playing.touch .log li:nth-last-child(n+3){display:none}.playing:has(#chatForm:not([hidden])) .log li{display:list-item;opacity:1}
 .log li{background:rgba(255,250,240,.93);color:var(--ink-l);border:2.5px solid var(--line);border-radius:12px 10px 13px 9px}
 .log b{filter:brightness(.72) saturate(1.3)}
@@ -87,7 +89,7 @@ canvas#cv{border:4px solid var(--line);border-radius:26px 20px 28px 20px/20px 26
 .pgo .btn.big{margin:0;width:100%;min-height:66px;padding:6px 8px;background:var(--go);font-size:24px}
 .pgo .btn.dice{background:var(--sky);font-size:36px;padding:0;display:grid;place-items:center}
 .crew{margin:0}.crew-t{font-size:18px}.crew .btn.crew-b{min-height:44px;padding:4px 12px;font-size:16px}
-.crew-f canvas{width:34px;height:34px;margin-right:-12px}
+.crew-f canvas{width:32px;height:32px;margin-right:-3px}
 /* people */
 .pl{padding:7px 4px;font-size:18px;gap:10px}.pl .av{width:44px;height:44px}.sheet .pl .ib.sm{min-width:46px;height:46px;font-size:20px;border-radius:var(--w2);border:3px solid var(--line);box-shadow:0 3px 0 var(--line)}
 .sheet .pl .ib.danger{background:#ffe3e0}
@@ -224,7 +226,7 @@ const REC=()=>(loadJSON("kk-rec",[])||[]).filter(m=>MODES[m]).slice(0,8);let xTa
   _r();if(pn.hidden)return;const L=body.querySelector(".pl-l"),R=body.querySelector(".pl-r");if(!R||R.querySelector(".pr-s"))return;
   if(L&&L.children.length){const bar=L.querySelector(".gtabs"),grids=[...L.querySelectorAll(".modes")];L.replaceChildren(bar,...grids);
     // two extra tabs in front of the real groups: what I played last, and every game in one list
-    const mk=m=>{const d=MODES[m];return el("button",{class:"mode"+(G.sel===m?" on":""),disabled:!isHost&&G.sel!==m,onclick:()=>hostSelect(m),title:d.desc},el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),d.min>1?el("em",{text:`👥${d.min}+`}):null)};
+    const mk=m=>{const d=MODES[m];return el("button",{class:"mode"+(G.sel===m?" on":""),disabled:!isHost&&G.sel!==m,onclick:()=>hostSelect(m),title:d.desc},el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),d.min>1?el("em",{text:`${d.min}명+`}):null)};
     const all=[...new Set(MODE_GROUPS.flatMap(g=>g[1]))].filter(m=>MODES[m]),rec=REC().filter(m=>all.includes(m)),own=[...bar.children],ex=[];
     const show=()=>{for(const x of ex){const on=xTab===x.k;x.b.setAttribute("aria-pressed",String(on));x.g.style.display=on?"":"none"}if(xTab){grids.forEach(x=>x.style.display="none");own.forEach(b=>b.setAttribute("aria-pressed","false"))}};
     for(const [k,label,list] of [["rec","⏰ 최근",rec.length>1?rec:[]],["all","🎮 모두",all]]){if(!list.length){if(xTab===k)xTab="";continue}
@@ -234,6 +236,8 @@ const REC=()=>(loadJSON("kk-rec",[])||[]).filter(m=>MODES[m]).slice(0,8);let xTa
     if(!xTab)own.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===pickTab)));
     bar.prepend(...ex.map(x=>x.b));L.append(...ex.map(x=>x.g));show();
     const v=[...L.querySelectorAll(".modes")].find(x=>x.style.display!=="none");if(v)v.scrollTop=top;bar.scrollTop=tt}
+  // a NEW tag on games that came out lately
+  {const nw=Object.keys(NEW_TILL).filter(m=>MODES[m]&&Date.now()<NEW_TILL[m]).map(m=>MODES[m].name);if(nw.length)for(const b of L.querySelectorAll(".mode")){const n=b.querySelector("b");if(n&&nw.includes(n.textContent)&&!b.querySelector(".nw"))b.append(el("i",{class:"nw",text:"NEW"}))}}
   // right side: everything scrolls except the start row
   const S=el("div",{class:"pr-s"}),go=el("div",{class:"pgo"}),bg=[...R.children].filter(x=>x.matches(".btn.big"));for(const k of [...R.children])if(!bg.includes(k))S.append(k);
   R.append(S);if(bg.length>1){const st=bg[0],dc=bg[1];dc.classList.add("dice");dc.title="랜덤 게임";dc.setAttribute("aria-label","랜덤 게임 시작");dc.textContent="🎲";if(!st.disabled)st.textContent="▶ 시작";go.append(st,dc);R.append(go)}else for(const b of bg)R.append(b);
@@ -288,7 +292,7 @@ document.head.append(el("style",{text:`:root{color-scheme:light}
 .bar .tools #btnPanel,.bar .tools #btnPanel .bl{color:var(--ink-l)}.touch.in .bar .tools #btnPanel{background:var(--sun)}
 html:not(.in) .tpad{display:none!important}
 .optrow>span{min-width:0}#panel .pr-s .optrow>span{min-width:100%}.ppeople .optrow{margin-top:14px;gap:10px}
-.crew-t{min-width:0}.mode em{left:7px;right:auto;top:5px;font-size:11px}
+.crew-t{min-width:0}.mode em,.touch .mode em{left:-4px;right:auto;top:-5px;font:normal 12px Jua,sans-serif;line-height:1.25;background:#fff;color:var(--ink-l);border:2px solid var(--line);border-radius:9px;padding:1px 6px}.mode.on .nw{display:none}
 .rs-head h2,.rform h4{font-family:var(--f-disp);font-weight:400;font-size:26px;color:var(--ink-l)}.rform h4{font-size:20px}.rform,.room-row{color:var(--ink-l)}.rooms-h,.rf-l{font-size:17px}.room-card .muted{font-size:17px;text-align:center;padding:10px 0}.rmeta{font-size:15px}.rmeta .rown{font-weight:400}.rs-big .btn small{font-size:15px}
 .ctabs{gap:5px}.ctabs button,.touch .ctabs button{padding:4px 9px}
 #results .fbrate button{font-size:30px!important}#results .fbrate span{font-size:15px;margin:0}#results .fbrate button .em{margin:0}
@@ -345,3 +349,5 @@ canvas#cv,.touch canvas#cv{position:relative;max-width:none;max-height:none;bord
  let last=0;const _r=render;render=function(t,now){_r(t,now);if(gap>=5&&now-last>120){last=now;bc.drawImage(cv,0,0,320,180)}};
  const mode=()=>{const p=G.ph!=="free"&&entered;if(R.classList.contains("playing")!==p){R.classList.toggle("playing",p);fit()}};
  setInterval(mode,200);addEventListener("resize",fit);if(typeof ResizeObserver==="function")new ResizeObserver(fit).observe(st);const _e=enterRoom;enterRoom=function(c){_e(c);setTimeout(fit,50);setTimeout(fit,600)};fit()}
+// everything is dressed now: lift the loading cover
+requestAnimationFrame(()=>requestAnimationFrame(()=>window.kkBoot&&kkBoot()));

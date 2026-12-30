@@ -23,13 +23,10 @@ addMode("yum",{name:"몰래 냠냠",icon:"🍪",desc:"선생님 몰래 간식 �
   keys:["🍪 간식 앞 ",{k:"grab"}," 줍기 → 꾹 = 냠냠 · 선생님이 보면 의자에 앉아 손 떼기 · ",{k:"shove"}," 밀치기"]},{key:"ym",td:true,
   cfg:{spd:.74,noJump:1},
   speed(){const c=ymCarry(myPeer);return(c?YM.K[c[0]].sp:1)*(xtL.eat&&c?.45:1)},
-  make(){const seats=ymSeats(ymN()),walls=seats.map(q=>({x:q.x-46,y:q.y-58,w:92,h:26,z:24,low:true,top:"#f0c890",side:"#c98d55"}));
-    walls.push({x:560,y:150,w:160,h:30,z:30,low:true,top:"#c98d55",side:"#a0683e"}); // her desk
-    for(const [x] of YM_BACK)walls.push({x:x-70,y:690,w:140,h:20,z:44,low:true,top:"#8fd4ff",side:"#5f9fd0"});
-    return{id:"yum",w:W,h:H,walls,rocks:[],seats,noDark:1,void:"#3d2f3a",
-      floor(){planks(0,96,W,H-96,"#f2d6a8","#e3c18c");ctx.fillStyle="#fff1d8";ctx.fillRect(0,0,W,96);ctx.fillStyle=SI;ctx.fillRect(0,94,W,4);
-        inkR(330,12,620,70,8,"#4f8a6b",5);inkR(1010,14,150,62,8,"#bfe4ff",4);inkR(120,14,150,62,8,"#bfe4ff",4);
-        ctx.textAlign="center";outlined(ctx,"2 + 3 = 냠",500,58,"#f4fff6",26,FONT_D,1)}}},
+  make(){const seats=ymSeats(ymN()),walls=seats.map((q,i)=>({x:q.x-46,y:q.y-58,w:92,h:26,z:24,low:true,top:YM_TOPS[i%3],side:"#c98d55",di:i,deco:ymDesk}));
+    walls.push({x:560,y:150,w:160,h:30,z:30,low:true,top:"#d9a56d",side:"#a8713f",deco:ymTeacherDesk}); // her desk
+    for(const [x] of YM_BACK)walls.push({x:x-70,y:690,w:140,h:20,z:44,low:true,top:"#a9d6f7",side:"#5f9fd0",deco:ymCabinet});
+    return{id:"yum",w:W,h:H,walls,rocks:seats.map((q,i)=>({x:q.x,y:q.y+27,r:-1,si:i,draw:ymChairBack})),seats,noDark:1,void:"#3d2f3a",floor(t){ymDrawRoom(t)}}},
   arena(){return tdMap()},
   start(){const M=tdMap(),s=G.ym={te:null,sn:[],id:1,ca:{},sc:{},pu:{},ct:{},se:M.seats.map(()=>""),off:[],nz:0,rs:{},ev:null,end:G.st+YM.TIME*1000};
     ymTeacher(s,"b",G.st,4200);const n=allPeers().length;for(let i=0;i<Math.max(2,Math.ceil(n*.7));i++)ymPush(s,0,...ymCandySpot(M));
@@ -69,29 +66,22 @@ addMode("yum",{name:"몰래 냠냠",icon:"🍪",desc:"선생님 몰래 간식 �
     if(c&&me.s==="tumble"&&now-(xtL.dr||0)>700){xtL.dr=now;xtL.eat=false;toHost("yd",{})}
     if(xtL.eat&&c&&playing()&&me.s==="ok"&&now-(xtL.bt||0)>YM.BITE){xtL.bt=now;toHost("yb",{});if(!BOT){popup(me.x+PW/2,me.y-16,"+"+YM.K[c[0]].v,"#ffcf3d");sfx2("coin",.35)}}},
   deco(t){const s=G.ym,M=tdMap();
-    M.seats.forEach((q,i)=>{if(s&&s.off.includes(i))return;const mine=s&&s.se[i]===myPeer,tk=s&&s.se[i];inkR(q.x-24,q.y-14,48,34,9,mine?"#8fe3c8":tk?"#d8c4b0":"#ffb3a0",3.2);inkR(q.x-24,q.y+14,48,9,4,mine?"#6fc4a8":tk?"#b8a490":"#e08a78",3)});
-    if(!s)return;for(const q of s.sn){const y=q[3]-8+Math.sin(t*3+q[0])*3;ctx.fillStyle="rgba(255,253,248,.75)";ctx.beginPath();ctx.ellipse(q[2],q[3]+2,[24,28,32][q[1]],[17,20,22][q[1]],0,0,7);ctx.fill();ctx.fillStyle="#000";ctx.textAlign="center";ctx.font=`${[34,40,48][q[1]]}px ${FONT_D}`;ctx.fillText(YM.K[q[1]].i,q[2],y+10)}
-    const n=playing()&&!ymCarry(myPeer)&&ymNear();if(n){ctx.strokeStyle="#ffcf3d";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(n[2],n[3]+2,32,20,0,0,7);ctx.stroke()}
-    ymDrawTeacher(s,t)},
-  above(c){const s=G.ym;if(!s)return;const x=c.gx+PW/2,k=s.ca[c.peer];if(k){ctx.fillStyle="#000";ctx.textAlign="center";ctx.font=`${[22,28,32][k[0]]}px ${FONT_D}`;ctx.fillText(YM.K[k[0]].i,x+24,c.gy+34);const n=YM.K[k[0]].n;for(let i=0;i<n;i++){ctx.fillStyle=i<k[1]?"#ffcf3d":"rgba(35,34,45,.35)";ctx.beginPath();ctx.arc(x-(n-1)*4+i*8,c.gy+PH+10,3,0,7);ctx.fill()}}
+    M.seats.forEach((q,i)=>{if(s&&s.off.includes(i))return;ymDrawChair(q,s&&s.se[i]===myPeer?"me":s&&s.se[i]?"tk":"")});
+    if(!s)return;ymDrawTeacher(s,t);
+    const n=playing()&&!ymCarry(myPeer)&&ymNear();if(n){ctx.strokeStyle="#ffcf3d";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(n[2],n[3]+4,38,23,0,0,7);ctx.stroke()}
+    for(const q of s.sn)ymDrawSnack(q,t)},
+  post(t){ymHowTo(t)},
+  above(c){const s=G.ym;if(!s)return;const x=c.gx+PW/2,k=s.ca[c.peer];if(k){ctx.fillStyle="#000";ctx.textAlign="center";ctx.font=`${[28,32,38][k[0]]}px ${FONT_D}`;ctx.fillText(YM.K[k[0]].i,x+(c.f<0?-24:24),c.gy+36);const n=YM.K[k[0]].n;for(let i=0;i<n;i++){ctx.fillStyle=i<k[1]?"#ffcf3d":"rgba(35,34,45,.35)";ctx.beginPath();ctx.arc(x-(n-1)*4+i*8,c.gy+PH+10,3,0,7);ctx.fill()}}
     if(s.pu[c.peer]>Date.now()){ctx.fillStyle="#000";ctx.textAlign="center";ctx.font=`26px ${FONT_D}`;ctx.fillText("🙌",x,c.gy-22)}},
   overlay(){const s=G.ym;if(!s)return;const T=s.te,now=Date.now();
-    if(T.p==="l"){ctx.fillStyle="rgba(255,70,80,.13)";ctx.fillRect(0,0,W,H);ctx.strokeStyle="rgba(255,90,110,.8)";ctx.lineWidth=12;ctx.strokeRect(6,6,W-12,H-12)}
-    ctx.textAlign="center";outlined(ctx,"⏱ "+secs(s.end-now),195,54,"#f4eefc",28,FONT_D,6);board(s.sc,v=>v+"점",120);
-    // the shared noise bar, by the teacher
-    const w=170,x=W/2+96,y=112;inkR(x,y,w,20,9,"#fffdf8",3);const u=s.nz/100;if(u>.02)inkR(x,y,Math.max(14,w*u),20,9,u>.75?"#ff7a5c":u>.45?"#ffd35c":"#8fe3c8",3);ctx.textAlign="left";ctx.fillStyle="#000";ctx.font=`20px ${FONT_D}`;ctx.fillText("🔊",x+w+6,y+17);
+    if(T.p==="l"){ctx.strokeStyle="rgba(255,90,110,.8)";ctx.lineWidth=12;ctx.strokeRect(6,6,W-12,H-12)}
+    ctx.textAlign="center";{const l=s.end-now;ctx.fillStyle="#000";ctx.font=`30px ${FONT_D}`;ctx.fillText("⏱",170,47);ctx.fillStyle=l<15000?"#e2554f":SI;ctx.font=`36px ${FONT_D}`;ctx.fillText(secs(l),222,49)};board(s.sc,v=>v+"점",120);
+    ymNoise(s);
     const sit=ymSit(myPeer)>=0;if(s.pu[myPeer]>now)hint("🙌 벌서는 중","#ff5a6e");else if(T.p==="l")hint(sit?"🤫 가만히":"🚨 의자로!",sit?"#5ef0c0":"#ff5a6e");
     else hint(ymCarry(myPeer)?["🍪 ",{k:"grab"}," 꾹 = 냠냠"]:["🍪 ",{k:"grab"}," 간식 줍기 · 선생님이 돌아보면 의자로"])}
 });
 function ymCatch(s,p,now){s.ct[p]=1;const v=s.sc[p]|0,l=Math.min(v,Math.max(3,Math.round(v*.2)));s.sc[p]=v-l;delete s.ca[p];s.pu[p]=now+YM.PUN}
 function ymNear(){const s=G.ym,f=feet(me.x,me.y);let b=null,bd=YM.PICK;for(const q of s.sn){const d=Math.hypot(q[2]-f.x,q[3]-f.y);if(d<bd){bd=d;b=q}}return b}
-// she stands between the board and her desk: hair bun = safe, glasses = not safe
-function ymDrawTeacher(s,t){const T=s.te,look=T.p==="l",w=T.p==="w",x=640+(T.p==="b"?Math.sin(t*1.3)*120:0),y=138,sh=w?Math.sin(t*60)*3:0;if(T.p!=="b")xtL.tx=xtL.tx??640;
-  tdArt(x+sh,y,g=>{SP(g,"M-30 10C-34 -34 -18 -46 0 -46C18 -46 34 -34 30 10Z","#8e7cc3",3.8);
-    if(look){SP(g,SE(0,-66,27,25),"#ffe0c8",3.6);SP(g,"M-28 -68C-28 -98 28 -98 28 -68C18 -80 -16 -82 -28 -68Z","#5a3b2e",3.2);SP(g,SE(-10,-64,9,9),"#fff",3);SP(g,SE(10,-64,9,9),"#fff",3);SF(g,SE(-9,-62,3.4,4.4),SI);SF(g,SE(11,-62,3.4,4.4),SI);SL(g,"M-18 -78L-4 -73M18 -78L4 -73",SI,3.6);SL(g,"M-6 -49C-2 -53 4 -53 8 -49",SI,3)}
-    else{SP(g,SE(0,-66,27,25),"#5a3b2e",3.6);SP(g,SE(0,-92,12,11),"#5a3b2e",3.4);SL(g,"M-14 -70C-6 -62 8 -62 16 -70","#7d5846",2.6)}});
-  if(w){ctx.textAlign="center";outlined(ctx,"!",x+40,y-70,T.loud?"#ff5a6e":"#ffcf3d",54,FONT_D,9)}
-  else if(T.p==="b"){ctx.strokeStyle="#f4fff6";ctx.lineWidth=3;ctx.beginPath();for(let i=0;i<9;i++)ctx.lineTo(x+36+i*7,y-88+Math.sin(t*9+i*2)*6);ctx.stroke()}}
 const _pressYm=press;press=function(a,down){
   if(a==="grab"&&!BOT&&G.m==="yum"&&G.ph==="play"&&entered){if(down&&ymCarry(myPeer)){xtL.eat=true;return}if(!down&&xtL.eat){xtL.eat=false;return}}
   return _pressYm(a,down)};
@@ -106,5 +96,8 @@ botAI("yum",(b,k)=>{const s=G.ym,ai=aiOf(b);if(!s)return;const M=tdMap(),f=feet(
   xtL.eat=false;let best=null,bs=-1e9;for(const q of s.sn){const d=Math.hypot(q[2]-f.x,q[3]-f.y),v=YM.K[q[1]].v*q[4]*9-d*.42-aiTaken("yn"+q[0],b)*110;if(v>bs){bs=v;best=q}}
   if(!best){tdJoy={x:0,y:0};return}aiMark("yn"+best[0],b);ai.lbl="간식";tdSteer(b,best[2],best[3],{near:20});if(Math.hypot(best[2]-f.x,best[3]-f.y)<YM.PICK-14)aiPress(b,"grab")},{td:true});
 if(typeof HARD_CAP!=="undefined")HARD_CAP.yum=110;
-if(typeof TRACKS!=="undefined")TRACKS.yum=TRACKS.rlgl||TRACKS.tag;
+// tiptoe tune
+addTheme("yum",{bpm:116,key:60,sc:"minor",prog:[0,0,3,4],inst:"pluck",bass:"tuba",comp:"none",dr:"tick",sw:.16,
+  A:"0/1 r/1 2/1 r/1 4/1 r/3 4/1 5/1 4/1 r/1 2/2 r/2 | 3/1 r/1 2/1 r/1 1/1 r/3 -1/2 1/2 0/2 r/2",B:"7/1 r/1 6/1 r/1 7/1 r/3 4/1 r/1 5/1 r/1 4/2 r/2 | 3/1 4/1 3/1 2/1 1/2 r/2 -1/2 1/2 0/2 r/2"});
 if(typeof AGG_MUL!=="undefined")AGG_MUL.yum=.45;
+{const g=MODE_GROUPS.find(x=>x[0].includes("파티"));if(g&&!g[1].includes("yum"))g[1].splice(1,0,"yum");if(!PARTY_MODES.includes("yum"))PARTY_MODES.push("yum")}

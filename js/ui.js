@@ -245,7 +245,7 @@ function renderPanel(){
     const grid=el("div",{class:"modes"});
     for(const m of MODE_ORDER){const d=MODES[m];
       grid.append(el("button",{class:"mode"+(G.sel===m?" on":""),disabled:!isHost&&G.sel!==m,"aria-pressed":String(G.sel===m),onclick:()=>hostSelect(m),title:d.desc},
-        el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),el("small",{text:d.desc}),d.min>1?el("em",{text:`👥${d.min}+`}):null))}
+        el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),el("small",{text:d.desc}),d.min>1?el("em",{text:`${d.min}명+`}):null))}
     body.append(grid);
     const d=MODES[G.sel];
     // extra settings stay folded: sensible defaults (보통, 랜덤 맵) so nobody has to think about them

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>꾹꾹 놀이터 기록</title>
+<link rel="icon" href="icons/favicon.svg?v=2"><title>꾹꾹 놀이터 기록</title>
 <style>
 :root{--bg:#f6f2ea;--card:#fffaf2;--ink:#2b1f4f;--mut:#7a6f8f;--line:#e4dccd;--acc:#6b4cff}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif}
@@ -56,7 +56,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.s
 <script src="logdash.js"></script>
 <script>
 window.SERVER=(new URLSearchParams(location.search).get("server")||"https://ggukgguk-relay.jungmin4425.workers.dev").replace(/^ws/,"http");
-const MODE={soccer:"2D 축구",race:"빨리 오르기",bomb:"폭탄 돌리기",hoops:"농구",sumo:"스모",dodge:"피하기",crown:"왕관 뺏기",bus:"돈 벌고 버스 타기",chicken:"치킨",hide:"숨바꼭질",zombie:"좀비",lobby:"대기실"};
+const MODE={octo:"왕문어 대작전",yum:"몰래 냠냠",soccer:"2D 축구",race:"빨리 오르기",bomb:"폭탄 돌리기",hoops:"농구",sumo:"스모",dodge:"피하기",crown:"왕관 뺏기",bus:"돈 벌고 버스 타기",chicken:"치킨",hide:"숨바꼭질",zombie:"좀비",lobby:"대기실"};
 if(window.kkMN)Object.assign(MODE,kkMN);
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let rows=[];try{$("key").value=localStorage.getItem("kk-logkey")||""}catch(e){}

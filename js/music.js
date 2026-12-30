@@ -76,6 +76,7 @@ Object.assign(DRUMS,{
 
 const parseMel=s=>{const out=[];let st=0;for(const tok of s.split(/\s+/)){if(!tok||tok==="|")continue;const [d,l]=tok.split("/");const len=+l||2;if(d!=="r")out.push({s:st,d:+d,len});st+=len}return out};
 for(const k in THEMES){const t=THEMES[k];t.seed=k.length*31;t.mA=parseMel(t.A);t.mB=parseMel(t.B);TRACKS[k]=t}
+function addTheme(k,t){t.seed=k.length*31;t.mA=parseMel(t.A);t.mB=parseMel(t.B);THEMES[k]=TRACKS[k]=t;MUS_OF[k]=k}
 const _wantTrack=wantTrack;
 wantTrack=function(){if(!entered||G.ph==="free")return"lobby";const a=arena();if(MODES[G.m]&&MODES[G.m].maps&&a&&THEMES["map_"+a.id])return"map_"+a.id;
   const th=MUS_OF[G.m];return th&&THEMES[th]?th:_wantTrack()};
