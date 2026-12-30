@@ -183,7 +183,7 @@ function dkDrawHurt(c,t){const x=c.gx+PW/2,y=c.gy+PH-c.z,ph=(c.peer||"").length*
   ctx.save();ctx.lineCap="round";for(let i=0;i<3;i++){const u=(t*.9+i/3+ph)%1,hx=x-14+i*14,hy=y-PH-8-u*34;ctx.globalAlpha=(1-u)*.85;ctx.strokeStyle="#ff6a4a";ctx.lineWidth=3;
     ctx.beginPath();for(let k=0;k<=6;k++){const yy=hy-k*3,xx=hx+Math.sin(k*1.2+t*6+i)*4;k?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.stroke()}
   ctx.globalAlpha=1;ctx.fillStyle="#7ad0ff";const d=(t*1.4+ph)%1;ctx.globalAlpha=1-d;ctx.beginPath();ctx.ellipse(x+18,y-PH+6+d*14,3,4.5,0,0,7);ctx.fill();ctx.restore();return true}
-addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪 탈출 · 술래는 2대에 감옥 (탑다운)",min:2,elim:true,opts:[{k:"dkk",label:"술래",get vals(){return["r",...allPeers()]},fmt:v=>!v||v==="r"||!allPeers().includes(v)?"🎲 랜덤":"👹 "+peerName(v)}],
+addMode("dark",{name:"괴물 집 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪 탈출 · 술래는 2대에 감옥 (탑다운)",min:2,elim:true,opts:[{k:"dkk",label:"술래",get vals(){return["r",...allPeers()]},fmt:v=>!v||v==="r"||!allPeers().includes(v)?"🎲 랜덤":"👹 "+peerName(v)}],
   keys:[{k:"grab"}," 수리·치료·구출·판자·숨기 · 🪟 창틀 = 술래 느림 · 👹 판자 부수기·숨은 곳 열기"]},{key:"dk",td:true,
   cfg:{spd:.9,noJump:1},
   spot:{st:()=>G.dk,canHide:p=>dkFree(p)&&!dkEsc(p),canSearch:p=>dkIt(p)&&Date.now()>=G.st+DK.LEAD,maxIn:DK.HIDE,

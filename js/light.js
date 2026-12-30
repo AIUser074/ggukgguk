@@ -178,7 +178,7 @@ function snPolaroid(){const P=xtL.photo;if(!P)return;const age=(performance.now(
     ctx.textAlign="left";ctx.font=`16px ${FONT_B}`;ctx.fillStyle=n.length?"#2a2040":"#9a90b0";const mx=w-(n.length?44:0);let t=txt;while(ctx.measureText(t).width>mx&&t.length>2)t=t.slice(0,-2)+"…";
     ctx.fillText(t,-w/2,h/2+pad+cap/2+6);if(n.length){ctx.textAlign="right";outlined(ctx,"+"+P.pts,w/2,h/2+pad+cap/2+7,P.pts>1?"#ffcf3d":"#5ef0c0",19,FONT_D,4)}}
   ctx.restore()}
-addMode("snap",{name:"찰칵",icon:"📸",desc:"사진 프레임 안에 서기 · 혼자면 +3",min:1,maps:true,opts:[],keys:["📸 프레임 안 = +1 · 혼자 = +3 · ",{k:"shove"}," 밀치기"],
+addMode("snap",{name:"사진 속에 쏙",icon:"📸",desc:"사진 프레임 안에 서기 · 혼자면 +3",min:1,maps:true,opts:[],keys:["📸 프레임 안 = +1 · 혼자 = +3 · ",{k:"shove"}," 밀치기"],
   ai:{goal:()=>{const f=snCur();return f?{x:f.cx,y:f.py}:null},prey:()=>{const f=snCur();return f?aliveIds().filter(p=>{const q=posOf(p);return q&&snIn(f,q)}):[]},hit:"shove"}},{key:"sn",
   start(){const n=snN();G.sn={n,sc:{},k:0,last:null,end:G.st+(SN_T0+(n-1)*SN_GAP+2)*1000}},
   host(){const s=G.sn;if(!s||Date.now()<G.st)return;const plan=snPlan(),e=eSec();

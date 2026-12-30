@@ -118,7 +118,7 @@ function cmWord(used){const cats=cmCats(),pool=[];for(let i=0;i<CM_WORDS.length;
 const CM_PAL=[0,9,1,12, 7,4,17,11, 3,16,15,19, 2,14,13,6, 10,5,18,8]; // palette slots → INKC index (last = eraser)
 const CM_SW=CM_PAL.map((_,k)=>[1108+(k%4)*42,122+Math.floor(k/4)*42]); // swatch centres
 const CM_PW=[[1090,54,"가늘게",4],[1146,54,"보통",8],[1202,58,"굵게",18]];
-addMode("catch",{name:"캐치마인드",icon:"🎨",desc:"그림 보고 채팅으로 정답 맞히기",min:2,
+addMode("catch",{name:"그림 퀴즈",icon:"🎨",desc:"그림 보고 채팅으로 정답 맞히기",min:2,
   opts:[{k:"cr",label:"라운드",vals:[1,2,3],fmt:v=>v+"바퀴"},{k:"ctm",label:"주제 (여러 개 선택)",multi:true,vals:CM_CATS.map((_,i)=>1<<i),fmt:v=>CM_CATS[Math.round(Math.log2(v))][0],sum:v=>{const n=cmCats().length;return((v|0)&CM_ALLM)===CM_ALLM?"주제 전부":`주제 ${n}개`}}],keys:["🎨 그리는 사람은 판에 그리기 · 나머지는 ",{k:"chat"}," 채팅으로 정답!"]},{key:"cm",social:true,
   arena(){return socialArena},
   page(){const c=G.cm;return c?G.r+":"+c.i:""},

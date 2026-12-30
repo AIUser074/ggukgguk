@@ -15,7 +15,7 @@ function tnCars(p){const s=G.tn,n=s?s.n[p]|0:0;if(!n)return[];const L=tnTrail(p)
   for(let i=L.length-1;i>0&&out.length<n;i--){const a=L[i],b=L[i-1],d=Math.hypot(a[0]-b[0],a[1]-b[1]);
     while(acc+d>=want&&out.length<n){const u=(want-acc)/(d||1);out.push({x:a[0]+(b[0]-a[0])*u,y:a[1]+(b[1]-a[1])*u,f:b[0]>a[0]});want+=TN_SEG}acc+=d}
   return out}
-addMode("train",{name:"꾹꾹 기차",icon:"🐥",desc:"병아리 모아 기차 · 몸통에 부딪히면 절반 흩어짐 (탑다운)",min:1,opts:[],
+addMode("train",{name:"병아리 기차",icon:"🐥",desc:"병아리 모아 기차 · 몸통에 부딪히면 절반 흩어짐 (탑다운)",min:1,opts:[],
   keys:["🐥 병아리 줍기 · 남의 기차에 부딪히면 절반 잃음 · ",{k:"grab"}," 대시"],ai:{items:()=>(G.tn?G.tn.c:[]).map(c=>({x:c[1],y:c[2],v:1}))}},{key:"tn",td:true,
   cfg:{spd:.9,dcd:()=>1600},
   make(R){const w=Math.round(1500*mapS()),h=Math.round(900*mapS()),rocks=[];

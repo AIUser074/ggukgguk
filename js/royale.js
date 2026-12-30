@@ -186,7 +186,7 @@ function brpSmash(){const s=G.bp2;if(!s||!playing()||isOut(myPeer)||me.s!=="ok"|
 const _brpGrab=doGrab;doGrab=function(){if(G.m==="bp"&&brpUse())return;_brpGrab()};
 const _brpShove=doShove;doShove=function(){if(G.m==="bp"&&brpSmash())return;_brpShove()};
 const _brpRecv=receive;receive=function(kind,from,d){_brpRecv(kind,from,d);if(G.m==="bp"&&G.bp2&&playing()&&!isOut(myPeer)&&(kind==="stomp"||kind==="throw"))toHost("brd",{by:from})};
-addMode("bp",{name:"배틀로얄 (플랫포머)",icon:"🪂",desc:"보급 상자 배틀 · 최후의 1인 승리",min:2,elim:true,opts:[],
+addMode("bp",{name:"점프 서바이벌",icon:"🪂",desc:"보급 상자 배틀 · 최후의 1인 승리",min:2,elim:true,opts:[],
   keys:["🪂 상자 줍기 · 🔫💣는 ",{k:"grab"}," 사용 · 🔨는 ",{k:"shove"}," · 밟기·던지기도 데미지!"]},{key:"bp2",
   arena(){return brpArena},
   start(){const hp={};for(const p of sqAlive())hp[p]=BRC.HP;G.bp2={hp,inv:{},iv:{},kl:{},it:[],nid:1,sh:[],bm:[],ev:null,cd:{},end:G.st+BRP.T,sp:G.st+1500,gr:G.st+7000}},

@@ -86,7 +86,7 @@ function busDeco(w,z){const s=G.bus;const x=w.x,y=w.y+w.h-z,W2=w.w;
     inkC(wx,wy,8,sSoft(col),2.6);i++}}
   inkR(x+W2/2-34,w.y-z+w.h/2-11,68,22,8,"#fff6e6",3);ctx.fillStyle=SI;ctx.font=`bold 15px ${FONT_B}`;ctx.textAlign="center";ctx.fillText("막차",x+W2/2,w.y-z+w.h/2+5)}
 
-addMode("bus",{name:"막차",icon:"🚌",desc:"색깔 줄에서 돈 벌기 · 승리 조건: 목표 금액 (탑다운)",min:2,opts:[
+addMode("bus",{name:"돈 벌고 버스 타기",icon:"🚌",desc:"색깔 줄에서 돈 벌기 · 승리 조건: 목표 금액 (탑다운)",min:2,opts:[
     {k:"cut",label:"목표",vals:[500,900,1500],fmt:v=>v+"원"},{k:"rd",label:"최대",vals:[15,25],fmt:v=>v+"판"}],
   keys:["🚌 색깔 줄 = 돈 (아래일수록 비쌈) · 버스 문 = 탑승 · 탑승자 ",{k:"grab"}," 출발 (출발비) · 아래로 걸으면 하차 · ",{k:"shove"}," 아이템/밀치기"]},{key:"bus",td:true,
   cfg:{spd:.72},

@@ -203,7 +203,7 @@ function hzPos(h,t){
   return h;
 }
 function circleHitsMe(x,y,r){const cx=clamp(x,me.x+4,me.x+PW-4),cy=clamp(y,me.y+4,me.y+PH);return (x-cx)**2+(y-cy)**2<r*r}
-addMode("race2",{name:"장애물 레이스",icon:"🏎️",desc:"랜덤 코스 레이스",min:1,
+addMode("race2",{name:"폴짝폴짝 달리기",icon:"🏎️",desc:"랜덤 코스 레이스",min:1,
   opts:[{k:"rl",label:"코스 길이",vals:[0,1,2],fmt:v=>["짧게","보통","길게"][v]},{k:"rh",label:"난이도",vals:[0,1,2],fmt:v=>["순한맛","보통","매운맛"][v]}],keys:[{k:"right"},{k:"jump"}," 달려! 함정 조심"]},{key:"rc",
   arena(){const k=G.sd+":"+(G.opt.rl|0)+":"+(G.opt.rh??1);if(courseCache.k!==k)courseCache={k,a:genCourse(G.sd,[4500,6500,8500][G.opt.rl|0]||6500,G.opt.rh??1)};return courseCache.a},
   start(){G.rc={fin:[]}},

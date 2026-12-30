@@ -10,7 +10,7 @@ const EYES=["동글","졸림","반짝","화남"];
 const EMOTES=["ㅋㅋㅋㅋ","약오르지?","살려줘!!","가만 안 둬"];
 const NAMES=["말랑이","두부","찹쌀떡","젤리","콩떡","만두","호떡","쫀득이","식빵","단무지"];
 const MODES={
-  soccer:{name:"축구",icon:"⚽",desc:"공을 상대 골대로",min:1,
+  soccer:{name:"2D 축구",icon:"⚽",desc:"공을 상대 골대로",min:1,
     opts:[{k:"win",label:"승리 점수",vals:[3,5,7],fmt:v=>v+"점"}]},
   race:{name:"빨리 오르기",icon:"🏁",desc:"먼저 꼭대기까지",min:1,
     opts:[{k:"len",label:"코스 길이",vals:[0,1,2],fmt:v=>["짧게","보통","길게"][v]}]},

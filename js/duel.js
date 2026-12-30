@@ -144,7 +144,7 @@ const lmN=()=>{const s=G.lm;return s?s.n:0},lmT=()=>Math.max(0,(nowMs()-G.st)/10
 function lmTargets(f){const s=G.lm,out=[],t=lmT();if(!s)return out;
   for(const p of allPeers()){if(p===myPeer||G.out.includes(p))continue;const g=ffeet(p);if(g)out.push({p,x:g.x,y:g.y})}
   for(let k=0;k<s.n;k++){if(s.dn.includes(k))continue;const q=lmNpc(k,t);out.push({k,x:q.x,y:q.y})}return out}
-addMode("lms",{name:"라스트 맨 스탠딩",icon:"🕵",desc:"시민 사이에 숨은 암살자 찾기 (탑다운)",min:2,elim:true,opts:[],
+addMode("lms",{name:"가짜 시민 찾기",icon:"🕵",desc:"시민 사이에 숨은 암살자 찾기 (탑다운)",min:2,elim:true,opts:[],
   keys:["🕵 시민인 척 · ",{k:"grab"}," 공격 · 시민 공격 시 위치 노출"]},{key:"lm",td:true,
   cfg:{spd:.42},
   make(){return{id:"plaza",w:LM.W,h:LM.H,walls:[],rocks:LM.ROCKS.map(r=>Object.assign({},r,{c:r.fountain?"#8ab8d8":undefined})),noDark:1,void:"#1a1a20",

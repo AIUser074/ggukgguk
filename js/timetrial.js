@@ -5,7 +5,7 @@
 // Best runs go to the relay (/score) with their path; the leader's path and my own best come back as see-through runners.
 // Course key = week.map.signature — if the course generator ever changes mid-week, old times stay on the old board.
 const TT={th:0,t:0,on:false,done:false,smp:[],cps:[],items:[],a:null,key:"",card:false,brd:{},top:{},res:null,seen:null};
-const TT_TR=[...RACE_TH,{i:"🌋",n:"용암",top:"#c0603a"},{i:"🏎️",n:"장애물 레이스",top:"#ffcf3d"}],ttLava=()=>TT.a.h+220-(30*TT.t+1.7*TT.t*TT.t); // starts with the clock: about 5 s for the ground, 39 s to the top
+const TT_TR=[...RACE_TH,{i:"🌋",n:"용암",top:"#c0603a"},{i:"🏎️",n:"폴짝폴짝 달리기",top:"#ffcf3d"}],ttLava=()=>TT.a.h+220-(30*TT.t+1.7*TT.t*TT.t); // starts with the clock: about 5 s for the ground, 39 s to the top
 const ttWeek=()=>Math.floor((Date.now()/864e5+9/24+3)/7);                       // Monday 00:00, Korea
 const ttLeft=()=>Math.max(1,Math.ceil(((ttWeek()+1)*7-3-9/24)-Date.now()/864e5)); // days to the next reset
 const ttFmt=ms=>(Math.floor(ms/10)/100).toFixed(2)+"초";

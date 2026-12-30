@@ -225,7 +225,7 @@ const isHunter=p=>!!(G.pp&&G.pp.hn.includes(p)),dgOf=p=>G.pp&&G.pp.dg[p];
 function ppOver(s,hWin){const ps=allPeers(),hn=s.hn.filter(p=>ps.includes(p)),hd=ps.filter(p=>!s.hn.includes(p)),al=hd.filter(p=>!G.out.includes(p)),out=G.out.filter(p=>hd.includes(p)).reverse();
   const H2=hn.map(p=>({n:peerName(p),v:`🔨 ${s.n[p]|0}명 찾음`})),A=al.map(p=>({n:peerName(p),v:"🪑 끝까지 숨음"})),O=out.map(p=>({n:peerName(p),v:"들킴"}));
   hostEnd(hWin?[...H2,...O]:[...A,...O,...H2],hWin?"🔨 술래 승리!":`🪑 숨은 쪽 승리! (${al.length}명)`)}
-addMode("props",{name:"프롭헌트",icon:"🪑",desc:"소품 변신 숨바꼭질 (탑다운)",min:2,elim:true,opts:[],
+addMode("props",{name:"변신 숨바꼭질",icon:"🪑",desc:"소품 변신 숨바꼭질 (탑다운)",min:2,elim:true,opts:[],
   keys:["🪑 소품 앞에서 ",{k:"grab"}," 변신 · 🔨 술래는 ",{k:"grab"}," 때리기"]},{key:"pp",td:true,
   make:makeProps,arena(){return tdMap()},
   start(){const ps=shuffled(allPeers()),k=ps.length>=6?2:1,he=G.st+PP_LEAD;G.pp={hn:ps.slice(0,k),he,end:he+tmo("props",60)*1000,dg:{},n:{},ev:null}},
@@ -324,7 +324,7 @@ const KOTH=(()=>{const P=[{x:140,y:620,w:1000},{x:250,y:500,w:250},{x:780,y:500,
   return{id:"koth",w:W,plats:P,pit:1,sky:["#18243a","#3a5a7a"],spawn(){const p=P[0];return{x:p.x+40+Math.random()*(p.w-80),y:p.y-PH}},
     plat(p,x,y,t){const k=G.kh&&P[G.kh.k]===p;if(!k)return false;oPlat(x,y,p.w,p.h,Math.floor(t*3)%2?"#ffd35c":"#ffe594");return true}}})();
 const KTH_ORDER=[4,3,1,2,7,8,5,6];
-addMode("koth",{name:"왕의 언덕",icon:"⛰",desc:"왕좌 발판 점령전 (플랫포머)",min:1,opts:[],keys:["⛰ 노란 발판 단독 점령 = 점수"]},{key:"kh",
+addMode("koth",{name:"왕좌 지키기",icon:"⛰",desc:"왕좌 발판 점령전 (플랫포머)",min:1,opts:[],keys:["⛰ 노란 발판 단독 점령 = 점수"]},{key:"kh",
   arena(){return KOTH},
   start(){G.kh={sc:{},k:4,nx:G.st+15000,end:G.st+tmo("koth",45)*1000,o:0}},
   host(){const s=G.kh,now=nowMs();if(!s||now<G.st)return;if(now>=s.nx){s.o++;s.k=KTH_ORDER[s.o%KTH_ORDER.length];s.nx=now+15000}

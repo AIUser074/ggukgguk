@@ -96,7 +96,7 @@ function smPick(n){const c=[2,3,4,1].filter(N=>N<n);let N=c.find(x=>n%x)||c[0]||
 // too many in a room: whoever came in first keeps the place (shove them out and the queue moves up)
 function smQueue(s,L){const t=p=>s.en&&s.en[p]?s.en[p].t:1e15;return L.slice().sort((a,b)=>t(a)-t(b)||(a<b?-1:1))}
 function smOccupants(){const o={};for(const p of sqAlive()){const f=ffeet(p);if(!f)continue;const k=smRoomOf(f);if(k>=0)(o[k]||(o[k]=[])).push(p)}return o}
-addMode("sqmingle",{name:"짝짓기",icon:"💃",desc:"발표 인원수대로 방 들어가기 (탑다운)",min:2,elim:true,opts:[],
+addMode("sqmingle",{name:"몇 명 모여라",icon:"💃",desc:"발표 인원수대로 방 들어가기 (탑다운)",min:2,elim:true,opts:[],
   keys:["💃 숫자만큼 모여서 방에 쏙! 넘치면 ",{k:"shove"}," 밀어내기 · ",{k:"grab"}," 대시"]},{key:"sm",td:true,
   make:makeMingle,arena(){return tdMap()},
   cfg:{spd:.78,dcd:()=>1500},
@@ -161,7 +161,7 @@ function makeGlass(){const s=G.sg||{N:6},g=sgGeo(s.N);
                 inkR(r.x,r.y,r.w,r.h,7,"rgba(159,214,255,.55)",4);inkL("rgba(255,255,255,.75)",5,[r.x+14,r.y+r.h*.42,r.x+r.w*.32,r.y+12],[r.x+r.w*.3,r.y+r.h*.42,r.x+r.w*.44,r.y+18]);
         if(S.ok&&S.ok.includes(id)){ctx.fillStyle="rgba(30,40,60,.45)";for(const [fx,fy] of [[.35,.4],[.62,.62],[.4,.78]]){ctx.beginPath();ctx.ellipse(r.x+r.w*fx,r.y+r.h*fy,7,10,.2,0,7);ctx.fill()}}
         if(late&&S.fk&&S.fk[i]===side){ctx.strokeStyle="rgba(255,255,255,.5)";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(r.x+r.w*.2,r.y+r.h*.3);ctx.lineTo(r.x+r.w*.5,r.y+r.h*.55);ctx.lineTo(r.x+r.w*.42,r.y+r.h*.85);ctx.moveTo(r.x+r.w*.5,r.y+r.h*.55);ctx.lineTo(r.x+r.w*.85,r.y+r.h*.48);ctx.stroke()}}}}}
-addMode("sqglass",{name:"유리다리 (탑다운)",icon:"🥛",desc:"가짜 유리판 피해 건너기 (탑다운)",min:1,elim:true,opts:[],
+addMode("sqglass",{name:"유리다리",icon:"🥛",desc:"가짜 유리판 피해 건너기 (탑다운)",min:1,elim:true,opts:[],
   keys:["🥛 Space(또는 ",{k:"grab"},")로 점프해서 다음 칸 · 틈새로 걸어가면 추락! · ",{k:"shove"}," 밀치기"]},{key:"sg",td:true,
   make:makeGlass,arena(){return tdMap()},
   cfg:{spd:.62,r:11},
@@ -206,7 +206,7 @@ function sdShape(){const B=SQ.BOX;ctx.beginPath();ctx.arc(SQ.HEAD.x,SQ.HEAD.y,SQ
 function sdOver(s,head){const al=sqAlive(),out=G.out.slice().reverse();
   if(head){hostEnd([{n:peerName(head),v:"🦑 머리 점령!"},...al.filter(p=>p!==head).map(p=>({n:peerName(p),v:"생존"})),...out.map(p=>({n:peerName(p),v:"추락"}))],`🦑 ${peerName(head)} 오징어 머리 점령!`);return}
   hostEnd([...al.map(p=>({n:peerName(p),v:"🦑 생존!"})),...out.map(p=>({n:peerName(p),v:"추락"}))],al.length===1?`🦑 ${peerName(al[0])} 최후의 1인!`:al.length?`🦑 ${al.length}명 생존`:"🦑 전멸!")}
-addMode("sqduel",{name:"오징어 결투",icon:"🦑",desc:"밀어내기 · 머리 6초 점령 시 승리 (탑다운)",min:2,elim:true,opts:[],
+addMode("sqduel",{name:"오징어 밀치기",icon:"🦑",desc:"밀어내기 · 머리 6초 점령 시 승리 (탑다운)",min:2,elim:true,opts:[],
   keys:["🦑 ",{k:"grab"}," 돌진 · ",{k:"shove"}," 밀치기 · Space 점프 · 머리(동그라미)에 혼자 6초면 승리"]},{key:"sd2",td:true,
   make(){return{id:"squid",w:W,h:1300,walls:[],rocks:[],noDark:1,void:"#0a0a14",floor(t){ctx.fillStyle="#0a0a14";ctx.fillRect(0,0,W,1300);
     ctx.fillStyle="rgba(255,255,255,.3)";for(let i=0;i<60;i++)ctx.fillRect((i*211)%W,(i*137)%1300,2,2);
