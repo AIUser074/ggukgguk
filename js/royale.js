@@ -93,7 +93,7 @@ addMode("brt",{name:"배틀로얄",icon:"🏆",desc:"아이템 배틀로얄 · �
     if(inv.w==="sword"){ // a wide slash: everyone in front within reach
       for(const p of sqAlive()){if(p===myPeer)continue;const g=ffeet(p);if(!g)continue;const dd=dist(g,f);if(dd>W2.r+14)continue;let da=Math.abs(Math.atan2(g.y-f.y,g.x-f.x)-ang);if(da>Math.PI)da=2*Math.PI-da;if(da<=W2.arc||dd<26)hits.push({p,g})}}
     else{const aim={x:f.x+d.x*W2.r*.6,y:f.y+d.y*W2.r*.6};let best=null,bd=W2.r;for(const p of sqAlive()){if(p===myPeer)continue;const g=ffeet(p);if(!g)continue;const dd=dist(aim,g);if(dd<bd){bd=dd;best={p,g}}}if(best)hits=[best]}
-    toHost("brm",{ts:hits.map(h=>h.p),a:Math.round(ang*100)/100});
+    shoveAim(inv.w==="sword"?W2.r+14:W2.r*1.6,hits[0]?hits[0].g.x-f.x:d.x,hits[0]?hits[0].g.y-f.y:d.y,!!hits[0]);toHost("brm",{ts:hits.map(h=>h.p),a:Math.round(ang*100)/100});
     for(const h of hits){send("shove",{t:h.p,vx:Math.round(d.x*W2.k),vy:Math.round(d.y*W2.k)});hitFx("shove",h.p);impact(h.g.x,h.g.y-30)}
     sfx2(hits.length?(inv.w==="ham"?"stomp":"shove"):"throw",hits.length?.7:.3);return true},
   btn(){const w=brInv(myPeer).w;return BR_ICON[w]+" 공격"},
@@ -182,6 +182,7 @@ function brpUse(){const s=G.bp2;if(!s||!playing()||isOut(myPeer)||me.s!=="ok")re
   return false}
 function brpSmash(){const s=G.bp2;if(!s||!playing()||isOut(myPeer)||me.s!=="ok"||brInv(myPeer).w!=="ham")return false;const now=performance.now();if(now<(me.shoveCd||0))return true;
   me.shoveT=now;me.shoveCd=now+900;let best=null,bd=90;for(const p of sqAlive()){if(p===myPeer)continue;const q=posOf(p);if(!q)continue;const dx=q.x-me.x;if(Math.sign(dx)!==me.f&&Math.abs(dx)>14)continue;const d=Math.hypot(dx,q.y-me.y);if(d<bd){bd=d;best=p}}
+  {const q=best&&posOf(best);shoveAim(90,q?q.x-me.x:me.f,q?q.y-me.y:0,!!q)}
   if(best){send("shove",{t:best,vx:me.f*1350});toHost("brm",{t:best});hitFx("shove",best);sfx2("stomp",.8);const q=posOf(best);if(q)impact(q.x+PW/2,q.y+PH/2)}return true}
 const _brpGrab=doGrab;doGrab=function(){if(G.m==="bp"&&brpUse())return;_brpGrab()};
 const _brpShove=doShove;doShove=function(){if(G.m==="bp"&&brpSmash())return;_brpShove()};

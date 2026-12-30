@@ -233,7 +233,7 @@ function drawCharSoft(g,c,t){
   else{sy=1+Math.sin(t*2.6+seed*9)*.024;sx=2-sy}
   if(A&&A.float&&!flat){lift=5+Math.sin(t*2.8+seed*9)*2.4;sy=1;sx=1}
   if(c.zom&&ok)rot+=Math.sin(t*2.2+seed*5)*.09;
-  let pk=0;if(sp>=0){pk=sp<70?-sp/70:sp<170?1:1-(sp-170)/90;sk+=.22*pk;sx*=1+.08*Math.max(0,pk);sy*=1-.05*Math.max(0,pk)}
+  let pk=0;if(sp>=0){pk=sp<30?.85+.15*sp/30:sp<130?1:1-(sp-130)/130;sk+=.22*pk;sx*=1+.08*Math.max(0,pk);sy*=1-.05*Math.max(0,pk)}
   const hk=c.peer||(c.isMe?myPeer:null),fl=hk&&HITT.has(hk)?1-(performance.now()-HITT.get(hk))/260:0;if(fl>0){sx*=1+.26*fl;sy*=1-.22*fl;rot+=Math.sin(performance.now()*.09)*.22*fl}
   if(!c.ghost&&!c.noSh){g.fillStyle="rgba(20,20,40,.2)";g.beginPath();g.ellipse(0,0,PW*.56*sx*(air?.8:1-lift*.03),5.4,0,0,7);g.fill()}
   const limb=A&&!zom?A.limb==="D"?D:A.limb==="L"?sMix(C,"#ffffff",.45):C:C;
@@ -249,7 +249,10 @@ function drawCharSoft(g,c,t){
   if(!flat){const tw=A&&A.limb==="T"&&!zom,arm=(s,a,len)=>{g.save();g.translate(s*18.5,8);g.scale(s,1);g.rotate(a);if(tw&&!len)SL(g,"M0 0L13 -2M8.5 -1.4L12 -6M8.5 -1.4L12.6 2.6","#6b4a3a",3);else SP(g,len?S_REACH(len):S_ARM,limb,2.8);g.restore()};
     const idle=Math.sin(t*2.6+seed*9)*.06;let l=.42+idle,r=.42-idle;
     if(run){l=step*.55;r=-step*.55}if(air){l=-.85+Math.sin(t*18)*.12;r=-.75-Math.sin(t*18)*.12}if(held){l=-.7+Math.sin(t*25)*.6;r=-.7-Math.sin(t*25)*.6}if(c.zom&&ok){r=-.2+Math.sin(t*3+seed*7)*.08;l=.2}
-    arm(-1,l);if(pk>0){const n=Math.max(1,Math.round(pk*3));arm(1,-.1,n);if(pk>.5){const hx=36+n*8;SL(g,`M${Math.round(hx)+3} -2L${Math.round(hx)+8} -5M${Math.round(hx)+4} 5L${Math.round(hx)+10} 5M${Math.round(hx)+3} 12L${Math.round(hx)+8} 15`,"#fff",2.4)}}else arm(1,pk<0?.7:r,c.zom&&ok?1:0)}
+    arm(-1,l);if(pk>0){ // out on the very frame it lands, as far as it really reaches (sh2 = [angle, tip distance])
+      const[a,R]=c.sh2||[f>0?0:Math.PI,50],ux=Math.cos(a)*f/sx,uy=Math.sin(a)/sy,X0=ux*19+(1-Math.min(1,Math.abs(ux)))*13,Y0=10+uy*3,X1=ux*(R-6)*pk+(1-Math.min(1,Math.abs(ux)))*8,Y1=7+uy*(R-6)*pk,L=Math.hypot(X1-X0,Y1-Y0);
+      if(L<9||pk<.45)arm(1,r-.2);else{const n=Math.max(4,Math.round(L/4)*4);if(ux<.35)arm(1,r);g.save();g.translate(X0,Y0);g.rotate(Math.atan2(Y1-Y0,X1-X0));
+        SP(g,`M-3 -3.4L${n-3} -3.6L${n-3} 3.6L-3 3.2`,limb,2.7);SP(g,SE(n,0,6.4,6),limb,2.8);if(pk>.8)SL(g,`M${n+9} -7L${n+13} -10M${n+10} 0L${n+15} 0M${n+9} 7L${n+13} 10`,"#fff",2.4);g.restore()}}else arm(1,r,c.zom&&ok?1:0)}
   g.restore();
   if(c.crown){g.save();g.globalAlpha=ga;g.translate(cx,c.y+24+(flat?PH*.55:0));sHat(g,8,C,t);g.restore()}
   g.globalAlpha=1;

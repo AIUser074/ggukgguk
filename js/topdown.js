@@ -106,8 +106,8 @@ function tdShove(now){
   me.shoveT=now;me.shoveCd=now+1100;const f=feet(me.x,me.y),d=me.dir||{x:me.f||1,y:0};
   let best=null,bs=-1e9;
   for(const c of targets()){if(c.peer==="__dummy"||isHid(c.peer))continue;const g=feet(c.x,c.y);const dx=g.x-f.x,dy=g.y-f.y,l=Math.hypot(dx,dy);if(l>96)continue;
-    const s=(dx*d.x+dy*d.y)/(l||1)-l/96;if(s>bs){bs=s;best={p:c.peer,nx:dx/(l||1),ny:dy/(l||1)}}}
-  if(!best)return;const k=G.m==="bumper"?560:760;
+    const s=(dx*d.x+dy*d.y)/(l||1)-l/96;if(s>bs){bs=s;best={p:c.peer,nx:dx/(l||1),ny:dy/(l||1),l}}}
+  shoveAim(96,best?best.nx*best.l:d.x,best?best.ny*best.l:d.y,!!best);if(!best)return;const k=G.m==="bumper"?560:760;
   send("shove",{t:best.p,vx:Math.round(best.nx*k),vy:Math.round(best.ny*k)});hitFx("shove",best.p);if(typeof sfx==="function")sfx("shove",.8)}
 const _receiveTD=receive;
 receive=function(kind,from,d){if(!tdOn())return _receiveTD(kind,from,d);
@@ -224,9 +224,9 @@ function tdRender(t,now){
     if(h.hidden&&h.hidden(c))c.hide=1;if(isHid(peer))c.hide=1;if(!c.hide)list.push({k:f.y,c})};
   for(const [peer,o] of others){const p=o.p;if(peerStale(peer))continue;if(isOut(peer)&&!iAmOut&&!(Date.now()-(+p.fa||0)<1000))continue;
     add({f:p.f,s:p.s==="held"||p.s==="squash"?"ok":p.s,color:safeColor(p.c),hat:p.hat,eye:p.eye,name:clean(p.n)||"누군가",emo:clean(p.e,30),emoT:+p.et||0,
-      moving:Math.hypot(+p.vx||0,+p.vy||0)>30,im:p.im,og:1,fa:+p.fa||0,ka:+p.ka||0,kf:+p.kf||0,sp:shoveAge(o,p),ghost:isOut(peer),host:peer===hostPeer},peer,o.dx,o.dy,+p.z||0)}
+      moving:Math.hypot(+p.vx||0,+p.vy||0)>30,im:p.im,og:1,fa:+p.fa||0,ka:+p.ka||0,kf:+p.kf||0,sp:shoveAge(o,p),sh2:p.sa!==undefined?[+p.sa||0,+p.sr||50]:null,ghost:isOut(peer),host:peer===hostPeer},peer,o.dx,o.dy,+p.z||0)}
   if(h.crowd)for(const n of h.crowd()){const c={f:n.f,s:"ok",color:n.color||"#c8b8a0",name:"",moving:n.mv,og:1,sp:-1e9,npc:1};c.peer=n.id;c.gx=n.x;c.gy=n.y;c.y=n.y;c.x=n.x;c.z=0;c.noSh=true;list.push({k:n.y+PH-8,c})}
-  if(entered)add({f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.hypot(me.vx,me.vy)>30,og:1,fa:me.fa||0,ka:me.ka||0,kf:me.kf||0,sp:now-(me.shoveT||-1e9),
+  if(entered)add({f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.hypot(me.vx,me.vy)>30,og:1,fa:me.fa||0,ka:me.ka||0,kf:me.kf||0,sp:now-(me.shoveT||-1e9),sh2:shoveDraw(),
     shove:now-(me.shoveT||0)<160,ghost:iAmOut,host:isHost&&others.size>0},myPeer,me.x,me.y,me.z||0);
   list.sort((a,b)=>a.k-b.k);
   spreadLabels(list.filter(it=>it.c).map(it=>it.c));

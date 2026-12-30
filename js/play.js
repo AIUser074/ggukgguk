@@ -327,10 +327,13 @@ function doGrab(){
   else{send("grab",{t:c.peer});hitFx("grab",c.peer)}
   pushPresence(true);
 }
+// the drawn punch follows the real check: same moment, same reach, toward whoever got hit (range = centre to centre)
+function shoveAim(range,dx,dy,hit){const R=Math.min(range-20,84);me.shP={t:me.shoveT,a:Math.atan2(dy,dx),r:Math.round(hit?clamp(Math.hypot(dx,dy)-14,Math.min(34,R),R):R)};pushPresence(true)}
+const shoveDraw=()=>me.shP&&me.shP.t===me.shoveT?[me.shP.a,me.shP.r]:null;
 function doShove(){
   if(me.s!=="ok"||me.holding||isOut(myPeer)||frozen()||performance.now()<(me.shoveCd||0))return;
   me.shoveT=performance.now();me.shoveCd=me.shoveT+1200;tutEvent("shove");
-  const c=nearest(70);if(!c)return;
+  const c=nearest(70);shoveAim(70,c?c.x-me.x:me.f,c?c.y-me.y:0,!!c);if(!c)return;
   const vx=me.f*(650+Math.random()*200)*(G.m==="sumo"?1.3:1);
   if(c.peer==="__dummy"){dummy.vx=vx;dummy.vy=-340;dummy.s="tumble";dummy.until=performance.now()+5000;dummy.onGround=false;popup(dummy.x+PW/2,dummy.y-10,"퍽","#ff5a7a")}
   else{send("shove",{t:c.peer,vx});hitFx("shove",c.peer)}

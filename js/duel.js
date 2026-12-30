@@ -164,7 +164,7 @@ addMode("lms",{name:"라스트 맨 스탠딩",icon:"🕵",desc:"시민 사이에
   act(now){const s=G.lm;if(!s||!playing()||isOut(myPeer)||now<(me._lmcd||0))return true;me._lmcd=now+LM.CD;me.shoveT=now;sfx2("shove",.6);
     const f=feet(me.x,me.y),d=me.dir||{x:me.f||1,y:0},aim={x:f.x+d.x*34,y:f.y+d.y*34};let best=null,bd=58;
     for(const e of lmTargets(f)){const dd=dist(aim,e);if(dd<bd){bd=dd;best=e}}
-    if(best&&best.p){toHost("lmp",{t:best.p});impact(best.x,best.y-30)}else if(best){toHost("lmn",{k:best.k});impact(best.x,best.y-30)}return true},
+    shoveAim(92,best?best.x-f.x:d.x,best?best.y-f.y:d.y,!!best);if(best&&best.p){toHost("lmp",{t:best.p});impact(best.x,best.y-30)}else if(best){toHost("lmn",{k:best.k});impact(best.x,best.y-30)}return true},
   btn(){return"공격"},
   crowd(){const s=G.lm;if(!s||G.ph!=="play")return[];const t=lmT(),L=[];for(let k=0;k<s.n;k++){if(s.dn.includes(k))continue;const q=lmNpc(k,t);L.push({id:"n"+k,x:q.x-PW/2,y:q.y-PH+8,f:q.f,mv:q.mv})}return L},
   drawAs(c,t){if(isOut(myPeer)||c.ghost)return false;const real=c.peer&&c.peer[0]!=="n"||c.isMe;

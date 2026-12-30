@@ -253,6 +253,7 @@ addMode("props",{name:"프롭헌트",icon:"🪑",desc:"소품 변신 숨바꼭�
     const d=me.dir||{x:me.f||1,y:0},aim={x:f.x+d.x*44,y:f.y+d.y*44};let best=null,bd=70;
     for(const p of allPeers()){if(p===myPeer||isHunter(p)||isOut(p))continue;const g=ffeet(p);if(!g)continue;const dd=dist(aim,g);if(dd<bd){bd=dd;best={p}}}
     for(const r of M.rocks)if(r.prop){const dd=dist(aim,r);if(dd<bd){bd=dd;best={r}}}
+    {const q=best&&(best.p?ffeet(best.p):best.r);shoveAim(104,q?q.x-f.x:d.x,q?q.y-f.y:d.y,!!q)}
     if(best&&best.p){toHost("phit",{t:best.p});hitMark(best.p,true);impact(aim.x,aim.y-20)}
     else{popup(aim.x,aim.y-50,best?"헛방!":"휙","#a99cc8");if(best){xtL.miss=(xtL.miss|0)+1;impact(aim.x,aim.y-20);if(xtL.miss>=3){xtL.miss=0;xtL.stun=nowMs()+2000;popup(f.x,f.y-70,"어지러워...","#ff5a6e")}}}
     return true},

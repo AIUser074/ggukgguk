@@ -1,0 +1,11 @@
+// 밀치기 그림 = 판정 확인: 누른 뒤 첫 프레임, 거리별 맞음/빗나감. 옆모습·탑다운. 두 명 접속(PC). 로컬 서버·릴레이 필요
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();let bad=0;const ok=(n,c,x)=>{if(!c)bad++;console.log(c?'✅':'❌',n,x===undefined?'':JSON.stringify(x))};
+ const U='http://127.0.0.1:8766/?test=1&server=ws://127.0.0.1:8799#zzsh'+Date.now()%1e6,mk=async()=>{const p=await (await b.newContext({viewport:{width:1280,height:720}})).newPage();p.on('pageerror',e=>ok('에러',0,e.message));await p.addInitScript(()=>localStorage.setItem('kk-tut','1'));await p.goto(U);await p.waitForTimeout(1500);await p.click('#joinBox .btn.primary');await p.waitForTimeout(1500);return p};
+ const A=await mk(),B=await mk();
+ const run=async(m,cases)=>{if(m){await A.evaluate(m=>{hostToLobby();hostSelect(m);hostStart()},m);for(const p of [A,B])await p.waitForFunction(m=>G.m===m&&playing(),m,{timeout:15000});await A.waitForTimeout(500)}
+  for(const [dx,dy,hit] of cases){const P=await A.evaluate(()=>{me.vx=me.vy=0;me.shoveCd=0;me.s='ok';me.f=1;me.dir={x:1,y:0};return[me.x,me.y]});await B.evaluate(([x,y])=>{clearInterval(window.__h);me.s='ok';me.immune=0;window.__h=setInterval(()=>{me.x=x;me.y=y;me.vx=me.vy=0;me.s='ok'},8)},[P[0]+dx,P[1]+dy]);await A.waitForTimeout(700);
+   const r=await A.evaluate(([x,y,td])=>{me.x=x;me.y=y;window.__s=0;const o=send;send=function(k,d){if(k==='shove')__s=1;return o(k,d)};const t=performance.now();td?tdShove(t):doShove();send=o;return new Promise(z=>requestAnimationFrame(()=>requestAnimationFrame(()=>z({hit:__s,sh2:shoveDraw(),ms:Math.round(performance.now()-t)}))))},[P[0],P[1],!!m]);
+   await A.screenshot({path:`/tmp/shots/sh_${m||'lobby'}_${dx}_${dy}.png`,clip:{x:0,y:0,width:1280,height:720}});await B.waitForTimeout(60);const seen=await B.evaluate(()=>{const o=[...others.values()][0];return[o.p.sh,o.p.sa,o.p.sr]});
+   const tip=r.sh2[1],edge=Math.hypot(dx,dy)-24;ok(`${m||'대기실'} 거리 ${Math.round(Math.hypot(dx,dy))} ${hit?'맞음':'빗나감'}`,!!r.hit===hit&&(hit?tip>=edge:tip<=edge+6),{팔끝:tip,상대몸:Math.round(edge),각도:+r.sh2[0].toFixed(2),상대화면:seen})}};
+ await run(null,[[45,0,true],[66,0,true],[80,0,false]]);await run('paint',[[60,0,true],[90,0,true],[0,80,true],[-70,0,true],[110,0,false]]);
+ console.log(bad?'실패 '+bad:'전부 통과');await b.close();process.exit(bad?1:0)})()
