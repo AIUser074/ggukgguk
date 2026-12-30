@@ -1,0 +1,6 @@
+// 게임별 한 프레임 그리는 시간(ms), 봇 5명. BASE로 다른 버전 비교. MODES=race,dark
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch(),p=await (await b.newContext({viewport:{width:1280,height:720}})).newPage();const E=[];p.on('pageerror',e=>E.push(e.message));await p.addInitScript(()=>localStorage.setItem('kk-tut','1'));
+ await p.goto((process.env.BASE||'http://127.0.0.1:8766/')+'?test=1&server=ws://127.0.0.1:8799#zzrp'+Date.now()%1e6);await p.waitForTimeout(1500);await p.click('#joinBox .btn.primary');await p.waitForTimeout(1200);await p.evaluate(()=>{for(let i=0;i<5;i++)hostAddBot()});await p.waitForTimeout(600);const out={};
+ for(const m of (process.env.MODES||'race,sumo,crown,race2,obby,hide,dark,kart,bus,bomber,mine,train,brt,tsoc,chicken').split(',')){try{await p.evaluate(m=>{hostToLobby();if(m==='race')G.opt.rmp=2;hostSelect(m);hostStart()},m);await p.waitForFunction(m=>G.m===m&&playing(),m,{timeout:12000});await p.waitForTimeout(2500);
+  out[m]=await p.evaluate(()=>{const t0=performance.now();for(let i=0;i<60;i++)render(performance.now()/1000,performance.now());ctx.getImageData(0,0,1,1);return +((performance.now()-t0)/60).toFixed(1)})}catch(e){out[m]='x'}}
+ console.log(JSON.stringify(out),E.length?E:'');await b.close()})()

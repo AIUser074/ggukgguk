@@ -165,8 +165,8 @@ function fbOver(s){const [a,c]=s.sc,w=a===c?-1:a>c?0:1,sc=Object.entries(s.gs||{
 
 // ---------- drawing ----------
 function fbFloor(){const {X0,X1,Y0,Y1,GY0,GY1,GD,GC}=FB;
-  ctx.fillStyle="#2f7a3a";ctx.fillRect(0,0,1900,1160);
-  const n=14,bw=(X1-X0)/n;for(let i=0;i<n;i++){ctx.fillStyle=i%2?"#4fb15a":"#47a653";ctx.fillRect(X0+i*bw,Y0,bw+1,Y1-Y0)}
+  ctx.fillStyle="#5fa765";ctx.fillRect(0,0,1900,1160);
+  const n=14,bw=(X1-X0)/n;for(let i=0;i<n;i++){ctx.fillStyle=i%2?"#86cb80":"#7dc379";ctx.fillRect(X0+i*bw,Y0,bw+1,Y1-Y0)}
   ctx.fillStyle="rgba(0,0,0,.12)";ctx.fillRect(0,0,1900,Y0-30);
   // nets (on the ground, behind the line)
   for(const [gx,sg] of [[X0,-1],[X1,1]]){const x=sg<0?gx-GD:gx;ctx.fillStyle="rgba(20,30,40,.45)";ctx.fillRect(x,GY0,GD,GY1-GY0);
@@ -193,22 +193,18 @@ function fbOwnPin(c,t){const x=c.gx+PW/2,y=c.gy-(c.z||0)-86+Math.sin(t*7)*4,col=
 function fbDrawBall(b){const x=b.x,y=b.y,h=b.hz||0,R=FB.BR,own=fbOwner();
   if(own){const c=TEAM[fbTeam(own)],t=performance.now()/1000;ctx.save();ctx.globalAlpha=.6+Math.sin(t*10)*.25;ctx.strokeStyle="#000";ctx.lineWidth=8;ctx.beginPath();ctx.arc(x,y-R-h+4,R+9,0,7);ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=4.5;ctx.stroke();ctx.restore()}
   ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x,y+3,R*(1-Math.min(.4,h/200)),R*.42,0,0,7);ctx.fill();
-  const cy=y-R-h+4;ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x,cy,R+3,0,7);ctx.fill();ctx.fillStyle="#fbfbfb";ctx.beginPath();ctx.arc(x,cy,R,0,7);ctx.fill();
-  ctx.save();ctx.beginPath();ctx.arc(x,cy,R,0,7);ctx.clip();ctx.fillStyle="#1b1b24";const a=b.spin||0;
-  for(let i=0;i<5;i++){const t=a+i*1.2566,px=x+Math.cos(t)*R*.95,py=cy+Math.sin(t*1.3)*R*.6;ctx.beginPath();ctx.arc(px,py,R*.32,0,7);ctx.fill()}
-  ctx.beginPath();ctx.arc(x+Math.cos(a*.7)*R*.2,cy+Math.sin(a*.9)*R*.15,R*.36,0,7);ctx.fill();ctx.restore();
-  ctx.fillStyle="rgba(255,255,255,.7)";ctx.beginPath();ctx.arc(x-R*.35,cy-R*.4,R*.22,0,7);ctx.fill()}
+  const cy=y-R-h+4;ctx.save();ctx.translate(x,cy);ctx.scale(R/14,R/14);SP(ctx,SE(0,0,15),"#fffdf8",3);ctx.beginPath();ctx.arc(0,0,13.4,0,7);ctx.clip();ctx.rotate((b.spin||0)*.6);SF(ctx,"M0 -5.6L5.3 -1.7L3.3 4.5L-3.3 4.5L-5.3 -1.7Z","#4a4657");for(let i=0;i<5;i++){ctx.save();ctx.rotate(i*1.2566);SL(ctx,"M0 -5.6L0 -10",SI,1.6);SF(ctx,"M-4.4 -15L4.4 -15L3 -9.8L-3 -9.8Z","#4a4657");ctx.restore()}ctx.restore()}
 function fbDrawKeeper(k,q,t){const gx=q.x-PW/2,gy=q.y-PH+8,c={f:k?-1:1,s:"ok",color:k?"#7fd4ff":"#ffa37a",name:"골키퍼",moving:Math.abs(q.mv||0)>20,og:1,sp:-1e9,npc:1,peer:"__gk"+k,x:gx,y:gy,gx,gy,z:0,noSh:true};
   ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(q.x,q.y,PW*.6,8,0,0,7);ctx.fill();
   const lay=q.st===1||q.st===2;ctx.save();if(lay){ctx.translate(q.x,q.y-PH/2);ctx.rotate((q.dv||1)*(k?-1:1)*1.25*(q.st===1?1:.9));ctx.translate(-q.x,-(q.y-PH/2))}
   drawChar(ctx,c,t);
   // big gloves
-  const hx=q.x,hy=gy+PH*.55,sp=lay?0:Math.sin(t*6+k)*2;for(const s of [-1,1]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(hx+s*(PW*.62),hy+sp*s,10,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(hx+s*(PW*.62),hy+sp*s,7.5,0,7);ctx.fill();ctx.fillStyle=k?"#4fa3ff":"#ff5a6e";ctx.fillRect(hx+s*(PW*.62)-7,hy+sp*s+2,14,3)}
+  const hx=q.x,hy=gy+PH*.55,sp=lay?0:Math.sin(t*6+k)*2;for(const s of [-1,1])tdArt(hx+s*(PW*.62),hy+sp*s,g=>{g.scale(s,1);SP(g,"M-7 6C-10 -2 -8 -10 -2 -11C5 -13 11 -7 9 0C8 5 6 8 4 9L-5 9Z","#fffdf8",2.8);SP(g,"M-7 5L6 6L5 11L-6 11Z",k?"#8cb8f8":"#ff8f85",2.4);SL(g,"M1 -10L1 -5M5 -9L4.6 -4",SI,1.8)});
   ctx.restore()}
-function fbDrawPost(p){ctx.fillStyle="#000";ctx.fillRect(p.x-6,p.y-44,12,48);ctx.fillStyle="#f4f4f8";ctx.fillRect(p.x-4,p.y-42,8,44);ctx.fillStyle="rgba(0,0,0,.15)";ctx.fillRect(p.x+1,p.y-42,3,44)}
+function fbDrawPost(p){inkR(p.x-5,p.y-44,10,48,5,"#fffdf8",3);inkL("#c3c7d2",2.4,[p.x+2,p.y-38,p.x+2,p.y-3])}
 function fbTop(){const {X0,X1,GY0,GY1,GD}=FB;
   for(const [gx,sg] of [[X0,-1],[X1,1]]){ctx.fillStyle="rgba(255,255,255,.16)";ctx.fillRect(sg<0?gx-GD:gx,GY0-42,GD,GY1-GY0);
-    ctx.fillStyle="#000";ctx.fillRect(gx-5,GY0-46,10,GY1-GY0+8);ctx.fillStyle="#f4f4f8";ctx.fillRect(gx-3,GY0-44,6,GY1-GY0+4)}
+    inkR(gx-4,GY0-45,8,GY1-GY0+6,4,"#fffdf8",3)}
   // charging: power ring + where it'll go
   if(xtL.ch&&entered&&!isOut(myPeer)){const p=fbPow(),f=feet(me.x,me.y),b=fbBall(),d=fbAim(),tg=fbShotTarget(b.x,b.y,d,p,fbTeam(myPeer),false);
     ctx.lineWidth=7;ctx.strokeStyle="#000";ctx.beginPath();ctx.arc(f.x,f.y-30,40,-Math.PI/2,-Math.PI/2+p*Math.PI*2);ctx.stroke();

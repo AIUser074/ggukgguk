@@ -32,12 +32,9 @@ const OB_SECS={
           return{vx:tx*(260+sp*1.1)+nx*240,vy:ty*(260+sp*1.1)+ny*240,t:460,px:c.x+nx*(FR+14),py:c.y+ny*(FR+14)}}return null},
       draw(t,tt){for(const A of this.arms(tt)){ctx.save();ctx.translate(cx,cy);ctx.rotate(A.a);
           ctx.fillStyle="rgba(0,0,0,.18)";roundRect(ctx,30,6,len-24,22,11);ctx.fill();
-          ctx.fillStyle="#3a1030";roundRect(ctx,28,-13,len-22,26,13);ctx.fill();
-          const g=ctx.createLinearGradient(0,-11,0,11);g.addColorStop(0,"#ff8a9a");g.addColorStop(.5,"#ff3a5a");g.addColorStop(1,"#c0203a");ctx.fillStyle=g;roundRect(ctx,30,-11,len-26,22,11);ctx.fill();
-          ctx.fillStyle="#fff";for(let x=54;x<len-20;x+=44){ctx.beginPath();ctx.moveTo(x,-11);ctx.lineTo(x+16,-11);ctx.lineTo(x+6,11);ctx.lineTo(x-10,11);ctx.closePath();ctx.fill()}
-          ctx.fillStyle="rgba(255,255,255,.45)";roundRect(ctx,34,-9,len-34,5,3);ctx.fill();ctx.restore()}
-        ctx.fillStyle="#3a1030";ctx.beginPath();ctx.arc(cx,cy-10,30,0,7);ctx.fill();ctx.fillStyle="#ffcf3d";ctx.beginPath();ctx.arc(cx,cy-12,26,0,7);ctx.fill();
-        ctx.fillStyle="#fff3b0";ctx.beginPath();ctx.arc(cx-7,cy-19,8,0,7);ctx.fill()},
+          inkR(29,-12,len-24,24,12,"#ff8f9f",3.4);ctx.fillStyle="#fff6e6";for(let x=56;x<len-24;x+=44){ctx.beginPath();ctx.moveTo(x,-10.4);ctx.lineTo(x+16,-10.4);ctx.lineTo(x+6,10.4);ctx.lineTo(x-10,10.4);ctx.closePath();ctx.fill()}
+          ctx.restore()}
+        inkC(cx,cy-4,29,"#e0a83c",3.4);inkC(cx,cy-12,28,"#ffd97a",3.4);tdArt(cx,cy-12,g=>{SP(g,SSTAR(0,0,15,.52),"#fff6e6",2.8)})},
       bot(f){return{x:cx+(f.x<cx?-60:60),y:b-720}}}}},
   // three walls of doors: some are painted on (solid), the real ones burst open when you run into them
   doors:{h:820,build(b,R){const rows=[],walls=[],doors=[];let id=0;
@@ -47,7 +44,7 @@ const OB_SECS={
     return{fl:[{x:OB.L,y:b-820,w:900,h:820}],walls,doors,rows,
       solids(fx,fy){const br=obBroken();return this.doors.filter(d=>d.real&&!br.has(d.i)&&Math.abs(fy-d.y)<120).map(d=>({x:d.x,y:d.y,w:d.w,h:d.h}))},
       draw(t){const br=obBroken();for(const d of this.doors){if(!d.real)continue;if(br.has(d.i)){ // smashed: splinters on the floor
-            ctx.fillStyle="rgba(0,0,0,.12)";ctx.fillRect(d.x,d.y,d.w,d.h);ctx.fillStyle="#e0a020";for(let k=0;k<6;k++){const x=d.x+12+k*24,y=d.y-14+((k*37)%30);ctx.save();ctx.translate(x,y);ctx.rotate(k*1.3);ctx.fillRect(-10,-3,20,6);ctx.restore()}
+            ctx.fillStyle="rgba(0,0,0,.12)";ctx.fillRect(d.x,d.y,d.w,d.h);for(let k=0;k<6;k++){const x=d.x+12+k*24,y=d.y-14+((k*37)%30);ctx.save();ctx.translate(x,y);ctx.rotate(k*1.3);SP(ctx,"M-11 -4L9 -3L11 3L-10 4Z","#ffc870",2.4);ctx.restore()}
             continue}
           const fake={x:d.x,y:d.y,w:d.w,h:d.h,z:72,top:"#ffd85a",side:"#e0a020",deco:obDoorDeco,door:d};drawWall(fake)}},
       bot(f,ai){const br=obBroken(),row=this.rows.find(y=>y<f.y-8&&y>f.y-260);if(row==null)return{x:f.x,y:b-840};
@@ -67,7 +64,7 @@ const OB_SECS={
       draw(t){const ok=new Set(G.ob&&G.ob.ok||[]);for(const q of this.tiles){if(obGone(q))continue;const cr=me._obCr&&me._obCr.i===q.i&&q.fake;
           const sh=cr?(Math.random()-.5)*6:0;ctx.save();ctx.translate(sh,0);obSlab(q.x+5,q.y+5,q.w-10,q.h-10,ok.has(q.i)?"#c8f0ff":"#eaf7ff","#2a78b0","#4ab0e8");
           if(ok.has(q.i)){ctx.fillStyle="rgba(74,176,232,.35)";for(const [dx,dy] of [[-18,10],[14,-12]]){ctx.beginPath();ctx.ellipse(q.x+q.w/2+dx,q.y+q.h/2+dy,8,12,.3,0,7);ctx.fill()}}
-          if(cr){ctx.strokeStyle="#2a3a4a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(q.x+20,q.y+30);ctx.lineTo(q.x+70,q.y+60);ctx.lineTo(q.x+60,q.y+90);ctx.moveTo(q.x+70,q.y+60);ctx.lineTo(q.x+120,q.y+40);ctx.stroke()}
+          if(cr){ctx.strokeStyle=SI;ctx.lineWidth=3;ctx.lineJoin="round";ctx.beginPath();ctx.moveTo(q.x+20,q.y+30);ctx.lineTo(q.x+70,q.y+60);ctx.lineTo(q.x+60,q.y+90);ctx.moveTo(q.x+70,q.y+60);ctx.lineTo(q.x+120,q.y+40);ctx.stroke()}
           ctx.restore()}},
       bot(f,ai,k){const cur=this.tiles.find(q=>obIn(f,q)),ok=new Set(G.ob&&G.ob.ok||[]);
         if(f.y>b-4){ // on the pad: pick a first-row tile (one somebody already stood on, if any)
@@ -91,10 +88,9 @@ const OB_SECS={
           return{vx:nx*520,vy:ny*300+q.V*1.3,t:560,px:q.x+nx*(q.r+FR-4),py:q.y+ny*(q.r+FR-4)}}return null},
       draw(t,tt){for(const q of this.balls(tt)){if(q.y<camY-80||q.y>camY+H+80)continue;const fade=clamp((b+70-q.y)/50,0,1);ctx.globalAlpha=fade;
           ctx.fillStyle="rgba(0,0,0,.2)";ctx.beginPath();ctx.ellipse(q.x+6,q.y+q.r*.75,q.r*.95,q.r*.35,0,0,7);ctx.fill();
-          ctx.fillStyle="#2a1030";ctx.beginPath();ctx.arc(q.x,q.y-q.r*.2,q.r+3,0,7);ctx.fill();
-          const g=ctx.createRadialGradient(q.x-q.r*.35,q.y-q.r*.6,4,q.x,q.y-q.r*.2,q.r);g.addColorStop(0,"#fff");g.addColorStop(.25,q.c);g.addColorStop(1,"#3a1a3a");ctx.fillStyle=g;ctx.beginPath();ctx.arc(q.x,q.y-q.r*.2,q.r,0,7);ctx.fill();
-          ctx.save();ctx.beginPath();ctx.arc(q.x,q.y-q.r*.2,q.r,0,7);ctx.clip();ctx.strokeStyle="rgba(255,255,255,.75)";ctx.lineWidth=7;const sy=q.y-q.r*.2+Math.sin(q.a)*q.r;
-          ctx.beginPath();ctx.ellipse(q.x,sy,q.r,q.r*.28*Math.abs(Math.cos(q.a))+2,0,0,7);ctx.stroke();ctx.restore();ctx.globalAlpha=1}},
+          inkC(q.x,q.y-q.r*.2,q.r+.5,sSoft(q.c),3.6);
+          ctx.save();ctx.beginPath();ctx.arc(q.x,q.y-q.r*.2,q.r-1.4,0,7);ctx.clip();ctx.strokeStyle="#fff6e6";ctx.lineWidth=9;const sy=q.y-q.r*.2+Math.sin(q.a)*q.r;
+          ctx.beginPath();ctx.ellipse(q.x,sy,q.r,q.r*.28*Math.abs(Math.cos(q.a))+2,0,0,7);ctx.stroke();ctx.restore();ctx.fillStyle="rgba(255,255,255,.65)";ctx.beginPath();ctx.ellipse(q.x-q.r*.42,q.y-q.r*.68,q.r*.2,q.r*.12,-.6,0,7);ctx.fill();ctx.globalAlpha=1}},
       bot(f,ai,k,tt){if(ai.lx==null||Math.random()<.01){let best=null,bs=-1;for(const L of this.lanes){const bl=this.balls(tt).filter(q=>q.x===L.x&&q.y<f.y&&q.y>f.y-320);const s=(bl.length?Math.min(...bl.map(q=>f.y-q.y)):400)-Math.abs(L.x-f.x)*.4;if(s>bs){bs=s;best=L}}ai.lx=best.x}
         return{x:ai.lx,y:b-880}}}}},
   // checkerboard tiles taking turns: pink, then blue, then pink…
@@ -120,15 +116,14 @@ const OB_SECS={
       drift(f){if(f.y<b-760||f.y>b)return 0;const q=this.belts.find(q=>f.y>=q.y&&f.y<q.y+q.h);return q?q.d*q.v:0},
       solids(fx,fy,tt){return this.pist.filter(p=>Math.abs(fy-p.y)<160).map(p=>rect(p,tt)).filter(r=>r.w>24)},
       hz(f,tt,z){for(const p of this.pist){const u=((tt+p.ph)%2.6+2.6)%2.6;if(u<1.2||u>1.5)continue;const r=rect(p,tt);if(obIn(f,r,FR))return{vx:-p.side*820,vy:(Math.random()-.5)*200,t:520}}return null},
-      draw(t,tt){for(const q of this.belts){if(q.y>camY+H+40||q.y+q.h<camY-40)continue;ctx.fillStyle="#d8d8f4";ctx.fillRect(OB.L,q.y+8,900,q.h-16);ctx.fillStyle="#b8b8e8";
+      draw(t,tt){for(const q of this.belts){if(q.y>camY+H+40||q.y+q.h<camY-40)continue;ctx.fillStyle="#d5d3f2";ctx.fillRect(OB.L,q.y+8,900,q.h-16);ctx.fillStyle="#b3afe2";
           const off=((tt*q.v*q.d)%60+60)%60;ctx.save();ctx.beginPath();ctx.rect(OB.L,q.y+8,900,q.h-16);ctx.clip();
           for(let x=OB.L-60+off;x<OB.R+60;x+=60){ctx.beginPath();const a=q.d>0?1:-1;ctx.moveTo(x-12*a,q.y+26);ctx.lineTo(x+12*a,q.y+q.h/2);ctx.lineTo(x-12*a,q.y+q.h-26);ctx.lineTo(x-24*a,q.y+q.h-26);ctx.lineTo(x,q.y+q.h/2);ctx.lineTo(x-24*a,q.y+26);ctx.closePath();ctx.fill()}ctx.restore();
-          ctx.fillStyle="#4a4aa8";ctx.fillRect(OB.L,q.y+4,900,4);ctx.fillRect(OB.L,q.y+q.h-8,900,4)}
-        for(const p of this.pist){const r=rect(p,tt),x0=p.side<0?OB.L-60:OB.R+10;ctx.fillStyle="#4a4a5a";roundRect(ctx,x0,p.y-10,50,p.h+20,10);ctx.fill();ctx.fillStyle="#ffcf3d";
-          for(let k=0;k<4;k++)ctx.fillRect(x0+6,p.y+k*30,38,12);
-          if(r.w>24){const ax=p.side<0?OB.L-10:OB.R+10,ex=p.side<0?r.x+r.w:r.x;ctx.fillStyle="#9a9aaa";ctx.fillRect(Math.min(ax,ex),p.y+p.h/2-10,Math.abs(ex-ax),20);
-            const gx=p.side<0?ex-20:ex+20;ctx.fillStyle="#3a0a14";ctx.beginPath();ctx.ellipse(gx,p.y+p.h/2-14,36,46,0,0,7);ctx.fill();ctx.fillStyle="#ff3a4a";ctx.beginPath();ctx.ellipse(gx,p.y+p.h/2-16,32,42,0,0,7);ctx.fill();
-            ctx.fillStyle="rgba(255,255,255,.5)";ctx.beginPath();ctx.ellipse(gx-10,p.y+p.h/2-34,10,14,0,0,7);ctx.fill()}}},
+          for(const y of [q.y+2,q.y+q.h-10])inkR(OB.L,y,900,8,4,"#8f8ad8",2.8)}
+        for(const p of this.pist){const r=rect(p,tt),x0=p.side<0?OB.L-60:OB.R+10;inkR(x0,p.y-10,50,p.h+20,10,"#8f94a5",3.4);
+          for(let k=0;k<4;k++)if(p.y+k*30+12<p.y+p.h+8)inkR(x0+8,p.y+k*30,34,11,4,"#ffd97a",2.4);
+          if(r.w>24){const ax=p.side<0?OB.L-10:OB.R+10,ex=p.side<0?r.x+r.w:r.x;inkR(Math.min(ax,ex),p.y+p.h/2-10,Math.abs(ex-ax),20,4,"#c3c7d2",3.2);
+            tdArt(p.side<0?ex-20:ex+20,p.y+p.h/2-15,g=>{g.scale(p.side<0?1:-1,1);SP(g,"M-32 -22C-30 -42 6 -48 24 -36C38 -26 38 6 30 24C20 44 -18 46 -28 32C-34 20 -34 -8 -32 -22Z","#ff8073",3.8);SL(g,"M-14 30C-26 22 -24 6 -10 6C2 6 10 10 14 14",SI,3);SF(g,SE(4,-26,14,6,.2),"#ffb8ae");SP(g,"M-36 -20L-26 -20L-26 22L-36 22Z","#fff6e6",3)})}}},
       bot(f){const d=this.drift(f);return{x:640-Math.sign(d)*70,y:b-790}}}}},
   // islands over the slime: hop the gaps, or ride a spring over the last big one (a thin plank is the slow way)
   jumps:{h:760,build(b,R){const fl=[],spr=[],path=[];let off=R()*120;const rows=[[b-180,b-90],[b-360,b-270],[b-540,b-450]];
@@ -136,18 +131,18 @@ const OB_SECS={
       if(r===2)for(const x of xs)spr.push({x,y:(y0+y1)/2,r:30})});
     const pk=path[2].xs[Math.floor(R()*3)];fl.push({x:pk-23,y:b-760,w:46,h:230,plank:1});
     return{fl,spr,path,land:b-800,
-      draw(t,tt){for(const s of this.spr){const sq=1+Math.sin(t*6+s.x)*.06;ctx.fillStyle="#2a1a3a";ctx.beginPath();ctx.ellipse(s.x,s.y+4,s.r+3,s.r*.6+3,0,0,7);ctx.fill();
-          ctx.fillStyle="#9aa0b0";for(let k=0;k<3;k++){ctx.fillRect(s.x-s.r+6,s.y-4-k*6,s.r*2-12,3)}ctx.fillStyle="#ff4a8a";ctx.beginPath();ctx.ellipse(s.x,s.y-18*sq,s.r,s.r*.55,0,0,7);ctx.fill();
-          ctx.fillStyle="#ffd0e4";ctx.beginPath();ctx.ellipse(s.x-6,s.y-22*sq,s.r*.5,s.r*.22,0,0,7);ctx.fill();outlined(ctx,"⬆",s.x,s.y-12,"#fff",16,FONT_D,3)}},
+      draw(t,tt){for(const s of this.spr){const sq=1+Math.sin(t*6+s.x)*.06;inkC(s.x,s.y+4,s.r,"#8f94a5",3.2,s.r*.6);
+          for(let k=0;k<3;k++)inkL(SI,5.4,[s.x-s.r+8,s.y-3-k*6,s.x+s.r-8,s.y-3-k*6]);for(let k=0;k<3;k++)inkL("#c3c7d2",2.4,[s.x-s.r+8,s.y-3-k*6,s.x+s.r-8,s.y-3-k*6]);inkC(s.x,s.y-18*sq,s.r,"#ff9fc0",3.4,s.r*.55);
+          outlined(ctx,"⬆",s.x,s.y-12,"#fff",16,FONT_D,3)}},
       bot(f,ai){const r=this.path.findIndex(p=>Math.abs(f.y-p.y)<50);if(r===2){const x=this.path[2].xs.sort((a,c)=>Math.abs(a-f.x)-Math.abs(c-f.x))[0];return{x,y:this.path[2].y}}
         const nxt=this.path.filter(p=>p.y<f.y-50).sort((a,c)=>c.y-a.y)[0];if(!nxt)return{x:f.x,y:b-820};const x=nxt.xs.sort((a,c)=>Math.abs(a-f.x)-Math.abs(c-f.x))[0];return{x,y:nxt.y}}}}}};
 
 // door panel: a big "?" on the face
-function obDoorDeco(q,z){const fy=q.y+q.h-z;ctx.fillStyle="#ffb020";ctx.fillRect(q.x+10,fy+8,q.w-20,z-16);ctx.fillStyle="#fff2c0";ctx.fillRect(q.x+14,fy+12,q.w-28,6);
-  ctx.textAlign="center";outlined(ctx,"?",q.x+q.w/2,fy+z/2+12,"#fff",34,FONT_D,5);ctx.fillStyle="#a06a10";ctx.beginPath();ctx.arc(q.x+q.w-24,fy+z/2,5,0,7);ctx.fill()}
+function obDoorDeco(q,z){const fy=q.y+q.h-z;inkR(q.x+10,fy+8,q.w-20,z-16,8,"#ffd07a",3.2);ctx.fillStyle="#fff2c0";ctx.fillRect(q.x+16,fy+13,q.w-32,5);
+  ctx.textAlign="center";outlined(ctx,"?",q.x+q.w/2,fy+z/2+12,"#fff",34,FONT_D,5);inkC(q.x+q.w-24,fy+z/2,5,"#fff6e6",2.4)}
 // a chunky tile with a side face
-function obSlab(x,y,w,h,top,side,edge){ctx.fillStyle="rgba(0,0,0,.18)";roundRect(ctx,x+4,y+10,w,h+14,12);ctx.fill();ctx.fillStyle=side;roundRect(ctx,x,y+8,w,h+8,12);ctx.fill();
-  ctx.fillStyle=top;roundRect(ctx,x,y,w,h,12);ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=4;roundRect(ctx,x+2,y+2,w-4,h-4,10);ctx.stroke()}
+function obSlab(x,y,w,h,top,side,edge){ctx.fillStyle="rgba(0,0,0,.14)";roundRect(ctx,x+4,y+12,w,h+14,12);ctx.fill();inkR(x,y+2,w,h+14,13,sMix(side,"#fff3e4",.24),3.6);
+  roundRect(ctx,x,y,w,h,12);ctx.fillStyle=top;ctx.fill();ctx.strokeStyle=SI;ctx.lineWidth=3.2;ctx.stroke();ctx.strokeStyle=sMix(edge,"#fff3e4",.3);ctx.lineWidth=4;roundRect(ctx,x+5,y+5,w-10,h-10,8);ctx.stroke()}
 const obLocalBr=new Set(),obLocalTf=new Set();
 function obBroken(){const s=G.ob,S=new Set(obLocalBr);if(s)for(const i of s.br)S.add(i);return S}
 function obGone(q){const s=G.ob;return q.fake&&(obLocalTf.has(q.i)||(s&&s.tf.includes(q.i)))}
@@ -172,20 +167,20 @@ function obMap(R){const pool=Object.keys(OB_SECS),types=window.OB_FORCE?window.O
     floor(t){obSlime(t);for(const q of fl){if((q.cx!=null?q.cy+q.r:q.y+q.h)<camY-40||(q.cx!=null?q.cy-q.r:q.y)>camY+H+40)continue;obDrawFloor(q,t)}}};
   return M}
 // pink slime with slow waves and bubbles
-function obSlime(t){const x0=camX,y0=camY;ctx.fillStyle="#ff5fae";ctx.fillRect(x0-20,y0-20,W+40,H+40);
-  ctx.fillStyle="rgba(255,255,255,.10)";for(let y=Math.floor(y0/70)*70;y<y0+H+70;y+=70){ctx.beginPath();for(let x=x0-40;x<=x0+W+40;x+=40){const yy=y+Math.sin(x*.012+t*1.6+y*.05)*10;x===x0-40?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}ctx.lineTo(x0+W+40,y+26);ctx.lineTo(x0-40,y+26);ctx.closePath();ctx.fill()}
+function obSlime(t){const x0=camX,y0=camY;ctx.fillStyle="#ff93c4";ctx.fillRect(x0-20,y0-20,W+40,H+40);
+  ctx.fillStyle="rgba(255,255,255,.18)";for(let y=Math.floor(y0/70)*70;y<y0+H+70;y+=70){ctx.beginPath();for(let x=x0-40;x<=x0+W+40;x+=40){const yy=y+Math.sin(x*.012+t*1.6+y*.05)*10;x===x0-40?ctx.moveTo(x,yy):ctx.lineTo(x,yy)}ctx.lineTo(x0+W+40,y+26);ctx.lineTo(x0-40,y+26);ctx.closePath();ctx.fill()}
   for(let i=0;i<14;i++){const sx=((i*397+Math.floor(y0/700)*131)%W)+x0,ph=(t*.6+i*.37)%1,sy=y0+((i*251)%H),r=4+ph*10;ctx.strokeStyle=`rgba(255,220,240,${.7*(1-ph)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,r,0,7);ctx.stroke()}}
 function obDrawFloor(q,t){const T=OB_TH[q.th]||OB_TH.base;
-  if(q.cx!=null){ctx.fillStyle="rgba(0,0,0,.16)";ctx.beginPath();ctx.ellipse(q.cx+6,q.cy+26,q.r,q.r,0,0,7);ctx.fill();ctx.fillStyle=T.side;ctx.beginPath();ctx.ellipse(q.cx,q.cy+18,q.r,q.r,0,0,7);ctx.fill();
-    ctx.fillStyle=T.top;ctx.beginPath();ctx.arc(q.cx,q.cy,q.r,0,7);ctx.fill();ctx.strokeStyle=T.edge;ctx.lineWidth=8;ctx.beginPath();ctx.arc(q.cx,q.cy,q.r-4,0,7);ctx.stroke();
+  if(q.cx!=null){ctx.fillStyle="rgba(0,0,0,.16)";ctx.beginPath();ctx.ellipse(q.cx+6,q.cy+26,q.r,q.r,0,0,7);ctx.fill();inkC(q.cx,q.cy+18,q.r,sMix(T.side,"#fff3e4",.24),5);
+    inkC(q.cx,q.cy,q.r,T.top,4);ctx.strokeStyle=sMix(T.edge,"#fff3e4",.3);ctx.lineWidth=8;ctx.beginPath();ctx.arc(q.cx,q.cy,q.r-8,0,7);ctx.stroke();
     ctx.strokeStyle=T.tint;ctx.lineWidth=26;for(let r=60;r<q.r-30;r+=70){ctx.beginPath();ctx.arc(q.cx,q.cy,r,0,7);ctx.stroke()}return}
-  ctx.fillStyle="rgba(0,0,0,.16)";ctx.fillRect(q.x+6,q.y+q.h,q.w,26);ctx.fillStyle=T.side;ctx.fillRect(q.x,q.y+q.h-2,q.w,20);
+  ctx.fillStyle="rgba(0,0,0,.16)";ctx.fillRect(q.x+6,q.y+q.h,q.w,26);ctx.fillStyle=SI;ctx.fillRect(q.x-3,q.y-3,q.w+6,q.h+24);ctx.fillStyle=sMix(T.side,"#fff3e4",.24);ctx.fillRect(q.x,q.y+q.h-2,q.w,20);
   ctx.fillStyle=T.top;ctx.fillRect(q.x,q.y,q.w,q.h);ctx.fillStyle=T.tint;for(let yy=q.y;yy<q.y+q.h;yy+=60)for(let xx=q.x+((yy-q.y)/60%2)*60;xx<q.x+q.w;xx+=120)ctx.fillRect(xx,yy,Math.min(60,q.x+q.w-xx),Math.min(60,q.y+q.h-yy));
-  ctx.fillStyle=T.edge;ctx.fillRect(q.x,q.y,6,q.h);ctx.fillRect(q.x+q.w-6,q.y,6,q.h);
+  ctx.fillStyle=sMix(T.edge,"#fff3e4",.3);ctx.fillRect(q.x,q.y,7,q.h);ctx.fillRect(q.x+q.w-7,q.y,7,q.h);
   if(q.pad){ctx.fillStyle=T.tint.replace(/[\d.]+\)$/,".35)");for(let x=q.x+60;x<q.x+q.w-40;x+=150){ctx.beginPath();ctx.moveTo(x,q.y+q.h/2+14);ctx.lineTo(x+20,q.y+q.h/2-8);ctx.lineTo(x+40,q.y+q.h/2+14);ctx.lineTo(x+30,q.y+q.h/2+14);ctx.lineTo(x+20,q.y+q.h/2+2);ctx.lineTo(x+10,q.y+q.h/2+14);ctx.closePath();ctx.fill()}}
-  if(q.plank){ctx.fillStyle="#c89a5a";ctx.fillRect(q.x,q.y,q.w,q.h);ctx.fillStyle="rgba(0,0,0,.15)";for(let yy=q.y;yy<q.y+q.h;yy+=28)ctx.fillRect(q.x,yy,q.w,3)}
+  if(q.plank){ctx.fillStyle="#e3b880";ctx.fillRect(q.x,q.y,q.w,q.h);ctx.fillStyle="rgba(35,34,45,.45)";for(let yy=q.y;yy<q.y+q.h;yy+=28)ctx.fillRect(q.x,yy,q.w,3)}
   if(q.start){ctx.textAlign="center";ctx.globalAlpha=.18;outlined(ctx,"START",640,q.y+90,"#ff6fb5",80,FONT_D,0);ctx.globalAlpha=1}
-  if(q.fin){const line=tdMap().ob.line;for(let x=OB.L;x<OB.R;x+=30)for(let k=0;k<2;k++){ctx.fillStyle=((x-OB.L)/30+k)%2?"#222":"#fff";ctx.fillRect(x,line+k*15,30,15)}}}
+  if(q.fin){const line=tdMap().ob.line;for(let x=OB.L;x<OB.R;x+=30)for(let k=0;k<2;k++){ctx.fillStyle=((x-OB.L)/30+k)%2?SI:"#fffdf8";ctx.fillRect(x,line+k*15,30,15)}}}
 // is there ground under this point? (a little forgiving at the edges)
 function obFloorAt(f,tt){const M=tdMap(),o=M.ob;if(!o)return true;for(const s of o.secs)if(s.voidAt&&s.voidAt(f,tt))return false;for(const s of o.secs)if(s.floorAt){const v=s.floorAt(f,tt);if(v!==undefined&&v)return true}
   for(const q of o.fl)if(obIn(f,q,7))return true;return false}
@@ -254,12 +249,12 @@ addMode("obby",{name:"우당탕 레이스",icon:"🏁",desc:"장애물 코스 �
     for(const sec of M.ob.secs){if(sec.y1<camY-100||sec.y0>camY+H+100)continue;if(sec.draw)sec.draw(t,tt);if(sec.cont)continue;
       // the section's sign on its first pad
       const y=sec.y1-OB.PAD+18,T=OB_TH[sec.k];ctx.textAlign="center";ctx.font=`22px ${FONT_D}`;const w=ctx.measureText(OB_NAME[sec.k]).width+40;
-      ctx.fillStyle=T.side;roundRect(ctx,640-w/2,y+4,w,40,14);ctx.fill();ctx.fillStyle=T.edge;roundRect(ctx,640-w/2,y,w,40,14);ctx.fill();outlined(ctx,OB_NAME[sec.k],640,y+28,"#fff",20,FONT_D,4)}
+      inkR(640-w/2,y+3,w,41,14,sMix(T.side,"#fff3e4",.2),3.4);inkR(640-w/2,y,w,39,14,sMix(T.edge,"#fff3e4",.22),3.2);outlined(ctx,OB_NAME[sec.k],640,y+28,"#fff",20,FONT_D,4)}
     // splashes
     const e=s&&s.fx;if(e&&e.k==="fall"&&Date.now()-e.at<900){const u=(Date.now()-e.at)/900;ctx.strokeStyle=`rgba(255,255,255,${1-u})`;ctx.lineWidth=5;for(const k of [1,.6]){ctx.beginPath();ctx.ellipse(e.x,e.y,20+u*70*k,8+u*26*k,0,0,7);ctx.stroke()}}
     // finish arch banner
-    const line=M.ob.line;if(line>camY-200&&line<camY+H+200){ctx.fillStyle="#c0408a";roundRect(ctx,OB.L-6,line-200,OB.R-OB.L+12,52,16);ctx.fill();ctx.fillStyle="#ff6fb5";roundRect(ctx,OB.L-6,line-206,OB.R-OB.L+12,48,16);ctx.fill();
-      ctx.textAlign="center";outlined(ctx,"🏁  FINISH  🏁",640,line-170,"#fff",30,FONT_D,6);for(let i=0;i<9;i++){const x=OB.L+40+i*105;ctx.fillStyle=["#ffcf3d","#5ad0ff","#7ad05a"][i%3];ctx.beginPath();ctx.moveTo(x,line-158);ctx.lineTo(x+30,line-158);ctx.lineTo(x+15,line-132);ctx.closePath();ctx.fill()}}},
+    const line=M.ob.line;if(line>camY-200&&line<camY+H+200){inkR(OB.L-6,line-202,OB.R-OB.L+12,54,16,"#d9749f",4);inkR(OB.L-6,line-206,OB.R-OB.L+12,48,16,"#ff9fc8",3.6);
+      ctx.textAlign="center";outlined(ctx,"🏁  FINISH  🏁",640,line-170,"#fff",30,FONT_D,6);for(let i=0;i<9;i++){const x=OB.L+40+i*105;ctx.save();ctx.translate(x,line-157);SP(ctx,"M0 0L30 0L15 27Z",["#ffd97a","#9fdcff","#a6dc97"][i%3],2.8);ctx.restore()}}},
   above(c){const s=G.ob;if(!s)return;const n=s.fin.indexOf(c.peer);if(n>=0){ctx.textAlign="center";outlined(ctx,n===0?"👑":`${n+1}등`,c.gx+PW/2,c.gy-c.z-40,"#ffcf3d",n===0?26:18,FONT_D,4)}
     if(c.peer===myPeer&&performance.now()<(me._obInv||0)&&Math.floor(performance.now()/90)%2){ctx.fillStyle="rgba(255,255,255,.5)";ctx.beginPath();ctx.ellipse(c.gx+PW/2,c.gy+PH-8,26,10,0,0,7);ctx.fill()}},
   overlay(){const s=G.ob,M=tdMap();if(!s||!M.ob)return;const now=Date.now(),ps=allPeers();

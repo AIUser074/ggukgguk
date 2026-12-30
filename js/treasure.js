@@ -29,7 +29,7 @@ addMode("trs",{name:"왕관 쟁탈",icon:"👑",desc:"왕관 오래 쓰기 · �
   deco(t){const s=G.tr;if(!s||G.ph!=="play")return;const now=Date.now();
     for(const c of s.it){if(c.hd)continue;let x=c.x,y=c.y+Math.sin(t*3+c.i)*6;
       if(c.pop&&now-c.pop.at<TR_POP){const u=(now-c.pop.at)/TR_POP;x=c.pop.x+(c.x-c.pop.x)*u;y=c.pop.y+(c.y-c.pop.y)*u-Math.sin(u*Math.PI)*90}
-      else{ctx.fillStyle="rgba(255,207,61,.25)";ctx.beginPath();ctx.arc(x,y,30+Math.sin(t*5)*4,0,7);ctx.fill()}
+      else{ctx.fillStyle="rgba(255,220,130,.3)";ctx.beginPath();ctx.arc(x,y,30+Math.sin(t*5)*4,0,7);ctx.fill()}
       drawCrownShape(ctx,x,y,1.5)}},
   overlay(){const s=G.tr;if(!s)return;timerText(s.end);const sc={};for(const p of allPeers())sc[p]=s.sc[p]||0;board(sc,v=>(v/1000).toFixed(1)+"초",70);
     hint(trHeld(myPeer)?"👑 맞으면 왕관 떨어짐":["👑 왕관 주워! 쓴 사람은 밟기 · ",{k:"shove"}," · ",{k:"grab"}," 던지기로 떨어뜨려"],trHeld(myPeer)?"#ffcf3d":undefined)}

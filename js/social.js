@@ -41,7 +41,7 @@ function inkClear(){ink.my=[];ink.s.clear();ink.mine=null;send("inkclr",{pg:ink.
 const toBoard=(x,y)=>[Math.round(clamp(x-BX,0,BW)),Math.round(clamp(y-BY,0,BH))];
 const inBoard=(x,y)=>x>=BX&&x<=BX+BW&&y>=BY&&y<=BY+BH;
 function drawBoard(){
-  ctx.fillStyle="#000";roundRect(ctx,BX-5,BY-5,BW+10,BH+16,16);ctx.fill();
+  ctx.fillStyle=SI;roundRect(ctx,BX-6,BY-6,BW+12,BH+18,17);ctx.fill();ctx.fillStyle="#c98d55";roundRect(ctx,BX-2.5,BY-2.5,BW+5,BH+11,14);ctx.fill();
   ctx.fillStyle="#fffdf6";roundRect(ctx,BX,BY,BW,BH,12);ctx.fill();
   ctx.save();ctx.beginPath();ctx.rect(BX,BY,BW,BH);ctx.clip();ctx.lineCap="round";ctx.lineJoin="round";
   for(const s of ink.s.values()){const p=s.p;if(p.length<2)continue;ctx.strokeStyle=INKC[s.c]||"#000";ctx.lineWidth=s.w;ctx.beginPath();ctx.moveTo(BX+p[0],BY+p[1]);
@@ -65,7 +65,7 @@ const _say=say;
 say=function(text){const h=XT[G.m],t=clean(String(text||""),30).trim();if(t&&h&&h.social&&G.ph==="play"&&h.say&&h.say(t))return;_say(text)};
 
 // ---- small drawing helpers (screen space; these games never scroll) ----
-function panel(x,y,w,h){ctx.fillStyle="rgba(18,13,34,.85)";roundRect(ctx,x,y,w,h,12);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.stroke()}
+function panel(x,y,w,h){ctx.fillStyle="rgba(18,13,34,.85)";roundRect(ctx,x,y,w,h,12);ctx.fill();ctx.strokeStyle=SI;ctx.lineWidth=3.4;ctx.stroke()}
 function banner(text,color,sub){panel(BX,12,BW,74);ctx.textAlign="center";outlined(ctx,text,W/2,sub?46:58,color||"#fff",28,FONT_D,6);if(sub)outlined(ctx,sub,W/2,74,"#a99cc8",16,FONT_B,4)}
 function timeBar(end,total){const f=clamp((end-Date.now())/total,0,1);ctx.fillStyle="#000";roundRect(ctx,BX,BY+BH+14,BW,12,6);ctx.fill();
   ctx.fillStyle=f<.25?"#ff5a6e":"#5ef0c0";roundRect(ctx,BX+2,BY+BH+16,(BW-4)*f,8,4);ctx.fill();

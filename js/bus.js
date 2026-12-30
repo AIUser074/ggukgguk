@@ -77,12 +77,14 @@ function busMap(R){const S=BUS.MW,H2=BUS.MH,top=BUS.BY+BUS.H/2-6,rocks=[],bush=[
     floor(){ctx.fillStyle="#eae3d2";ctx.fillRect(0,0,S,H2);ctx.fillStyle="rgba(0,0,0,.035)";for(let y=0;y<H2;y+=64)for(let x=(y/64)%2*64;x<S;x+=128)ctx.fillRect(x,y,64,64)}}}
 // the bus, drawn as a tall block: windows (shadows of whoever is aboard — you can't tell who), wheels, a door
 function busDeco(w,z){const s=G.bus;const x=w.x,y=w.y+w.h-z,W2=w.w;
-  ctx.fillStyle="#2a2a3a";for(const wx of [x+36,x+W2-36]){ctx.beginPath();ctx.arc(wx,y+z,15,0,7);ctx.fill()}ctx.fillStyle="#8a8a9a";for(const wx of [x+36,x+W2-36]){ctx.beginPath();ctx.arc(wx,y+z,6,0,7);ctx.fill()}
-  ctx.fillStyle="#3a4a5a";for(let i=0;i<5;i++)ctx.fillRect(x+14+i*42,y+10,32,24);
-  ctx.fillStyle="#6a4a1a";ctx.fillRect(x+W2/2-16,y+8,32,z-12);ctx.fillStyle="#ffeaa0";ctx.fillRect(x+W2/2-12,y+12,24,z-22);
-  if(s&&(s.ph==="earn"||s.ph==="leave")){let i=0;for(const p of s.on){if(i>=10)break;const col=p===myPeer?me.color:"#1a1a26";const slot=i<5?i:i-5,wx=x+30+slot*42+(slot>=2?16:0),wy=y+26+(i>=5?-6:0);
-    ctx.fillStyle="#000";ctx.beginPath();ctx.arc(wx,wy,9,0,7);ctx.fill();ctx.fillStyle=col;ctx.beginPath();ctx.arc(wx,wy,7.5,0,7);ctx.fill();i++}}
-  ctx.fillStyle="#fff";ctx.font=`bold 15px ${FONT_B}`;ctx.textAlign="center";ctx.fillText("막차",x+W2/2,w.y-z+w.h/2+5)}
+  for(const wx of [x+36,x+W2-36]){inkC(wx,y+z,15,"#4a4657",3.4);inkC(wx,y+z,6.4,"#c3c7d2",2.6)}
+  ctx.fillStyle="#ffb65c";ctx.fillRect(x+3,y+z-16,W2-6,7);
+  for(let i=0;i<5;i++){inkR(x+14+i*42,y+10,32,25,6,"#a9dcff",3);inkL("rgba(255,255,255,.85)",3,[x+20+i*42,y+27,x+28+i*42,y+17])}
+  inkR(x+W2/2-17,y+7,34,z-10,6,"#fff6e6",3.2);inkR(x+W2/2-11,y+13,22,(z-10)*.5,4,"#ffe9a8",2.4);inkL(SI,2.6,[x+W2/2+8,y+z*.68,x+W2/2+8,y+z*.78]);
+  inkC(x+8,y+z-20,4,"#fff2b8",2.2);inkC(x+W2-8,y+z-20,4,"#ff8073",2.2);
+  if(s&&(s.ph==="earn"||s.ph==="leave")){let i=0;for(const p of s.on){if(i>=10)break;const col=p===myPeer?me.color:"#4a4657";const slot=i<5?i:i-5,wx=x+30+slot*42+(slot>=2?16:0),wy=y+26+(i>=5?-6:0);
+    inkC(wx,wy,8,sSoft(col),2.6);i++}}
+  inkR(x+W2/2-34,w.y-z+w.h/2-11,68,22,8,"#fff6e6",3);ctx.fillStyle=SI;ctx.font=`bold 15px ${FONT_B}`;ctx.textAlign="center";ctx.fillText("막차",x+W2/2,w.y-z+w.h/2+5)}
 
 addMode("bus",{name:"막차",icon:"🚌",desc:"색깔 줄에서 돈 벌기 · 승리 조건: 목표 금액 (탑다운)",min:2,opts:[
     {k:"cut",label:"목표",vals:[500,900,1500],fmt:v=>v+"원"},{k:"rd",label:"최대",vals:[15,25],fmt:v=>v+"판"}],
@@ -172,7 +174,7 @@ addMode("bus",{name:"막차",icon:"🚌",desc:"색깔 줄에서 돈 벌기 · �
         else{ctx.fillStyle="rgba(60,55,80,.16)";ctx.fillRect(x0,y0,tr.w,BUS.TH)}
         ctx.restore();ctx.strokeStyle=st==="off"?"rgba(70,60,90,.35)":"#ff5a6e";ctx.lineWidth=2;ctx.setLineDash([8,7]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+tr.w,y0);ctx.moveTo(x0,y0+BUS.TH);ctx.lineTo(x0+tr.w,y0+BUS.TH);ctx.stroke();ctx.setLineDash([]);
         // fence posts
-        ctx.fillStyle="#5a5470";ctx.fillRect(x0-4,y0-14,8,BUS.TH+14);ctx.fillStyle=st==="on"?"#bfe8ff":st==="warn"?"#ff5a6e":"#8d86a6";ctx.beginPath();ctx.arc(x0,y0-16,6,0,7);ctx.fill();
+        inkR(x0-4,y0-14,8,BUS.TH+14,4,"#a99cc8",2.8);inkC(x0,y0-17,6.4,st==="on"?"#bfe8ff":st==="warn"?"#ff8073":"#d8d2e6",2.8);
         if(st!=="on"){ctx.textAlign="center";ctx.globalAlpha=st==="warn"?1:.35;ctx.font=`20px ${FONT_D}`;ctx.fillText("⚡",tr.x,tr.y+7);ctx.globalAlpha=1}}
       for(const bn of s.ban){ctx.textAlign="center";ctx.font=`26px ${FONT_D}`;ctx.fillText("🍌",bn.x,bn.y+6)}
       // mines are buried: the owner sees them; anyone else only notices a glint up close

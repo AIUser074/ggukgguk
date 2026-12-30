@@ -541,7 +541,7 @@ function interp(o){
 }
 
 // ---------- fx ----------
-function popup(x,y,text,color){fx.push({kind:"text",x,y,vx:0,vy:-60,t:0,life:.9,text,color})}
+function popup(x,y,text,color){fxPop(x,y,text,color)} // the word picks a drawing (fxart.js), it is not shown
 function stars(x,y){for(let i=0;i<7;i++){const a=Math.random()*Math.PI*2;fx.push({kind:"spark",x,y,vx:Math.cos(a)*260,vy:Math.sin(a)*260-120,g:600,t:0,life:.6,color:i%2?"#ffcf3d":"#fff"})}}
 function confetti(x,y){const cs=["#ffcf3d","#ff5a7a","#5ef0c0","#6ea8ff","#c78bff"];for(let i=0;i<40;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=300+Math.random()*500;fx.push({kind:"spark",x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:900,t:0,life:1.4,color:cs[i%5]})}}
 let shakeUntil=0;

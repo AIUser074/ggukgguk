@@ -59,12 +59,14 @@ function dkProps(M,R){const T=24,inner=w=>w.z===34&&w.top==="#b8a4d8"&&w.x>0&&w.
   M.wins=wins;M.pals=pals;
   wins.forEach((o,i)=>M.rocks.push({x:o.x+o.w/2,y:o.y+o.h,r:-FR-1,wi:i,draw:dkDrawWin}));
   pals.forEach((o,i)=>M.rocks.push({x:o.cx,y:o.y+o.h,r:-FR-1,pi:i,draw:dkDrawPal}));return M}
-function dkDrawWin(k){const o=tdMap().wins[k.wi];drawWall({x:o.x,y:o.y,w:o.w,h:o.h,z:12,top:"#d8c8f0",side:"#6a5890"});
-  ctx.fillStyle="#000";const p=o.v?[[o.x-2,o.y-46,o.w+4,8],[o.x-2,o.y+o.h-46,o.w+4,8]]:[[o.x-2,o.y-46,8,46],[o.x+o.w-6,o.y-46,8,46]];for(const r of p)ctx.fillRect(...r);
-  ctx.fillStyle="rgba(150,210,255,.25)";if(o.v)ctx.fillRect(o.x,o.y-40,o.w,o.h);else ctx.fillRect(o.x+6,o.y-40,o.w-12,26)}
+function dkDrawWin(k){const o=tdMap().wins[k.wi];drawWall({x:o.x,y:o.y,w:o.w,h:o.h,z:12,top:"#e6dafa",side:"#8a78b0",low:1});
+  ctx.fillStyle="rgba(170,222,255,.3)";if(o.v)ctx.fillRect(o.x,o.y-40,o.w,o.h);else ctx.fillRect(o.x+6,o.y-40,o.w-12,26);
+  if(o.v)for(const y of [o.y-47,o.y+o.h-47])inkR(o.x-2,y,o.w+4,9,4,"#c9b2f0",2.8);
+  else{for(const x of [o.x-3,o.x+o.w-7])inkR(x,o.y-46,10,46,4,"#c9b2f0",2.8);inkL("rgba(255,255,255,.7)",3,[o.x+16,o.y-20,o.x+26,o.y-34],[o.x+26,o.y-20,o.x+32,o.y-29])}}
 function dkDrawPal(k){const o=tdMap().pals[k.pi],s=G.dk,st=s&&s.pl?s.pl[k.pi]||0:0,br=s&&s.pb&&s.pb[k.pi],sh=br?Math.sin(performance.now()/25)*2:0;
-  const wood={top:"#c08a4e",side:"#8a5a2a",deco:(q,z)=>{ctx.fillStyle="rgba(0,0,0,.25)";if(q.w>q.h)for(let x=q.x+12;x<q.x+q.w-4;x+=22)ctx.fillRect(x,q.y-z,3,q.h);else for(let y=q.y-z+10;y<q.y+q.h-z;y+=22)ctx.fillRect(q.x,y,q.w,3)}};
-  if(st===2){ctx.fillStyle="#6a4422";for(let i=0;i<5;i++){const a=i*1.3+k.pi;ctx.save();ctx.translate(o.cx+Math.cos(a)*o.w*.3+(i-2)*6,o.cy+Math.sin(a)*o.h*.3);ctx.rotate(a);ctx.fillRect(-10,-3,20,6);ctx.restore()}return}
+  const wood={top:"#d9a468",side:"#b57c4a",deco:(q,z)=>{if(q.w>q.h)for(let x=q.x+16;x<q.x+q.w-8;x+=22)inkL("rgba(35,34,45,.4)",2.4,[x,q.y-z+3,x,q.y+q.h-4]);else for(let y=q.y-z+14;y<q.y+q.h-z-4;y+=22)inkL("rgba(35,34,45,.4)",2.4,[q.x+3,y,q.x+q.w-3,y]);
+    const fy=q.y+q.h-z;if(z>40){inkC(q.x+7,fy+9,2,"#c3c7d2",1.6);inkC(q.x+q.w-7,fy+9,2,"#c3c7d2",1.6);inkL("rgba(35,34,45,.4)",2.4,[q.x+5,fy+z/2,q.x+q.w-5,fy+z/2])}}};
+  if(st===2){for(let i=0;i<5;i++){const a=i*1.3+k.pi;ctx.save();ctx.translate(o.cx+Math.cos(a)*o.w*.3+(i-2)*6,o.cy+Math.sin(a)*o.h*.3);ctx.rotate(a);SP(ctx,"M-11 -4L8 -3.4L12 0L9 4L-9 3.6L-12 0Z","#c98d55",2.4);ctx.restore()}return}
   if(st===1){ctx.save();ctx.translate(sh,0);drawWall(Object.assign({x:o.x-(o.v?4:0),y:o.y-(o.v?0:4),w:o.w+(o.v?8:0),h:o.h+(o.v?0:8),z:18},wood));ctx.restore();return}
   // standing: leaned against one side of the doorway
   drawWall(Object.assign(o.v?{x:o.x+2,y:o.y+4,w:o.w-4,h:22,z:72}:{x:o.x+4,y:o.y+2,w:26,h:o.h-4,z:72},wood))}
@@ -81,17 +83,16 @@ function dkMapExtras(M,R){ // machines spread over the rooms, a door in the midd
   gens.forEach((g,i)=>M.rocks.push({x:g.x,y:g.y,r:30,gi:i,draw:dkDrawGen}));
   M.gens=gens;M.gensAll=gens;const gy=Math.round(M.h/2/50)*50;M.gates=[{x:58,y:gy,s:-1},{x:M.w-58,y:gy,s:1}];M.lights=[];return M}
 // a little machine: dark cabinet, a dial, a lever, two lamps; it shakes and puffs while being fixed, glows green when done
-function dkDrawGen(k){const s=G.dk,v=s?s.g[k.gi]||0:0,done=v>=1,on=s&&Date.now()-(s.fx[k.gi]||0)<600,t=performance.now()/1000,j=on?Math.sin(t*40)*1.2:0,x=k.x+j,y=k.y;
-  ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(x,y+4,40,12,0,0,7);ctx.fill();
-  ctx.fillStyle="#000";roundRect(ctx,x-36,y-62,72,66,10);ctx.fill();
-  ctx.fillStyle="#5a5468";roundRect(ctx,x-33,y-20,66,21,7);ctx.fill();ctx.fillStyle="#7a7490";roundRect(ctx,x-33,y-59,66,42,8);ctx.fill();
-  ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(x-28,y-55,56,5);
-  ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x-8,y-38,13,0,7);ctx.fill();ctx.fillStyle="#f4eefc";ctx.beginPath();ctx.arc(x-8,y-38,10.5,0,7);ctx.fill();
-  const a=-Math.PI*.8+v*Math.PI*1.6;ctx.strokeStyle=done?"#2aa878":"#e0483a";ctx.lineWidth=3;ctx.lineCap="round";ctx.beginPath();ctx.moveTo(x-8,y-38);ctx.lineTo(x-8+Math.cos(a-Math.PI/2)*8,y-38+Math.sin(a-Math.PI/2)*8);ctx.stroke();
-  for(const [lx,c] of [[14,done?"#5ef0c0":"#3a3a44"],[24,!done&&on&&Math.floor(t*6)%2?"#ffcf3d":"#3a3a44"]]){ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x+lx,y-46,5.5,0,7);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x+lx,y-46,4,0,7);ctx.fill()}
-  ctx.strokeStyle="#000";ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x+18,y-30);ctx.lineTo(x+24,y-16);ctx.stroke();ctx.strokeStyle="#c8c0d8";ctx.lineWidth=3;ctx.stroke();
-  ctx.fillStyle="#000";ctx.beginPath();ctx.arc(x+18,y-31,5,0,7);ctx.fill();ctx.fillStyle="#ff6a5a";ctx.beginPath();ctx.arc(x+18,y-31,3.5,0,7);ctx.fill();
-  if(on&&!done)for(let i=0;i<3;i++){const u=(t*1.3+i/3)%1;ctx.fillStyle=`rgba(230,230,240,${.5*(1-u)})`;ctx.beginPath();ctx.arc(x-20+i*6+Math.sin(u*6+i)*4,y-66-u*34,5+u*7,0,7);ctx.fill()}}
+function dkDrawGen(k){const s=G.dk,v=s?s.g[k.gi]||0:0,done=v>=1,on=s&&Date.now()-(s.fx[k.gi]||0)<600,t=performance.now()/1000,j=on?Math.sin(t*40)*1.2:0;
+  ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(k.x,k.y+4,40,12,0,0,7);ctx.fill();
+  tdArt(k.x+j,k.y,g=>{SP(g,"M20 -58L20 -72C20 -75 28 -75 28 -72L28 -58Z","#8f94a5",3);
+    SP(g,"M-30 -61C-10 -64 10 -64 30 -61C35 -60 36 -54 35.5 -40L35 -4C35 2 32 4 26 4L-26 4C-32 4 -35 2 -35 -4L-35.5 -40C-36 -54 -35 -60 -30 -61Z","#a99cc8",3.6);
+    SF(g,"M-33 -17L33 -17L33 -4C33 0 31 2 26 2L-26 2C-31 2 -33 0 -33 -4Z","#8576a8");SL(g,"M-34 -18L34 -18",SI,2.6);SL(g,"M-26 -56C-12 -58 6 -58 14 -57","#cfc5e6",3);
+    SL(g,"M-22 -10L-22 -3M-14 -10L-14 -3M-6 -10L-6 -3",SI,2.6);SP(g,SE(-10,-38,13),"#fffdf8",3.2);
+    SL(g,"M-18 -34L-16.4 -36M-10 -48L-10 -46M-2 -34L-3.6 -36",SI,1.8);g.save();g.translate(-10,-38);g.rotate(-Math.PI*.8+v*Math.PI*1.6);SL(g,"M0 2L0 -8",done?"#4fae9b":"#e8645a",3.2);g.restore();SF(g,SE(-10,-38,2.2),SI);
+    SP(g,SE(12,-48,4.6),done?"#86efd2":"#5b5670",2.4);SP(g,SE(24,-48,4.6),!done&&on&&Math.floor(t*6)%2?"#ffd35c":"#5b5670",2.4);
+    SL(g,"M17 -28L23 -14",SI,6.4);SL(g,"M17 -28L23 -14","#c3c7d2",2.8);SP(g,SE(16.5,-30,5),"#ff8073",2.8)});
+  if(on&&!done)for(let i=0;i<3;i++){const u=(t*1.3+i/3)%1;ctx.globalAlpha=.7*(1-u);inkC(k.x+22+Math.sin(u*6+i)*4,k.y-78-u*30,5+u*6,"#eceaf4",2.2);ctx.globalAlpha=1}}
 // machines to fix by survivor count (fast-forward balance 2026-12-22, 술래 1.32배: about half the survivors get out)
 const DK_NEED=[1,1,1,3,6,8,9],DK_SPARE=2;
 // which machines are in play this round (host picks, everyone filters the map to them)
@@ -339,8 +340,7 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
     if(s.open)for(const g of M.gates){const x=X(g.x),y=Y(g.y-40);ctx.textAlign="center";outlined(ctx,"🚪",x,y+Math.sin(t*4)*3,"#fff",30,FONT_D,5)}
     // cages: everyone knows where they are
     for(const p in s.cg){const c=s.cg[p],x=X(c.x),y=Y(c.y),u=1-clamp((now-c.t)/dkCageT(c.n),0,1);
-      ctx.strokeStyle="#000";ctx.lineWidth=7;ctx.beginPath();ctx.arc(x,y-34,30,0,7);ctx.stroke();ctx.strokeStyle="#c8c0d8";ctx.lineWidth=4;ctx.stroke();
-      for(let k=-2;k<=2;k++){ctx.beginPath();ctx.moveTo(x+k*11,y-62);ctx.lineTo(x+k*11,y-6);ctx.stroke()}
+      tdArt(x,y,g=>{const b="M-22 -52L-22 -10M-11 -61L-11 -5M0 -64L0 -4M11 -61L11 -5M22 -52L22 -10";SL(g,b,SI,6.6);SL(g,b,"#c3c7d2",3);const r="M-29 -8C-10 -2 10 -2 29 -8M-29 -34C-29 -72 29 -72 29 -34L29 -8M-29 -34L-29 -8";SL(g,r,SI,8);SL(g,r,"#dfe2ea",3.8);SP(g,SE(0,-68,4.4),"#ffd35c",2.6)});
       ctx.strokeStyle=c.pz?"#a8a0c0":u<.35?"#ff5a6e":"#ffcf3d";ctx.lineWidth=5;ctx.beginPath();ctx.arc(x,y-34,38,-Math.PI/2,-Math.PI/2+u*Math.PI*2);ctx.stroke();
       if(c.pz){ctx.textAlign="center";outlined(ctx,"⏸",x,y-80,"#fff",20,FONT_D,4)}}
     if(!iAmIt&&!out&&!dkCaged(myPeer)&&hiddenIn(myPeer)<0)dkRings(t,X,Y);
