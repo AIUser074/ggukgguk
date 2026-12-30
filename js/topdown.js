@@ -239,6 +239,7 @@ function tdRender(t,now){
   if(h.crowd)for(const n of h.crowd()){const c={f:n.f,s:"ok",color:n.color||"#c8b8a0",name:"",moving:n.mv,og:1,sp:-1e9,npc:1};c.peer=n.id;c.gx=n.x;c.gy=n.y;c.y=n.y;c.x=n.x;c.z=0;c.noSh=true;list.push({k:n.y+PH-8,c})}
   if(entered)add({f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.hypot(me.vx,me.vy)>30,og:1,fa:me.fa||0,ka:me.ka||0,kf:me.kf||0,sp:now-(me.shoveT||-1e9),sh2:shoveDraw(),
     shove:now-(me.shoveT||0)<160,ghost:iAmOut,host:isHost&&others.size>0},myPeer,me.x,me.y,me.z||0);
+  for(const it of list)if(it.c&&it.c.sp>=0&&it.c.sp<240&&!it.c.npc)for(const o of list)if(o.c&&o!==it&&o.k>=it.k&&Math.hypot(o.c.gx-it.c.gx,o.c.gy-it.c.gy)<100)it.k=o.k+.1; // the puncher in front of whoever is in reach
   list.sort((a,b)=>a.k-b.k);
   spreadLabels(list.filter(it=>it.c).map(it=>it.c));
   for(const it of list){

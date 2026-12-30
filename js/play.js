@@ -327,7 +327,11 @@ function doGrab(){
   pushPresence(true);
 }
 // the drawn punch follows the real check: same moment, same reach, toward whoever got hit (range = centre to centre)
-function shoveAim(range,dx,dy,hit){const R=Math.min(range-20,84);me.shP={t:me.shoveT,a:Math.atan2(dy,dx),r:Math.round(hit?clamp(Math.hypot(dx,dy)-14,Math.min(34,R),R):R)};pushPresence(true)}
+// arm length, body centre to fist: never shorter than min (a hug-range punch still sticks out of the body), never longer than max
+const SHOVE_ARM={min:50,max:84};
+function shoveAim(range,dx,dy,hit){const R=clamp(range-20,SHOVE_ARM.min,SHOVE_ARM.max);
+  if(hit&&Math.hypot(dx,dy)<26){const d=tdOn()&&me.dir||{x:me.f,y:0};dx=d.x*26;dy=d.y*26} // standing inside each other: punch the way I face
+  me.shP={t:me.shoveT,a:Math.atan2(dy,dx),r:Math.round(hit?clamp(Math.hypot(dx,dy)-14,SHOVE_ARM.min,R):R)};pushPresence(true)}
 const shoveDraw=()=>me.shP&&me.shP.t===me.shoveT?[me.shP.a,me.shP.r]:null;
 function doShove(){
   if(me.s!=="ok"||me.holding||isOut(myPeer)||frozen()||performance.now()<(me.shoveCd||0))return;

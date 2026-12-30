@@ -434,6 +434,7 @@ function render(t,now){
   if(dummy)list.push({x:dummy.x,y:dummy.y,f:dummy.f,s:dummy.s,color:dummy.color,hat:0,eye:1,name:"허수아비",moving:Math.abs(dummy.vx)>20,im:now<(dummy.immune||0),z:dummy.s==="held"?1:0});
   if(entered)list.push({x:me.x,y:me.y,f:me.f,s:me.s,color:me.color,hat:me.hat,eye:me.eye,name:me.name,emo:me.emo,emoT:me.emoT,isMe:true,moving:Math.abs(me.vx)>20,vy:me.vy,og:me.onGround?1:0,sp:now-(me.shoveT||-1e9),sh2:shoveDraw(),
     shove:now-(me.shoveT||0)<160,im:now<(me.immune||0),team:team(myPeer),z:me.s==="held"?1:2,ghost:isOut(myPeer),host:isHost&&others.size>0,bomb:bombHd===myPeer,crown:crownHd===myPeer});
+  for(const c of list)if(c.sp>=0&&c.sp<240&&c.s==="ok")c.z=3; // whoever is punching goes in front, or the other body hides the fist
   list.sort((a,b)=>(a.ghost?-1:0)-(b.ghost?-1:0)||a.z-b.z);
   spreadLabels(list);
   for(const c of list){if(G.m==="tt"&&!c.isMe)ttFaint(c,t,.5);else drawChar(ctx,c,t);if(G.m==="race")riMark(c,t)}
