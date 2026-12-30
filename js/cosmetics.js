@@ -8,9 +8,9 @@ const FACES=["없음","동그란안경","선글라스","콧수염","반창고","
 const OUTFITS=["없음","넥타이","나비넥타이","목도리","흰 배","점박이","줄무늬","멜빵","목걸이","하트"];
 const BACKS=["없음","망토","천사날개","악마날개","배낭","꼬리","풍선"];
 COLORS.push("#ff4a4a","#8a5a3a","#2a2a3a","#ffffff","#7ad8a0","#ffb38a");
-const lookDec=v=>{v=Math.max(0,v|0);return{hat:v%100,face:(v/100|0)%100,fit:(v/1e4|0)%100,back:(v/1e6|0)%100}};
-const lookEnc=l=>(l.hat|0)+100*(l.face|0)+1e4*(l.fit|0)+1e6*(l.back|0);
-(function(){const l=loadJSON("kk-look",null);if(l)me.hat=lookEnc({hat:clamp(l.hat|0,0,HATS.length-1),face:clamp(l.face|0,0,FACES.length-1),fit:clamp(l.fit|0,0,OUTFITS.length-1),back:clamp(l.back|0,0,BACKS.length-1)});
+const lookDec=v=>{v=Math.max(0,v|0);return{hat:v%100,face:(v/100|0)%100,fit:(v/1e4|0)%100,back:(v/1e6|0)%100,ani:(v/1e8|0)%20}};
+const lookEnc=l=>(l.hat|0)+100*(l.face|0)+1e4*(l.fit|0)+1e6*(l.back|0)+1e8*(l.ani|0);
+(function(){const l=loadJSON("kk-look",null);if(l)me.hat=lookEnc({hat:clamp(l.hat|0,0,HATS.length-1),face:clamp(l.face|0,0,FACES.length-1),fit:clamp(l.fit|0,0,OUTFITS.length-1),back:clamp(l.back|0,0,BACKS.length-1),ani:clamp(l.ani|0,0,5)});
   const e=parseInt(store("kk-eye"));if(e>=0&&e<EYES.length)me.eye=e})();
 function saveLook(){store("kk-look",JSON.stringify(lookDec(me.hat)));store("kk-eye",me.eye);pushPresence(true)}
 
@@ -170,17 +170,17 @@ charEditor=function(){
   name.addEventListener("input",()=>{me.name=clean(name.value)||"익명";store("kk-name",me.name);pushPresence(true);uiDirty()});
   name.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();name.blur()}});
   const tabs=el("div",{class:"ctabs",role:"tablist"}),box=el("div",{class:"picks big"});
-  const T=[["color","🎨 색"],["hat","🎩 모자"],["eye","👀 눈"],["face","🥸 얼굴"],["fit","👔 옷"],["back","🎒 등"]];
+  const T=[["ani","🐾 동물"],["color","🎨 색"],["hat","🎩 모자"],["eye","👀 눈"],["face","🥸 얼굴"],["fit","👔 옷"],["back","🎒 등"]];
   const set=(k,i)=>{if(k==="eye")me.eye=i;else{const L=lookDec(me.hat);L[k]=i;me.hat=lookEnc(L)}saveLook();fill()};
   const mini=(L,eye,zoom)=>thumb(g=>{g.clearRect(0,0,56,56);g.save();const s=zoom?1.35:.74;g.translate(28-PW/2*s,(zoom?62:56)-PH*s+(L.hat&&!zoom?4:0));g.scale(s,s);
     drawChar(g,{x:0,y:0,f:1,s:"ok",color:me.color,hat:lookEnc(L),eye,noLabel:true},1.3);g.restore()});
   const fill=()=>{tabs.textContent="";for(const [k,n] of T)tabs.append(el("button",{"aria-pressed":String(lookTab===k),onclick:()=>{lookTab=k;fill()}},n));
     box.textContent="";const L=lookDec(me.hat);
     if(lookTab==="color"){box.className="swatches";for(const c of COLORS){const b=el("button",{class:"swatch","aria-label":"색","aria-pressed":String(c===me.color),onclick:()=>{me.color=c;store("kk-color",c);pushPresence(true);fill()}});b.style.background=c;box.append(b)}return}
-    box.className="picks big";const list=lookTab==="hat"?HATS:lookTab==="eye"?EYES:lookTab==="face"?FACES:lookTab==="fit"?OUTFITS:BACKS;
+    box.className="picks big";const list=lookTab==="hat"?HATS:lookTab==="eye"?EYES:lookTab==="face"?FACES:lookTab==="fit"?OUTFITS:lookTab==="ani"?ANIMALS:BACKS;
     list.forEach((n,i)=>{const on=lookTab==="eye"?me.eye===i:L[lookTab]===i;const L2=Object.assign({},L);let eye=me.eye;if(lookTab==="eye")eye=i;else L2[lookTab]=i;
       box.append(el("button",{class:"pk","aria-label":n,title:n,"aria-pressed":String(on),onclick:()=>set(lookTab,i)},mini(L2,eye,lookTab==="eye"||lookTab==="face")))})};
-  const rnd=el("button",{class:"btn",onclick:()=>{const R=a=>Math.floor(Math.random()*a);me.hat=lookEnc({hat:R(HATS.length),face:Math.random()<.5?0:R(FACES.length),fit:Math.random()<.5?0:R(OUTFITS.length),back:Math.random()<.6?0:R(BACKS.length)});
+  const rnd=el("button",{class:"btn",onclick:()=>{const R=a=>Math.floor(Math.random()*a);me.hat=lookEnc({hat:R(HATS.length),face:Math.random()<.5?0:R(FACES.length),fit:Math.random()<.5?0:R(OUTFITS.length),back:Math.random()<.6?0:R(BACKS.length),ani:Math.random()<.5?0:R(ANIMALS.length)});
     me.eye=R(EYES.length);me.color=COLORS[R(COLORS.length)];store("kk-color",me.color);saveLook();fill()}},"🎲 랜덤");
   fill();
   const g=pv.getContext("2d");let started=false;
@@ -190,4 +190,4 @@ charEditor=function(){
   return el("div",{class:"editor"},el("div",{class:"ed-l"},pv,name,rnd),el("div",{class:"ed-r"},tabs,box))};
 // bots get a random full look too
 const _addBotL=hostAddBot;hostAddBot=function(){_addBotL();const b=G.bots&&G.bots[G.bots.length-1];if(!b||b._lk)return;b._lk=1;const R=a=>Math.floor(Math.random()*a);
-  b.hat=lookEnc({hat:1+R(HATS.length-1),face:Math.random()<.4?R(FACES.length):0,fit:Math.random()<.4?R(OUTFITS.length):0,back:Math.random()<.3?R(BACKS.length):0});b.eye=R(EYES.length)};
+  b.hat=lookEnc({hat:1+R(HATS.length-1),face:Math.random()<.4?R(FACES.length):0,fit:Math.random()<.4?R(OUTFITS.length):0,back:Math.random()<.3?R(BACKS.length):0,ani:Math.random()<.5?R(ANIMALS.length):0});b.eye=R(EYES.length)};
