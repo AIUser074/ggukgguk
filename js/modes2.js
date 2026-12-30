@@ -324,7 +324,7 @@ const KOTH=(()=>{const P=[{x:140,y:620,w:1000},{x:250,y:500,w:250},{x:780,y:500,
   return{id:"koth",w:W,plats:P,pit:1,sky:["#18243a","#3a5a7a"],spawn(){const p=P[0];return{x:p.x+40+Math.random()*(p.w-80),y:p.y-PH}},
     plat(p,x,y,t){const k=G.kh&&P[G.kh.k]===p;if(!k)return false;oPlat(x,y,p.w,p.h,Math.floor(t*3)%2?"#ffd35c":"#ffe594");return true}}})();
 const KTH_ORDER=[4,3,1,2,7,8,5,6];
-addMode("koth",{name:"왕좌 지키기",icon:"⛰",desc:"왕좌 발판 점령전 (플랫포머)",min:1,opts:[],keys:["⛰ 노란 발판 단독 점령 = 점수"]},{key:"kh",
+addMode("koth",{name:"왕좌 지키기",icon:"💺",desc:"왕좌 발판 점령전 (플랫포머)",min:1,opts:[],keys:["⛰ 노란 발판 단독 점령 = 점수"]},{key:"kh",
   arena(){return KOTH},
   start(){G.kh={sc:{},k:4,nx:G.st+15000,end:G.st+tmo("koth",45)*1000,o:0}},
   host(){const s=G.kh,now=nowMs();if(!s||now<G.st)return;if(now>=s.nx){s.o++;s.k=KTH_ORDER[s.o%KTH_ORDER.length];s.nx=now+15000}

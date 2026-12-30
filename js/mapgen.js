@@ -86,7 +86,7 @@ function dressRooms(M,R,th,rooms,g,rid,GW,GH,T,big){
     else if(P==="dungeon"){for(let k=0;k<2+Math.floor(R()*3);k++){const x=X+60+R()*(RW-120),y=Y+60+R()*(RH-120);if(free(x-22,y-22,44,44,20)){M.rocks.push({x,y,r:20,pillar:1});put.push({x:x-22,y:y-22,w:44,h:44})}}}
     else if(P==="ship"){for(let k=0;k<1+Math.floor(R()*2);k++){const w=70,h=34,x=X+50+R()*(RW-100-w),y=Y+50+R()*(RH-110);if(free(x,y,w,h,16))wall(x,y,w,h,26,"#5a6a80","#2e3a4c",true,consoleDeco)}}
     else if(P==="house"){if(R()<.7){const w=RW*.4,h=RH*.35;M.rugs.push({x:X+RW/2-w/2,y:Y+RH/2-h/2,w,h,c:["#8a3a4a","#3a5a8a","#5a7a3a"][Math.floor(R()*3)]})}
-      for(let k=0;k<1+Math.floor(R()*2);k++){const w=60+R()*90,h=36+R()*40,x=X+60+R()*(RW-120-w),y=Y+70+R()*(RH-140-h);if(free(x,y,w,h,40))wall(x,y,w,h,R()<.5?16:42,"#a0522d","#6a3418",R()<.5,null)}}
+      for(let k=0;k<1+Math.floor(R()*2);k++){const w=60+R()*90,h=36+R()*40,x=X+60+R()*(RW-120-w),y=Y+70+R()*(RH-140-h);if(free(x,y,w,h,40)){const q=wall(x,y,w,h,R()<.5?16:42,"#a0522d","#6a3418",R()<.5,null);q.z=q.low?16:42;furnish(q)}}}
     // hide-and-seek gets extra clutter in every room: more things to break line of sight and sneak around
     if(big){const CL=[["#a0522d","#6a3418"],["#4a6aa0","#2e4a7a"],["#808890","#50585e"],["#6a8a4a","#46602e"],["#c09060","#8a6438"]];
       for(let k=0,n=3+Math.floor(R()*3);k<n;k++)for(let tr=0;tr<20;tr++){const w=40+R()*70,h=30+R()*44,x=X+40+R()*(RW-80-w),y=Y+50+R()*(RH-110-h);if(!free(x,y,w,h,34))continue;

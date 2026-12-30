@@ -81,7 +81,16 @@ function dkMapExtras(M,R){ // machines spread over the rooms, a door in the midd
       let d=Math.min(...gens.map(g=>Math.hypot(g.x-p.x,g.y-p.y)),Math.hypot(p.x-M.w/2,p.y-M.h/2)*1.4);if(!gens.length)d=Math.hypot(p.x-M.w/2,p.y-M.h/2)+R()*50;if(d>bd){bd=d;best=j}}
     gens.push(pts.splice(best,1)[0])}
   gens.forEach((g,i)=>M.rocks.push({x:g.x,y:g.y,r:30,gi:i,draw:dkDrawGen}));
-  M.gens=gens;M.gensAll=gens;const gy=Math.round(M.h/2/50)*50;M.gates=[{x:58,y:gy,s:-1},{x:M.w-58,y:gy,s:1}];M.lights=[];return M}
+  M.gens=gens;M.gensAll=gens;const gy=Math.round(M.h/2/50)*50,
+    // the exits stand against the outer walls, at the free spot nearest the middle (a room wall may end right there)
+    gate=(x,s)=>{for(let k=0;k<40;k++){const y=gy+(k%2?1:-1)*Math.ceil(k/2)*40;if(y>150&&y<M.h-90&&tdFree(M,x-s*14,y+8,40)&&tdFree(M,x-s*50,y+12,34)&&tdFree(M,x-s*14,y-34,40)&&!M.gens.some(g=>Math.hypot(g.x-x,g.y-y)<140)&&!M.pals.some(o=>Math.hypot(o.cx-x,o.cy-y)<120))return{x,y,s}}return{x,y:gy,s}};
+  M.gates=[gate(58,-1),gate(M.w-58,1)];M.gates.forEach((g,i)=>M.rocks.push({x:g.x-g.s*14,y:g.y-22,r:-FR-1,di:i,draw:dkDrawGate}));M.lights=[];return M}
+// the exit: a big barred door, swung open with light behind it once enough machines run
+function dkDrawGate(k){const op=G.dk&&G.dk.open,t=performance.now()/1000;ctx.fillStyle="rgba(0,0,0,.28)";ctx.beginPath();ctx.ellipse(k.x,k.y+2,50,10,0,0,7);ctx.fill();
+  tdArt(k.x,k.y,g=>{SP(g,"M-44 2L-44 -62C-44 -108 44 -108 44 -62L44 2Z","#8f86a8",3.6);SP(g,"M-32 0L-32 -58C-32 -92 32 -92 32 -58L32 0Z",op?"#c9ffe9":"#3a2f4a",3);
+    if(op){SF(g,"M-20 0L-12 -62C-8 -72 8 -72 12 -62L20 0Z","#ffffff");for(const s of[-1,1])SP(g,`M${s*32} 0L${s*32} -62L${s*54} -56L${s*54} 8Z`,"#c98d55",3);SL(g,"M46 -28L46 -20M-46 -28L-46 -20","#ffd35c",4)}
+    else{SP(g,"M-30 0L-30 -58C-29 -74 -14 -82 -1.5 -83L-1.5 0Z","#b57c4a",2.8);SP(g,"M30 0L30 -58C29 -74 14 -82 1.5 -83L1.5 0Z","#b57c4a",2.8);SL(g,"M-16 -4L-16 -74M16 -4L16 -74","#8a5a34",2.4);for(const y of[-56,-16]){SL(g,`M-30 ${y}L30 ${y}`,SI,8);SL(g,`M-30 ${y}L30 ${y}`,"#a9adbb",4)}SL(g,"M-7 -36C-7 -49 7 -49 7 -36",SI,7);SL(g,"M-7 -36C-7 -49 7 -49 7 -36","#dfe2ea",3);SP(g,"M-12 -37L12 -37L12 -19C6 -16 -6 -16 -12 -19Z","#ffd35c",3);SF(g,SE(0,-29,2.8),SI);SL(g,"M0 -28L0 -23",SI,2.8)}
+    for(const s of[-1,1])SP(g,SE(s*24,-99,5.4),op?(Math.sin(t*5+s)>0?"#86efd2":"#4fae9b"):"#d9544f",2.6)})}
 // a little machine: dark cabinet, a dial, a lever, two lamps; it shakes and puffs while being fixed, glows green when done
 function dkDrawGen(k){const s=G.dk,v=s?s.g[k.gi]||0:0,done=v>=1,on=s&&Date.now()-(s.fx[k.gi]||0)<600,t=performance.now()/1000,j=on?Math.sin(t*40)*1.2:0;
   ctx.fillStyle="rgba(0,0,0,.3)";ctx.beginPath();ctx.ellipse(k.x,k.y+4,40,12,0,0,7);ctx.fill();
@@ -183,7 +192,7 @@ function dkDrawHurt(c,t){const x=c.gx+PW/2,y=c.gy+PH-c.z,ph=(c.peer||"").length*
   ctx.save();ctx.lineCap="round";for(let i=0;i<3;i++){const u=(t*.9+i/3+ph)%1,hx=x-14+i*14,hy=y-PH-8-u*34;ctx.globalAlpha=(1-u)*.85;ctx.strokeStyle="#ff6a4a";ctx.lineWidth=3;
     ctx.beginPath();for(let k=0;k<=6;k++){const yy=hy-k*3,xx=hx+Math.sin(k*1.2+t*6+i)*4;k?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy)}ctx.stroke()}
   ctx.globalAlpha=1;ctx.fillStyle="#7ad0ff";const d=(t*1.4+ph)%1;ctx.globalAlpha=1-d;ctx.beginPath();ctx.ellipse(x+18,y-PH+6+d*14,3,4.5,0,0,7);ctx.fill();ctx.restore();return true}
-addMode("dark",{name:"괴물 집 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪 탈출 · 술래는 2대에 감옥 (탑다운)",min:2,elim:true,opts:[{k:"dkk",label:"술래",get vals(){return["r",...allPeers()]},fmt:v=>!v||v==="r"||!allPeers().includes(v)?"🎲 랜덤":"👹 "+peerName(v)}],
+addMode("dark",{name:"괴물 집 탈출",icon:"🏚️",desc:"⚙ 기계 고치고 🚪 탈출 · 술래는 2대에 감옥 (탑다운)",min:2,elim:true,opts:[{k:"dkk",label:"술래",get vals(){return["r",...allPeers()]},fmt:v=>!v||v==="r"||!allPeers().includes(v)?"🎲 랜덤":"👹 "+peerName(v)}],
   keys:[{k:"grab"}," 수리·치료·구출·판자·숨기 · 🪟 창틀 = 술래 느림 · 👹 판자 부수기·숨은 곳 열기"]},{key:"dk",td:true,
   cfg:{spd:.9,noJump:1},
   spot:{st:()=>G.dk,canHide:p=>dkFree(p)&&!dkEsc(p),canSearch:p=>dkIt(p)&&Date.now()>=G.st+DK.LEAD,maxIn:DK.HIDE,
@@ -259,11 +268,11 @@ addMode("dark",{name:"괴물 집 탈출",icon:"👁",desc:"⚙ 기계 고치고 
   color(p){return dkIt(p)?"#5a1020":null}, // 술래 그림은 softart.js S_BOSS
   // no name tags in the dark; the 술래 is big, horned and smoking
   drawAs(c,t){c.noLabel=1;if(!c.ghost&&!dkIt(c.peer)&&dkHurt(c.peer))return dkDrawHurt(c,t);if(!dkIt(c.peer)||c.ghost)return false;const fx0=c.gx+PW/2,fy0=c.gy+PH-c.z,K=1.45;
-    ctx.save();const g=ctx.createRadialGradient(fx0,fy0-6,4,fx0,fy0-6,70);g.addColorStop(0,"rgba(120,0,20,.55)");g.addColorStop(1,"rgba(60,0,10,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(fx0,fy0-6,72,30,0,0,7);ctx.fill();
-    for(let i=0;i<4;i++){const u=(t*.8+i/4)%1;ctx.fillStyle=`rgba(40,0,10,${.45*(1-u)})`;ctx.beginPath();ctx.arc(fx0-30+i*20+Math.sin(t*2+i)*6,fy0-8-u*50,10+u*12,0,7);ctx.fill()}
+    ctx.save();const g=ctx.createRadialGradient(fx0,fy0-6,4,fx0,fy0-6,70);g.addColorStop(0,"rgba(110,70,200,.5)");g.addColorStop(1,"rgba(60,30,120,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(fx0,fy0-6,72,30,0,0,7);ctx.fill();
+    for(let i=0;i<4;i++){const u=(t*.8+i/4)%1;ctx.fillStyle=`rgba(64,44,110,${.5*(1-u)})`;ctx.beginPath();ctx.arc(fx0-30+i*20+Math.sin(t*2+i)*6,fy0-8-u*50,10+u*12,0,7);ctx.fill()}
     ctx.translate(fx0,fy0);ctx.scale(K,K);ctx.translate(-fx0,-fy0);drawChar(ctx,Object.assign({},c,{boss:1}),t);
     ctx.restore();
-    const ey=fy0-31*K,f=(c.f||1)<0?-1:1,a=.35+.3*Math.sin(t*5);ctx.save();ctx.globalCompositeOperation="lighter";for(const s of[-1,1]){const x=fx0+f*(3+s*9.5)*K,g=ctx.createRadialGradient(x,ey,1,x,ey,15);g.addColorStop(0,`rgba(255,50,40,${a})`);g.addColorStop(1,"rgba(255,30,20,0)");ctx.fillStyle=g;ctx.fillRect(x-15,ey-15,30,30)}ctx.restore();return true},
+    if(c.s!=="tumble"){const x=fx0+((c.f||1)<0?-1:1)*4*K,y=fy0-37*K,e=ctx.createRadialGradient(x,y,2,x,y,30);e.addColorStop(0,`rgba(255,190,60,${.32+.2*Math.sin(t*4)})`);e.addColorStop(1,"rgba(255,170,40,0)");ctx.save();ctx.globalCompositeOperation="lighter";ctx.fillStyle=e;ctx.fillRect(x-30,y-30,60,60);ctx.restore()}return true},
   tick(dt,pnow){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),now=Date.now(); // pnow: performance clock, for xtReq throttling only
     // facing, for the flashlight: follows movement, turns smoothly
     const sp=Math.hypot(me.vx||0,me.vy||0);if(sp>40){const a=Math.atan2(me.vy,me.vx),cur=xtL.fa||0;let d=((a-cur+3*Math.PI)%(2*Math.PI))-Math.PI;xtL.fa=cur+d*Math.min(1,dt*10)}
@@ -337,7 +346,7 @@ addMode("dark",{name:"괴물 집 탈출",icon:"👁",desc:"⚙ 기계 고치고 
       ctx.strokeStyle=done?"#5ef0c0":"#ffcf3d";ctx.beginPath();ctx.arc(x,y,14,-Math.PI/2,-Math.PI/2+v*Math.PI*2);ctx.stroke();
       ctx.textAlign="center";ctx.globalAlpha=1;ctx.font=`15px ${FONT_B}`;ctx.fillStyle="#fff";ctx.fillText(done?"✓":"⚙",x,y+5)});
     // doors
-    if(s.open)for(const g of M.gates){const x=X(g.x),y=Y(g.y-40);ctx.textAlign="center";outlined(ctx,"🚪",x,y+Math.sin(t*4)*3,"#fff",30,FONT_D,5)}
+    if(s.open)for(const g of M.gates){const x=X(g.x),y=Y(g.y-40);const b=y-92+Math.sin(t*4)*5,xx=x-g.s*14;for(const[c,w]of[[SI,12],["#86efd2",6]])inkL(c,w,[xx-14,b,xx,b+13,xx+14,b])}
     // cages: everyone knows where they are
     for(const p in s.cg){const c=s.cg[p],x=X(c.x),y=Y(c.y),u=1-clamp((now-c.t)/dkCageT(c.n),0,1);
       tdArt(x,y,g=>{const b="M-22 -52L-22 -10M-11 -61L-11 -5M0 -64L0 -4M11 -61L11 -5M22 -52L22 -10";SL(g,b,SI,6.6);SL(g,b,"#c3c7d2",3);const r="M-29 -8C-10 -2 10 -2 29 -8M-29 -34C-29 -72 29 -72 29 -34L29 -8M-29 -34L-29 -8";SL(g,r,SI,8);SL(g,r,"#dfe2ea",3.8);SP(g,SE(0,-68,4.4),"#ffd35c",2.6)});

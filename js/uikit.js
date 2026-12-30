@@ -228,7 +228,9 @@ const REC=()=>(loadJSON("kk-rec",[])||[]).filter(m=>MODES[m]).slice(0,8);let xTa
     const show=()=>{for(const x of ex){const on=xTab===x.k;x.b.setAttribute("aria-pressed",String(on));x.g.style.display=on?"":"none"}if(xTab){grids.forEach(x=>x.style.display="none");own.forEach(b=>b.setAttribute("aria-pressed","false"))}};
     for(const [k,label,list] of [["rec","⏰ 최근",rec.length>1?rec:[]],["all","🎮 모두",all]]){if(!list.length){if(xTab===k)xTab="";continue}
       const g=el("div",{class:"modes"});g.append(...list.map(mk));ex.push({k,g,b:el("button",{role:"tab",onclick:()=>{xTab=k;show();g.scrollTop=0}},label)})}
-    for(const b of own)b.addEventListener("click",()=>{xTab="";show()},true);
+    for(const b of own){b.addEventListener("click",()=>{xTab="";show()},true);
+      b.addEventListener("click",()=>own.forEach(q=>q.setAttribute("aria-pressed",String(q===b))))} // roles.js marks tabs by position, which the extra tabs shift
+    if(!xTab)own.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===pickTab)));
     bar.prepend(...ex.map(x=>x.b));L.append(...ex.map(x=>x.g));show();
     const v=[...L.querySelectorAll(".modes")].find(x=>x.style.display!=="none");if(v)v.scrollTop=top;bar.scrollTop=tt}
   // right side: everything scrolls except the start row

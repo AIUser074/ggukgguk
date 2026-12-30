@@ -107,11 +107,16 @@ const ANI=[null,
   face(g,k){SP(g,"M-3.4 3C0 4.6 6 4.6 9.4 3C9.4 10 -3.4 10 -3.4 3Z","#8a3a4a",2);for(const s of S2)SP(g,`M${3+s*2.6} 4.6L${3+s*5} 4L${3+s*4.2} 7.8Z`,"#fff",1.2)},up:14},
 ];
 const N_ANI=23,ANIMALS=["없음",...ANI.slice(1,N_ANI+1).map(a=>a.n)],SPECIALS=["없음",...ANI.slice(N_ANI+1).map(a=>a.n)],Z_ANI=N_ANI+1;
-// 어둠 탈출 술래: only the mode can put this on
-const S_BOSS={n:"술래",m:"none",C:()=>"#8c2c44",D:()=>"#4d1628",ink:"#ffe9a8",noch:1,back(g,C,D){for(const s of S2)SP(g,`M${s*8} -20C${s*20} -21 ${s*24} -30 ${s*17} -43C${s*32} -38 ${s*34} -20 ${s*18} -10Z`,"#f3e3c4");SP(g,"M-16 -14C-30 -6 -36 10 -37 27L-29 22L-24 30L-16 24L-8 30L0 25L8 30L16 24L24 30L29 22L37 27C36 10 30 -6 16 -14Z",D)},
-  mark(g,C,D){SF(g,"M-30 -40L32 -40L32 -9C20 -15 10 -9 3 -5C-4 -9 -14 -15 -30 -9Z",D);SF(g,"M-12 30C-13 18 -6 14 2 14C10 14 16 18 15 30Z",sMix(C,"#ffd0c0",.25))},
-  eyes(g){for(const s of S2)SF(g,`M${3+s*15} -9.4C${3+s*15} -2 ${3+s*10} 1.6 ${3+s*4} -.4C${3+s*4.6} -3.6 ${3+s*9} -6.6 ${3+s*15} -9.4Z`,"#ff5a4a");for(const s of S2)SF(g,SE(3+s*8.8,-2.6,1.5),"#ffe9a8")},
-  face(g){SP(g,"M-9 5C-3 8 9 8 15 5C15 15 -9 15 -9 5Z","#2b0d18",2.2);SF(g,"M-6.6 6.4L-2.6 7.2L-4 11ZM-.6 7.4L3 7.6L1.4 10.6ZM6.4 7.4L12.4 6.4L10 11Z","#fff6e6")},up:20};
+// 괴물 집 탈출 술래: a shaggy one-eyed house monster; only the mode can put this on
+const S_BOSS={n:"술래",m:"none",one:1,limb:"D",foot:"#4a3a74",C:()=>"#8a74c4",D:()=>"#5c4a90",noch:1,
+  body:"M-9 -31L-5 -36L-2 -31L3 -37L6 -31L11 -34L13 -28C18 -26 22 -21 24 -15L31 -14L27 -7L33 -3L28 3L34 9L28 13L32 20L25 21C23 25 18 27 13 27L9 24L4 28L0 25L-5 28L-9 24L-14 27C-19 27 -23 25 -25 21L-32 20L-28 13L-34 9L-28 3L-33 -3L-27 -7L-31 -14L-24 -15C-22 -21 -17 -27 -9 -31Z",
+  back(g){for(const s of S2){SP(g,`M${s*8} -26C${s*12} -30 ${s*14} -36 ${s*13} -44C${s*24} -41 ${s*28} -30 ${s*22} -18Z`,"#fff0cf");SL(g,`M${s*14} -34L${s*21.5} -36.5M${s*15} -28.5L${s*24} -30`,"#d8b98a",2)}},
+  mark(g,C,D){for(const s of S2)SF(g,`M${s*36} -18L${s*20} -12L${s*27} -7L${s*18} -2L${s*27} 4L${s*19} 9L${s*36} 14Z`,D);SF(g,"M-15 30L-13 21L-8 24L-4 20L1 23L6 20L10 24L15 21L17 30Z",sMix(C,SW,.4))},
+  eyes(g,st,blink){const out=st==="tumble"||st==="squash";SP(g,SE(3,-10,12.4,11.6),blink?"#5c4a90":"#ffe27a",2.8);if(blink){SL(g,"M-6 -8C-1 -4 7 -4 12 -8",SI,2.6);return}
+    if(out){SL(g,"M-2 -15L8 -5M8 -15L-2 -5",SI,3.4);return}
+    SF(g,SE(4.4,-8.6,6.6,7.4),"#ff7a4a");SF(g,SE(4.8,-8.6,2.7,6.2),SI);SF(g,SE(7.4,-12,1.9),"#fffdf8");SP(g,"M-11.5 -13C-8 -25 14 -25 17.5 -13C12 -17.6 5 -14.4 3 -13.6C1 -14.4 -6 -17.6 -11.5 -13Z","#5c4a90",2.6)},
+  face(g,k){const h=k===2?21:18.6;SP(g,`M-15 5C-7 8.6 13 8.6 21 5C22 ${h-4} 14 ${h} 3 ${h}C-8 ${h} -16 ${h-4} -15 5Z`,"#3a1c3e",2.6);SF(g,`M-5 ${h-1.8}C-3 ${h-6} 9 ${h-6} 11 ${h-1.8}C7 ${h-.8} -1 ${h-.8} -5 ${h-1.8}Z`,"#ff8fa0");
+    SF(g,"M-13 6.4L-6.6 7.7L-9.4 13.4ZM-5 8L1.6 8.3L-1.6 12.4ZM4.4 8.3L11 8L7.6 12.4ZM12.6 7.7L19 6.4L15.6 13.4Z","#fffdf8")},up:24};
 function sOwl(g,a,C,D){const m=a===1?"M3 -11C-1 -19 -17 -18 -18 -5C-18 6 -8 10 3 7C14 10 24 6 24 -5C23 -18 7 -19 3 -11Z":"M3 -15C-3 -22 -20 -18 -20 -4C-20 9 -7 13 3 13C13 13 26 9 26 -4C26 -18 9 -22 3 -15Z";
   SF(g,"M-19 28C-19 12 -8 8 2 8C12 8 21 12 21 28Z",sMix(C,SW,a===1?.62:.85));SF(g,m,SW);if(a===2)SL(g,m,D,1.8);
   for(const[x,y]of[[-7,15],[2,16.5],[11,15],[-2.5,20.5],[6.5,20.5]])SL(g,`M${x-2.6} ${y-1.2}Q${x} ${y+2.2} ${x+2.6} ${y-1.2}`,a===1?C:sMix(C,SW,.3),2)}
@@ -272,7 +277,7 @@ function sPaint(g,o){const{C,D,A,zom,LK,hat,bd,st}=o,X=3,ink=!zom&&A&&A.ink||SI,
   if((st==="ok"||o.held)&&!z&&!(A&&A.noch)&&LK.face!==5)for(const k of S2)SF(g,SE(X+k*14.5,3,4,2.5),"#f9b5ab");
   const eyes=()=>{const ey=!zom&&A&&A.ey||0;g.save();g.translate(ey?0:0,ey);
     if(LK.face===2&&!z){}else if(z&&!(st==="squash"||st==="tumble"))sZomEyes(g);
-    else if(A&&A.eyes&&!zom&&o.eye===0&&!o.blink&&!(st==="squash"||st==="tumble"))A.eyes(g);
+    else if(A&&A.eyes&&!zom&&(A.one||o.eye===0&&!o.blink&&!(st==="squash"||st==="tumble")))A.eyes(g,st,o.blink);
     else sEyes(g,o.eye,X,st,o.happy,o.blink,A,A&&A.eyeW&&!zom?"#fffdf8":ink);
     if(ey&&[1,2,7,10].includes(LK.face)&&o.ai>=0)sFace(g,LK.face,X);g.restore();return ey};
   const late=!zom&&A&&A.ey;if(!late)eyes();
