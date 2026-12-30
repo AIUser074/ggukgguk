@@ -217,15 +217,19 @@ function openMore(){closeModals();const tile=(i,t,fn,c)=>el("button",{class:c||"
  const et=document.querySelector('#settings [data-tab="etc"]');if(et)et.textContent="🔊 소리"}
 
 // ---- game picker ----
-const REC=()=>(loadJSON("kk-rec",[])||[]).filter(m=>MODES[m]).slice(0,8);let recOn=false;
+const REC=()=>(loadJSON("kk-rec",[])||[]).filter(m=>MODES[m]).slice(0,8);let xTab="";
 {const _h=hostStart;hostStart=function(){const m=G.sel,was=G.ph;_h();if(!BOT&&was==="free"&&G.ph==="play"&&MODES[m])store("kk-rec",JSON.stringify([m,...REC().filter(x=>x!==m)].slice(0,8)))}}
 {const _r=renderPanel;renderPanel=function(){const pn=$("panel"),body=$("panelBody"),old=body.querySelector(".pl-l"),vis=old&&[...old.querySelectorAll(".modes")].find(x=>x.offsetParent),top=vis?vis.scrollTop:0,tt=old&&old.querySelector(".gtabs")?old.querySelector(".gtabs").scrollTop:0;
   _r();if(pn.hidden)return;const L=body.querySelector(".pl-l"),R=body.querySelector(".pl-r");if(!R||R.querySelector(".pr-s"))return;
   if(L&&L.children.length){const bar=L.querySelector(".gtabs"),grids=[...L.querySelectorAll(".modes")];L.replaceChildren(bar,...grids);
-    const rec=REC();if(rec.length>1){const g=el("div",{class:"modes"});for(const m of rec){const d=MODES[m];g.append(el("button",{class:"mode"+(G.sel===m?" on":""),disabled:!isHost&&G.sel!==m,onclick:()=>hostSelect(m),title:d.desc},el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),d.min>1?el("em",{text:`👥${d.min}+`}):null))}
-      const show=()=>{const bs=[...bar.children];rb.setAttribute("aria-pressed",String(recOn));g.style.display=recOn?"":"none";if(recOn){grids.forEach(x=>x.style.display="none");bs.forEach(b=>b!==rb&&b.setAttribute("aria-pressed","false"))}};
-      const rb=el("button",{role:"tab",onclick:()=>{recOn=true;show()}},"⏰ 최근");for(const b of [...bar.children])b.addEventListener("click",()=>{recOn=false;rb.setAttribute("aria-pressed","false");g.style.display="none"},true);
-      bar.prepend(rb);L.append(g);show()}
+    // two extra tabs in front of the real groups: what I played last, and every game in one list
+    const mk=m=>{const d=MODES[m];return el("button",{class:"mode"+(G.sel===m?" on":""),disabled:!isHost&&G.sel!==m,onclick:()=>hostSelect(m),title:d.desc},el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),d.min>1?el("em",{text:`👥${d.min}+`}):null)};
+    const rec=REC(),all=[...new Set(MODE_GROUPS.flatMap(g=>g[1]))].filter(m=>MODES[m]),own=[...bar.children],ex=[];
+    const show=()=>{for(const x of ex){const on=xTab===x.k;x.b.setAttribute("aria-pressed",String(on));x.g.style.display=on?"":"none"}if(xTab){grids.forEach(x=>x.style.display="none");own.forEach(b=>b.setAttribute("aria-pressed","false"))}};
+    for(const [k,label,list] of [["rec","⏰ 최근",rec.length>1?rec:[]],["all","🎮 모두",all]]){if(!list.length){if(xTab===k)xTab="";continue}
+      const g=el("div",{class:"modes"});g.append(...list.map(mk));ex.push({k,g,b:el("button",{role:"tab",onclick:()=>{xTab=k;show();g.scrollTop=0}},label)})}
+    for(const b of own)b.addEventListener("click",()=>{xTab="";show()},true);
+    bar.prepend(...ex.map(x=>x.b));L.append(...ex.map(x=>x.g));show();
     const v=[...L.querySelectorAll(".modes")].find(x=>x.style.display!=="none");if(v)v.scrollTop=top;bar.scrollTop=tt}
   // right side: everything scrolls except the start row
   const S=el("div",{class:"pr-s"}),go=el("div",{class:"pgo"}),bg=[...R.children].filter(x=>x.matches(".btn.big"));for(const k of [...R.children])if(!bg.includes(k))S.append(k);
