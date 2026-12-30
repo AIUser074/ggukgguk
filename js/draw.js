@@ -11,7 +11,7 @@ function oSpr(key,x,y,box,fn){const m=ctx.getTransform(),q=clamp(Math.ceil(Math.
 const bgStars=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.8+.4,p:Math.random()*6}));
 let camY=0;
 function roundRect(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
-const FONT_D="'Black Han Sans', Jua, sans-serif",FONT_B="Jua, sans-serif";
+const FONT_D="Jua, sans-serif",FONT_B="Jua, sans-serif";
 function outlined(g,text,x,y,fill,size,font,lw){g.font=`${size}px ${font||FONT_D}`;g.lineWidth=lw||Math.max(3,size/6);g.strokeStyle="#000";g.lineJoin="round";g.strokeText(text,x,y);g.fillStyle=fill;g.fillText(text,x,y)}
 
 // ---- 물건 그림 (softart.js 도구: 굵은 잉크 선 + 납작한 색). 좌표가 매 프레임 바뀌는 건 oAt으로 옮기고 패스는 그대로 둔다 ----
@@ -47,12 +47,21 @@ const O_SOCC="M0 -7L6.7 -2.2L4.1 5.7L-4.1 5.7L-6.7 -2.2Z";
 function drawBg(t){
   if(drawArenaBg(t))return;
   if(G.m==="race"&&raceBg(t))return;
+  if(G.m==="lobby")return lobbyBg(t);
   const pal={soccer:["#2c4a6e","#4a7a66"],hoops:["#4a3458","#7a4c40"],sumo:["#2c4470","#5a7ab0"],dodge:["#4a4030","#6e5a3c"],bomb:["#4e2c42","#3a3074"],crown:["#3a3074","#5e4c34"]}[G.m]||["#322a62","#4a3a80"];
   oSky(pal[0],pal[1]);oStars(t,0,camY*.15);
   if(G.m==="sumo"){ // sea far below the island
     for(let i=0;i<3;i++){ctx.fillStyle=["#5f93cf","#77a8de","#8fbdec"][i];ctx.beginPath();for(let x=0;x<=W;x+=20)ctx.lineTo(x,H-30+i*14+Math.sin(x/60+t*2+i)*6);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill()}
   }
 }
+// 대기실: 낮 하늘 · 해 · 구름 · 겹친 언덕 · 나무와 집. Nothing here is solid; colours stay pale so the characters pop.
+function lobbyBg(t){oSky("#bfe6fb","#eef9e6",24);oAt(1090,120,g=>{SF(g,SE(0,0,74),"rgba(255,240,180,.55)");SF(g,SE(0,0,50),"#ffe9a0")});
+  for(const[x,y,k,v]of[[120,120,1.15,7],[520,70,.8,5],[860,170,1,9],[1300,230,.85,6],[330,250,.7,4]])oCloud((x+t*v)%(W+260)-130,y,k,"rgba(255,255,255,.85)");
+  oSpr("lobbyHills",0,380,[0,0,W,340],g=>{SF(g,"M0 130C160 20 330 40 470 120C620 20 820 10 960 110C1080 40 1200 50 1280 90L1280 340L0 340Z","#d3ebbf");
+    for(const[x,y,s]of[[250,110,.9],[640,96,1],[1130,104,.95]]){g.save();g.translate(x,y);g.scale(s,s);SF(g,"M-30 0L-30 -34L0 -60L30 -34L30 0Z","#f6ead0");SF(g,"M-40 -30L0 -66L40 -30L32 -24L0 -52L-32 -24Z","#f0b9a4");SF(g,"M-8 0L-8 -20L8 -20L8 0Z","#cfa988");g.restore()}
+    SF(g,"M0 210C200 110 380 150 560 200C760 120 980 130 1280 190L1280 340L0 340Z","#bfe0a4");
+    for(const[x,y,s]of[[90,190,1],[180,168,.75],[430,182,.9],[800,166,1],[890,164,.7],[1050,168,.9],[1210,190,1.1]]){g.save();g.translate(x,y);g.scale(s,s);SF(g,"M-5 0L-4 -26L4 -26L5 0Z","#c7a27c");SF(g,"M-26 -24C-38 -34 -30 -54 -18 -54C-14 -72 16 -72 20 -54C34 -52 36 -32 24 -24C12 -18 -14 -18 -26 -24Z","#a5d08c");g.restore()}
+    for(let i=0;i<26;i++){const x=30+(i*197)%1220,y=250+(i*53)%60;SF(g,SE(x,y,4.4),["#fff6e6","#ffd98a","#ffc4c8"][i%3])}})}
 function drawPlatforms(t){
   const now=performance.now(),ar=arena();
   if(ar)drawArenaDeco(t);
@@ -60,7 +69,7 @@ function drawPlatforms(t){
     if(p.y-camY>H+40||p.y+p.h-camY<-160)continue;
     if(ar){const ax=p.cx??p.x;if(ax>camX+W+40||ax+p.w<camX-40)continue;if(drawArenaPlat(p,ax,p.y,t))continue}
     if(p.ground){
-      const gc={soccer:["#3f7a4e","#9edb84"],hoops:["#94623c","#efbd80"],dodge:["#6a563c","#d8c39a"]}[G.m]||(isRc()&&RACE_TH[raceTheme()].gnd)||["#2c2452","#86dcc4"];
+      const gc={lobby:["#c09a72","#9ed67f"],soccer:["#3f7a4e","#9edb84"],hoops:["#94623c","#efbd80"],dodge:["#6a563c","#d8c39a"]}[G.m]||(isRc()&&RACE_TH[raceTheme()].gnd)||["#2c2452","#86dcc4"];
       oGround(p.x,p.y,p.w,gc[0],oSoft(gc[1],.12));continue}
     if(p.finish){
       const n=Math.max(2,Math.round(p.w/22));oChecker(p.x,p.y,n,1,p.w/n);
@@ -286,6 +295,7 @@ function drawChar(g,c,t){
 }
 function bigText(text,y,color,size){ctx.textAlign="center";outlined(ctx,text,W/2,y,color,size||64,FONT_D,8)}
 // hint bar: a row of text + keycaps + mouse icons. parts: "text" | {k:action} | {m:"L"|"R"}
+const TOUCH_ICON={jump:"⬆️",grab:"✊",shove:"👊",chat:"💬"}; // same pictures as the pad buttons
 const TOUCH_LABEL={left:"◀",right:"▶",jump:"점프",grab:"잡기",shove:"밀치기",chat:"채팅"};
 function touchMode(){return document.documentElement.classList.contains("touch")}
 function tokenize(parts){
@@ -294,7 +304,7 @@ function tokenize(parts){
     if(typeof p==="string"){out.push({t:"s",v:p});continue}
     if(p.m&&!touchMode()){out.push({t:"m",v:p.m});continue}
     const a=p.m?(p.m==="L"?"shove":"grab"):p.k;
-    if(touchMode())out.push({t:"b",v:TOUCH_LABEL[a]||ACTION_NAMES[a]});
+    if(touchMode())out.push({t:"b",v:TOUCH_ICON[a]||TOUCH_LABEL[a]||ACTION_NAMES[a]});
     else out.push({t:"k",v:keyLabel(KEYS[a][0])});
   }
   return out;
@@ -319,11 +329,11 @@ function hintBar(parts,cy,color,bg){
   for(const t of toks)t.w=t.t==="s"?ctx.measureText(t.v).width:t.t==="m"?24:t.t==="b"?ctx.measureText(t.v).width+22:Math.max(32,ctx.measureText(t.v).width+18);
   const gap=6,total=toks.reduce((a,t)=>a+t.w,0)+gap*(toks.length-1);
   let x=W/2-total/2;
-  if(bg!==false){ctx.fillStyle="rgba(18,13,34,.78)";roundRect(ctx,x-14,cy-24,total+28,48,24);ctx.fill();ctx.strokeStyle="#000";ctx.lineWidth=3;ctx.stroke()}
+  if(bg!==false){ctx.fillStyle="rgba(255,250,240,.95)";roundRect(ctx,x-16,cy-24,total+32,48,24);ctx.fill();ctx.strokeStyle=SI;ctx.lineWidth=3;ctx.stroke()}
   for(const t of toks){
-    if(t.t==="s"){ctx.textAlign="left";ctx.font=`19px ${FONT_B}`;outlined(ctx,t.v,x,cy+7,color||"#f4eefc",19,FONT_B,4)}
+    if(t.t==="s"){ctx.textAlign="left";ctx.font=`19px ${FONT_B}`;ctx.fillStyle=color&&color[0]==="#"&&color.length===7?sMix(color,SI,.45):SI;ctx.fillText(t.v,x,cy+7)}
     else if(t.t==="m")drawMouseIcon(ctx,x,cy-16,t.v);
-    else if(t.t==="b"){ctx.fillStyle="rgba(255,255,255,.85)";roundRect(ctx,x,cy-15,t.w,30,15);ctx.fill();ctx.fillStyle="#1b1530";ctx.font=`16px ${FONT_B}`;ctx.textAlign="center";ctx.fillText(t.v,x+t.w/2,cy+6)}
+    else if(t.t==="b"){ctx.fillStyle="#d7ebfb";roundRect(ctx,x,cy-16,t.w,32,14);ctx.fill();ctx.strokeStyle=SI;ctx.lineWidth=2.4;ctx.stroke();ctx.fillStyle="#1b1530";ctx.font=`16px ${FONT_B}`;ctx.textAlign="center";ctx.fillText(t.v,x+t.w/2,cy+6)}
     else drawKeycap(ctx,x,cy-16,t.v,t.w);
     x+=t.w+gap;
   }
