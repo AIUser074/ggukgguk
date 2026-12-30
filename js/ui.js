@@ -230,7 +230,7 @@ function renderTut(){
 // ---- game menu ----
 let panelKey="",dirty=true,confirmKick=null,showAdv=false;
 function uiDirty(){dirty=true}
-function avatar(p){const c=el("canvas",{width:30,height:30,class:"av"});const g=c.getContext("2d");const o=p===myPeer?{c:me.color,hat:me.hat,eye:me.eye}:{c:peerColor(p),hat:others.get(p)?.p?.hat|0,eye:others.get(p)?.p?.eye|0};
+function avatar(p){const c=el("canvas",{width:30,height:30,class:"av"});const g=c.getContext("2d");const o=p===myPeer?{c:me.color,hat:me.hat,eye:me.eye}:{c:peerColor(p),hat:others.get(p)?.p?.hat||0,eye:others.get(p)?.p?.eye|0};
   g.save();g.translate(15-PW/2*.42,28-PH*.42);g.scale(.42,.42);drawChar(g,{x:0,y:0,f:1,s:"ok",color:o.c,hat:o.hat,eye:o.eye,noLabel:true},1);g.restore();return c}
 function renderPanel(){
   const body=$("panelBody");if($("panel").hidden)return;

@@ -255,18 +255,14 @@ addMode("dark",{name:"어둠 탈출",icon:"👁",desc:"⚙ 기계 고치고 🚪
   lock(){const s=G.dk,now=Date.now();if(!s)return false;if(dkCaged(myPeer)||hiddenIn(myPeer)>=0||xtL.act)return true;if(dkIt(myPeer)&&(now<G.st+DK.LEAD||now<(s.ks[myPeer]||0)-DK.STUN+(dkHas("rage")?300:900)||(s.tp&&s.tp.by===myPeer&&now<s.tp.at+1200)||now<((s.ps||{})[myPeer]||0)||Object.values(s.pb||{}).some(b=>b.by===myPeer)||Object.values(s.op||{}).some(o=>o.by===myPeer)))return true;return false},
   speed(){const s=G.dk;if(!s)return 1;if(dkIt(myPeer)){const f=feet(me.x,me.y),now=Date.now();let v=DK.KSPD*(dkHas("tracker")?1.08:1);if(now<Math.max(xtL.lg||0,s.lg||0))v*=1.9;
       return!dkHas("tracker")&&(tdMap().wins||[]).some(o=>dkWinZ(o,f.x,f.y))?v*DK.WIN_SLOW:v}return Date.now()<(s.bo[myPeer]||0)?1.4:1},
-  color(p){return dkIt(p)?"#5a1020":null},
+  color(p){return dkIt(p)?"#5a1020":null}, // 술래 그림은 softart.js S_BOSS
   // no name tags in the dark; the 술래 is big, horned and smoking
   drawAs(c,t){c.noLabel=1;if(!c.ghost&&!dkIt(c.peer)&&dkHurt(c.peer))return dkDrawHurt(c,t);if(!dkIt(c.peer)||c.ghost)return false;const fx0=c.gx+PW/2,fy0=c.gy+PH-c.z,K=1.45;
     ctx.save();const g=ctx.createRadialGradient(fx0,fy0-6,4,fx0,fy0-6,70);g.addColorStop(0,"rgba(120,0,20,.55)");g.addColorStop(1,"rgba(60,0,10,0)");ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(fx0,fy0-6,72,30,0,0,7);ctx.fill();
     for(let i=0;i<4;i++){const u=(t*.8+i/4)%1;ctx.fillStyle=`rgba(40,0,10,${.45*(1-u)})`;ctx.beginPath();ctx.arc(fx0-30+i*20+Math.sin(t*2+i)*6,fy0-8-u*50,10+u*12,0,7);ctx.fill()}
-    ctx.translate(fx0,fy0);ctx.scale(K,K);ctx.translate(-fx0,-fy0);drawChar(ctx,c,t);
-    const hx=fx0,hy=c.y+6;ctx.lineJoin="round";
-    for(const sd of [-1,1]){ctx.fillStyle="#000";ctx.beginPath();ctx.moveTo(hx+sd*9,hy+4);ctx.quadraticCurveTo(hx+sd*24,hy-4,hx+sd*22,hy-22);ctx.quadraticCurveTo(hx+sd*16,hy-8,hx+sd*4,hy+2);ctx.closePath();ctx.fill();
-      ctx.fillStyle="#e8dcc8";ctx.beginPath();ctx.moveTo(hx+sd*10,hy+1);ctx.quadraticCurveTo(hx+sd*21,hy-5,hx+sd*20,hy-17);ctx.quadraticCurveTo(hx+sd*15,hy-7,hx+sd*6,hy);ctx.closePath();ctx.fill()}
+    ctx.translate(fx0,fy0);ctx.scale(K,K);ctx.translate(-fx0,-fy0);drawChar(ctx,Object.assign({},c,{boss:1}),t);
     ctx.restore();
-    const ey=fy0-PH*K*.55,a=.6+.4*Math.sin(t*5);ctx.save();ctx.shadowColor="#ff1020";ctx.shadowBlur=16;ctx.fillStyle=`rgba(255,40,50,${a})`;
-    ctx.beginPath();ctx.arc(fx0-11*(c.f||1)*0+-10,ey,3.2,0,7);ctx.arc(fx0+10,ey,3.2,0,7);ctx.fill();ctx.restore();return true},
+    const ey=fy0-31*K,f=(c.f||1)<0?-1:1,a=.35+.3*Math.sin(t*5);ctx.save();ctx.globalCompositeOperation="lighter";for(const s of[-1,1]){const x=fx0+f*(3+s*9.5)*K,g=ctx.createRadialGradient(x,ey,1,x,ey,15);g.addColorStop(0,`rgba(255,50,40,${a})`);g.addColorStop(1,"rgba(255,30,20,0)");ctx.fillStyle=g;ctx.fillRect(x-15,ey-15,30,30)}ctx.restore();return true},
   tick(dt,pnow){const s=G.dk;if(!s)return;const M=tdMap(),f=feet(me.x,me.y),now=Date.now(); // pnow: performance clock, for xtReq throttling only
     // facing, for the flashlight: follows movement, turns smoothly
     const sp=Math.hypot(me.vx||0,me.vy||0);if(sp>40){const a=Math.atan2(me.vy,me.vx),cur=xtL.fa||0;let d=((a-cur+3*Math.PI)%(2*Math.PI))-Math.PI;xtL.fa=cur+d*Math.min(1,dt*10)}
