@@ -21,7 +21,7 @@ function toast(msg){
 }
 function addLog(name,color,text){
   const log=$("log");const b=el("b",{text:name});b.style.color=color;
-  log.append(el("li",null,b," "+text));while(log.children.length>6)log.firstChild.remove();
+  const li=el("li",null,b," "+text);log.append(li);setTimeout(()=>li.classList.add("old"),7000);while(log.children.length>6)log.firstChild.remove();
 }
 function openChat(){const f=$("chatForm");f.hidden=false;keys.left=keys.right=keys.jump=false;const i=$("chatIn");i.value="";i.focus()}
 function closeChat(){$("chatForm").hidden=true;$("chatIn").blur();cv.focus()}

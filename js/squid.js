@@ -102,8 +102,9 @@ addMode("sqmingle",{name:"몇 명 모여라",icon:"💃",desc:"발표 인원수�
   cfg:{spd:.78,dcd:()=>1500},
   start(){const now=G.st;G.sm={ph:"spin",ps:now,pe:now+6000,N:0,open:[],rd:1,ev:null,res:null}},
   host(){const s=G.sm,now=nowMs();if(!s||now<G.st)return;
-    if(s.ph==="find"){const en=s.en;for(const p of sqAlive()){const f=ffeet(p),k=f?smRoomOf(f):-1;if(k<0)delete en[p];else if(!en[p]||en[p].k!==k)en[p]={k,t:now}}}
-    if(s.ph==="spin"&&now>=s.pe){const al=sqAlive(),p=smPick(al.length);Object.assign(s,{ph:"find",en:{},N:p.N,open:p.open,pe:now+(al.length>4?11000:9000)})}
+    if(s.ph==="find"){const en=s.en;for(const p of sqAlive()){const f=ffeet(p),k=f?smRoomOf(f):-1;if(k<0)delete en[p];else if(!en[p]||en[p].k!==k)en[p]={k,t:now}}
+      const oc=smOccupants();if(s.open.every(k=>(oc[k]||[]).length>=s.N)){if(!s.fu)s.fu=now;else if(now-s.fu>=2000)s.pe=now}else s.fu=0} // every room full: two more seconds to shove, then the doors shut
+    if(s.ph==="spin"&&now>=s.pe){const al=sqAlive(),p=smPick(al.length);Object.assign(s,{ph:"find",en:{},fu:0,N:p.N,open:p.open,pe:now+(al.length>4?11000:9000)})}
     else if(s.ph==="find"&&now>=s.pe){s.ph="shut";s.pe=now+500}
     else if(s.ph==="shut"&&now>=s.pe){const occ=smOccupants(),safe=[];for(const k of s.open)if(occ[k]&&occ[k].length>=s.N)safe.push(...smQueue(s,occ[k]).slice(0,s.N));
       const dead=sqAlive().filter(p=>!safe.includes(p));for(const p of dead){G.out.push(p);G.ot[p]=now-G.st}
@@ -126,7 +127,7 @@ addMode("sqmingle",{name:"몇 명 모여라",icon:"💃",desc:"발표 인원수�
   overlay(){const s=G.sm;if(!s)return;const now=nowMs();ctx.textAlign="left";outlined(ctx,`💃 ${s.rd}라운드 · 생존 ${sqAlive().length}명`,16,36,"#f4eefc",22);
     ctx.textAlign="center";
     if(s.ph==="spin")outlined(ctx,`🎵 둥글게 둥글게~ ${secs(s.pe-now)}`,W/2,52,"#ffcf3d",32,FONT_D,7);
-    else if(s.ph==="find"){outlined(ctx,`${s.N}명!!`,W/2,90,"#ff4a7a",72,FONT_D,10);outlined(ctx,`⏱ ${secs(s.pe-now)}`,W/2,140,"#fff",30,FONT_D,6)}
+    else if(s.ph==="find"){outlined(ctx,`${s.N}명!!`,W/2,90,"#ff4a7a",72,FONT_D,10);{const l=s.fu?Math.min(s.pe,s.fu+2000)-now:s.pe-now;outlined(ctx,`⏱ ${secs(l)}`,W/2,140,s.fu?"#ff5a6e":"#fff",s.fu?38:30,FONT_D,6)}}
     else if(s.ph==="shut")outlined(ctx,"🚪 문 닫힘!",W/2,90,"#ff5a6e",56,FONT_D,9);
     else if(s.res)outlined(ctx,s.res.safe.includes(myPeer)?"살았다!":isOut(myPeer)?"탈락...":"",W/2,90,s.res.safe.includes(myPeer)?"#5ef0c0":"#ff5a6e",56,FONT_D,9);
     if(isOut(myPeer))hint("👻 구경 중","#a99cc8");

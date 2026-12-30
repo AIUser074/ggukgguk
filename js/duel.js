@@ -246,7 +246,10 @@ addMode("maze",{name:"미로 탈출",icon:"🧭",desc:"어두운 미로 탈출 �
     if(dist(f,M.mz.ex)<60&&now-xtReq>500){xtReq=now;toHost("mze",{})}},
   deco(t){const M=tdMap(),e=M.mz.ex;tdArt(e.x,e.y,g=>{SP(g,"M-31 20L-31 -26C-31 -60 31 -60 31 -26L31 20Z","#6fae9b",3.6);SP(g,"M-22 20L-22 -25C-22 -48 22 -48 22 -25L22 20Z",Math.floor(t*3)%2?"#b6f5dd":"#8fe3c8",3);SP(g,SE(13,-8,3),"#ffd35c",2)});
     ctx.textAlign="center";outlined(ctx,"EXIT",e.x,e.y-58,"#5ef0c0",18,FONT_D,4)},
-  overlay(){const s=G.mz;if(!s)return;timerText(s.end);ctx.textAlign="left";outlined(ctx,`🧭 탈출 ${s.es.length}/${s.need}`,16,36,"#f4eefc",22);
+  overlay(){const s=G.mz;if(!s)return;timerText(s.end);
+    // every 10 s an arrow by my feet points at the exit for 2.5 s
+    if(playing()&&!s.es.includes(myPeer)&&!isOut(myPeer)){const e=(nowMs()-G.st)/1000%10;if(e<2.5){const ex=tdMap().mz.ex,f=feet(me.x,me.y),a=Math.atan2(ex.y-f.y,ex.x-f.x),r=84+Math.sin(e*7)*6;ctx.save();ctx.globalAlpha=e>2.1?(2.5-e)/.4:1;ctx.translate(f.x-camX+Math.cos(a)*r,f.y-24-camY+Math.sin(a)*r);ctx.rotate(a);SP(ctx,"M-20 -8L2 -8L2 -20L24 0L2 20L2 8L-20 8Z","#8fe3c8",4);ctx.restore()}}
+    ctx.textAlign="left";outlined(ctx,`🧭 탈출 ${s.es.length}/${s.need}`,16,36,"#f4eefc",22);
     if(s.es.includes(myPeer))hint("🎉 탈출 성공! 구경 중","#5ef0c0");else{const d=dist(feet(me.x,me.y),s.mn);hint(d<300?"🐂 쿵... 쿵... 접근 중":["목표: 출구 · ",{k:"grab"}," 대시"],d<300?"#ff5a6e":undefined)}}
 });
 

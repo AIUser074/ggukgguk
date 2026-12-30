@@ -322,19 +322,19 @@ addMode("lava",{name:"차오르는 용암",icon:"🌋",desc:"차오르는 용암
 const KOTH=(()=>{const P=[{x:140,y:620,w:1000},{x:250,y:500,w:250},{x:780,y:500,w:250},{x:540,y:390,w:200},{x:575,y:270,w:130},
   {x:30,y:410,w:150},{x:1100,y:410,w:150},{x:150,y:290,w:130},{x:1000,y:290,w:130}].map(p=>Object.assign(p,{h:20}));
   return{id:"koth",w:W,plats:P,pit:1,sky:["#18243a","#3a5a7a"],spawn(){const p=P[0];return{x:p.x+40+Math.random()*(p.w-80),y:p.y-PH}},
-    plat(p,x,y,t){const k=G.kh&&P[G.kh.k]===p;if(!k)return false;oPlat(x,y,p.w,p.h,Math.floor(t*3)%2?"#ffd35c":"#ffe594");return true}}})();
+    plat(p,x,y,t){const k=G.kh&&P[G.kh.k]===p;oPlat(x,y,p.w,p.h,k?(Math.floor(t*3)%2?"#ffd35c":"#ffe594"):"#a9b4d8");return true}}})();
 const KTH_ORDER=[4,3,1,2,7,8,5,6];
-addMode("koth",{name:"왕좌 지키기",icon:"💺",desc:"왕좌 발판 점령전 (플랫포머)",min:1,opts:[],keys:["⛰ 노란 발판 단독 점령 = 점수"]},{key:"kh",
+addMode("koth",{name:"왕좌 지키기",icon:"💺",desc:"왕좌 발판 점령전 (플랫포머)",min:1,opts:[],keys:["💺 노란 발판 단독 점령 = 점수"]},{key:"kh",
   arena(){return KOTH},
   start(){G.kh={sc:{},k:4,nx:G.st+15000,end:G.st+tmo("koth",45)*1000,o:0}},
   host(){const s=G.kh,now=nowMs();if(!s||now<G.st)return;if(now>=s.nx){s.o++;s.k=KTH_ORDER[s.o%KTH_ORDER.length];s.nx=now+15000}
     const th=KOTH.plats[s.k],on=allPeers().filter(p=>{const q=posOf(p);return q&&Math.abs(q.y+PH-th.y)<6&&q.x+PW>th.x+4&&q.x<th.x+th.w-4});
     if(on.length===1)s.sc[on[0]]=(s.sc[on[0]]||0)+lastDt*1000;s.on=on.length;
-    if(now>=s.end){const ids=allPeers().sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0));hostEnd(ids.map(p=>({n:peerName(p),v:((s.sc[p]||0)/1000).toFixed(1)+"초"})),`⛰ ${peerName(ids[0])} 승리!`)}},
+    if(now>=s.end){const ids=allPeers().sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0));hostEnd(ids.map(p=>({n:peerName(p),v:((s.sc[p]||0)/1000).toFixed(1)+"초"})),`💺 ${peerName(ids[0])} 승리!`)}},
   round(){placeMe(KOTH.spawn())},
   tick(){if(me.y>H+30&&playing()){placeMe(KOTH.spawn());me.y=-60}},
-  deco(t){const s=G.kh;if(!s||G.ph!=="play")return;const th=KOTH.plats[s.k];ctx.textAlign="center";ctx.font=`34px ${FONT_D}`;ctx.fillText("👑",th.x+th.w/2,th.y-60+Math.sin(t*4)*5);
-    if(s.on>1)outlined(ctx,"다툼 중!",th.x+th.w/2,th.y-96,"#ff5a6e",18,FONT_B,4);const left=s.nx-nowMs();if(left<3000)outlined(ctx,`곧 이동! ${secs(left)}`,th.x+th.w/2,th.y-96,"#ffcf3d",18,FONT_B,4)},
+  deco(t){const s=G.kh;if(!s||G.ph!=="play")return;const th=KOTH.plats[s.k];ctx.textAlign="center";ctx.font=`34px ${FONT_D}`;ctx.fillText("👑",th.x+th.w/2,th.y-92+Math.sin(t*4)*5);
+    if(s.on>1)outlined(ctx,"다툼 중!",th.x+th.w/2,th.y-132,"#ff5a6e",18,FONT_B,4);const left=s.nx-nowMs();if(left<3000)outlined(ctx,`곧 이동! ${secs(left)}`,th.x+th.w/2,th.y-132,"#ffcf3d",18,FONT_B,4)},
   overlay(){const s=G.kh;if(!s)return;timerText(s.end);board(s.sc,v=>(v/1000).toFixed(1)+"초",70);hint("👑 노란 발판 단독 점령 = 점수 (2명 이상 0점)")}
 });
 

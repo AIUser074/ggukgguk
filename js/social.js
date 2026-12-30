@@ -275,7 +275,7 @@ function liarMode(id,v){
         for(const c of voteCards()){const acc=s.ph!=="vote"&&c.p===s.acc,mine=xtL.myv===c.p&&s.ph==="vote";
           ctx.fillStyle="#000";roundRect(ctx,c.x-3,c.y-3,c.w+6,c.h+9,14);ctx.fill();ctx.fillStyle=acc?"#7a2333":"#30265a";roundRect(ctx,c.x,c.y,c.w,c.h,12);ctx.fill();
           if(mine||acc){ctx.strokeStyle=acc?"#ff5a6e":"#ffcf3d";ctx.lineWidth=5;roundRect(ctx,c.x,c.y,c.w,c.h,12);ctx.stroke()}
-          dot(c.p,c.x+30,c.y+36,14);ctx.textAlign="left";outlined(ctx,wrapText(peerName(c.p),140),c.x+52,c.y+42,"#fff",20,FONT_D,4);
+          if(s.v){ctx.fillStyle="#000";roundRect(ctx,c.x+16,c.y+22,28,28,7);ctx.fill();ctx.fillStyle=INKC[LCOL[Math.max(0,s.col.indexOf(c.p))%LCOL.length]];roundRect(ctx,c.x+19,c.y+25,22,22,5);ctx.fill()}else dot(c.p,c.x+30,c.y+36,14);ctx.textAlign="left";outlined(ctx,wrapText(peerName(c.p),140),c.x+52,c.y+42,"#fff",20,FONT_D,4);
           if(c.p===myPeer)outlined(ctx,"나",c.x+16,c.y+86,"#a99cc8",14,FONT_B,3);
           if(s.ph!=="vote"){ctx.textAlign="right";outlined(ctx,`🗳 ${cnt[c.p]|0}`,c.x+c.w-14,c.y+88,"#ffcf3d",20,FONT_D,4)}}
         if(s.ph==="reveal"||s.ph==="guess"){ctx.textAlign="center";const hit=s.acc===s.liar;

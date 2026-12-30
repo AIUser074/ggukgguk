@@ -20,7 +20,7 @@ hostHandle=function(topic,from,d){
 };
 let xtRound=-1,xtBound=false,xtReq=0,xtL={};
 function xtTick(dt){
-  const now=performance.now();
+  const now=performance.now();if(!BOT)rejoinWatch(now);
   if(room&&!xtBound){xtBound=true;for(const t of XTOPICS)room.on(t,m=>{if(isHost&&!m.sameTab)hostHandle(t,String(m.peer),m.data||{})})}
   const h=XT[G.m];
   if(G.r!==xtRound){

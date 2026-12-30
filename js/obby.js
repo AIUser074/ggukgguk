@@ -213,13 +213,17 @@ addMode("obby",{name:"우당탕 장애물 달리기",icon:"🏁",desc:"장애물
   lock(now){const s=G.ob;return!!(s&&(s.fin.includes(myPeer)&&false||me._obFallT||me._obFly))},
   solids(fx,fy){const M=tdMap(),tt=obT(),out=[];for(const s of M.ob.secs)if(s.solids&&fy>s.y0-200&&fy<s.y1+200)out.push(...s.solids(fx,fy,tt));return out},
   tick(dt,now){const s=G.ob,M=tdMap();if(!s||!M.ob)return;obEvents(s);
-    if(me._obR!==G.r){me._obR=G.r;me._obCp=null;me._obFallT=0;me._obFly=null;me._obInv=0;me._obSec=-1;me._obCr=null}
+    if(me._obR!==G.r){me._obR=G.r;me._obCp=null;me._obFallT=0;me._obFly=null;me._obInv=0;me._obSec=-1;me._obFs=-2;me._obFn=0;me._obCr=null}
     if(!playing()||s.fin.includes(myPeer))return;
     const tt=obT(),pn=performance.now();let f=feet(me.x,me.y);
     // spring flight
     if(me._obFly){const F=me._obFly,u=clamp((pn-F.t0)/F.d,0,1);me.x=F.x-PW/2;me.y=F.y0+(F.y1-F.y0)*u-PH+8;me.z=Math.sin(u*Math.PI)*150;me.vz=0;me.vx=me.vy=0;if(u>=1){me._obFly=null;me.z=0;if(typeof sfx==="function")sfx("land",.6)}return}
     // falling: a short "whoa" then back to the checkpoint
-    if(me._obFallT){me.vx*=.9;me.vy*=.9;if(pn-me._obFallT>820){me._obFallT=0;const cp=me._obCp??M.ob.startY+150,x=OB.L+90+Math.random()*720;me.x=x-PW/2;me.y=cp-PH+8;me.vx=me.vy=0;me.z=me.vz=0;me.s="ok";me._obInv=pn+1300;
+    if(me._obFallT){me.vx*=.9;me.vy*=.9;if(pn-me._obFallT>820){me._obFallT=0;
+        // five falls in one part: carried over to the next one, so nobody gets stuck for good
+        if(me._obFs!==me._obSec){me._obFs=me._obSec;me._obFn=0}me._obFn=(me._obFn|0)+1;
+        if(me._obFn>=5&&me._obSec>=0){const L=M.ob.secs,n=L[me._obSec+1];me._obFn=0;if(n){me._obSec=n.i;me._obCp=n.cp}else me._obCp=L[me._obSec].y0+OB.TOP/2;if(!BOT)toast("⏭ 다음 구간")}
+        const cp=me._obCp??M.ob.startY+150,x=OB.L+90+Math.random()*720;me.x=x-PW/2;me.y=cp-PH+8;me.vx=me.vy=0;me.z=me.vz=0;me.s="ok";me._obInv=pn+1300;
         if(typeof sfx==="function")sfx("land",.5)}return}
     const sec=obSecAt(f.y);
     if(sec&&sec.i!==me._obSec&&f.y<sec.y1-10){me._obSec=sec.i;me._obCp=sec.cp;if(!BOT&&!sec.cont)me._obBan={n:OB_NAME[sec.k],at:pn}}

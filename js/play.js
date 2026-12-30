@@ -469,7 +469,7 @@ function modeEffects(){
   const b=G.bomb;
   if(G.ex&&G.ex.at!==seenEx&&ELIM[G.m]){seenEx=G.ex.at;const p=G.ex.p;const pos=p===myPeer?me:others.get(p);
     if(pos&&G.ex.k!=="fall"){const x=(pos.dx??pos.x)+PW/2,y=(pos.dy??pos.y)+PH/2;boom(x,y)}
-    toast(p===myPeer?"탈락 · 유령 관전 👻":`${peerName(p)} 탈락!`)}
+    if(G.m==="memo"){if(!BOT)sfx("fall",.8)}else toast(p===myPeer?"탈락 · 유령 관전 👻":`${peerName(p)} 탈락!`)} // memo: a toast would cover the colour to run to
   if(G.m==="hoops"&&G.gl>=0&&G.glT!==seenGoal){seenGoal=G.glT;toast(`🏀 ${TEAMNAME[G.gl]}팀 ${G.lp||2}점!`)}
   if(G.m==="bomb"&&b&&b.pv&&b.pv.at!==seenPass){seenPass=b.pv.at;if(b.pv.t===myPeer)toast("💣 폭탄 받음 · 넘기기")}
   const c=G.crown;

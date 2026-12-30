@@ -222,7 +222,7 @@ function draw(){
 }
 
 // ---------- 게임 성적표: keep / fix / drop per game, rules in gamescore.js + docs/game-review.md ----------
-const MENU="party,bus,dark,tt,race,race2,rope,meteor,lava,hex,dodge,ox,maze,obby,chicken,kart,memo,mine,wall,disas,sumo,koth,trs,bomb,tag,bp,brt,mole,bal,snap,train,hide,zombie,props,cops,rlgl,lms,frz,tank,west,bumper,bomber,paint,curl,sqs,sqtug,sqmingle,sqglass,sqduel,soccer,tsoc,hoops,gems,relay,dball,catch,liar,liar2".split(",");
+const MENU="party,bus,dark,tt,race,race2,meteor,lava,hex,dodge,ox,maze,obby,chicken,kart,memo,mine,wall,disas,sumo,koth,trs,bomb,tag,bp,brt,mole,bal,snap,train,hide,zombie,props,cops,rlgl,lms,frz,tank,west,bumper,bomber,paint,curl,sqs,sqtug,sqmingle,sqglass,sqduel,soccer,tsoc,hoops,gems,relay,dball,catch,liar,liar2".split(",");
 const VD={drop:"제거 검토",fix:"개선",hold:"자료 부족",keep:"유지"};let gsV=null,gsS=null;
 function scoreCard(G,RT){if(!window.gameScore)return;
   const now=Date.now(),L=gameScore(G,MENU.filter(m=>m!=="party"&&m!=="sqs")).filter(x=>x.m!=="glass");

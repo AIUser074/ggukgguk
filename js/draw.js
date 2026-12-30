@@ -342,6 +342,7 @@ function hintBar(parts,cy,color,bg){
 }
 function hint(parts,color){hintBar(typeof parts==="string"?[parts]:parts,H-34,color)}
 
+const NO_GO=new Set(["bus","chicken","sqduel","curl","sqs","maze"]); // these open with their own big text
 function drawHud(t){
   const wall=Date.now();
   if(G.m==="lobby"){
@@ -349,7 +350,7 @@ function drawHud(t){
     return;
   }
   if(G.ph==="play"&&wall<G.st){const s=Math.ceil((G.st-wall)/1000),M=MODES[G.m];ctx.font=`64px ${FONT_D}`;const nw=ctx.measureText(M.name).width;ctx.textAlign="center";ctx.fillText(M.icon,W/2-nw/2-30,200);ctx.textAlign="left";outlined(ctx,M.name,W/2-nw/2+30,200,"#f4eefc",64,FONT_D,8);ctx.textAlign="center";outlined(ctx,M.desc,W/2,250,"#a99cc8",24,FONT_B,5);bigText(s>3?"…":String(s),370,"#ffcf3d",110);if(MODE_KEYS[G.m])hintBar(MODE_KEYS[G.m],450,"#f4eefc")}
-  else if(G.ph==="play"&&wall-G.st<800)bigText("시작!",300,"#5ef0c0",110);
+  else if(G.ph==="play"&&wall-G.st<800&&!NO_GO.has(G.m)&&!(typeof ROLE!=="undefined"&&ROLE[G.m]))bigText("시작!",300,"#5ef0c0",110);
   const myTeam=G.tm[myPeer];
   if(G.m==="soccer"||G.m==="hoops"){
     ctx.fillStyle="rgba(18,13,34,.85)";roundRect(ctx,W/2-150,10,300,52,14);ctx.fill();ctx.lineWidth=3;ctx.strokeStyle="#000";ctx.stroke();

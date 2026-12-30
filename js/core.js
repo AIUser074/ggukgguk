@@ -117,9 +117,24 @@ function adoptG(hg){
   }
 }
 let lastSent="";
+// a short tag per browser (a hash, never the real id): out → reload → back in must not mean alive again
+let _devTag=null;
+function devTag(){if(_devTag===null){_devTag="";try{const d=ttDev;let h=2166136261;for(let i=0;i<d.length;i++)h=Math.imul(h^d.charCodeAt(i),16777619);_devTag=(h>>>0).toString(36)}catch(e){}}return _devTag}
+const dvSeen=new Map(),dvBorn=new Map(),dvLast=new Map();let dvT=0;
+function rejoinWatch(now){
+  if(now-dvT<400)return;dvT=now;
+  for(const[id,o]of others)if(o.p.dv&&typeof o.p.dv==="string"){dvSeen.set(id,o.p.dv);if(!dvBorn.has(id))dvBorn.set(id,now);dvLast.set(id,now)}
+  if(entered){dvSeen.set(myPeer,devTag());if(!dvBorn.has(myPeer))dvBorn.set(myPeer,now)}
+  if(!isHost||G.ph!=="play"||!ELIM[G.m])return;
+  for(let i=0;i<G.out.length;i++){const old=G.out[i];if(old===myPeer||others.has(old))continue;const dv=dvSeen.get(old);if(!dv)continue;
+    const id=allPeers().find(p=>p!==old&&dvSeen.get(p)===dv&&!G.out.includes(p)&&dvBorn.get(p)>=(dvLast.get(old)||0)-2000);if(!id)continue;
+    G.out[i]=id;if(G.ot[old]!=null){G.ot[id]=G.ot[old];delete G.ot[old]}
+    if(G.mz&&G.mz.es){const k=G.mz.es.indexOf(old);if(k>=0){G.mz.es[k]=id;G.mz.et[id]=G.mz.et[old]}}
+    pushPresence(true);uiDirty()}
+}
 function pushPresence(force){
   if(!room||!entered)return;
-  const pr={jt:me.jt||0,n:me.name,c:me.color,hat:me.hat,eye:me.eye,x:Math.round(me.x),y:Math.round(me.y),vx:Math.round(me.vx),vy:Math.round(me.vy),
+  const pr={dv:BOT?undefined:devTag(),jt:me.jt||0,n:me.name,c:me.color,hat:me.hat,eye:me.eye,x:Math.round(me.x),y:Math.round(me.y),vx:Math.round(me.vx),vy:Math.round(me.vy),
     og:me.onGround?1:0,f:me.f,s:me.s,h:me.heldBy,g:me.holding,e:me.emo,et:me.emoT,im:performance.now()<(me.immune||0)?1:0,z:me.z?Math.round(me.z):0,fa:me.fa&&Date.now()-me.fa<1500?me.fa:0,ka:me.ka!=null?Math.round(me.ka*100)/100:0,kf:me.kf|0,sh:performance.now()-(me.shoveT||-1e9)<240?1:0,G:isHost?packG():null};if(pr.sh&&me.shP&&me.shP.t===me.shoveT){pr.sa=Math.round(me.shP.a*100)/100;pr.sr=me.shP.r}
   if(G.m==="tt"&&!BOT)pr.tt=TT.th;
   if(G.m==="race"){const n=performance.now(),v=(n<(me.rz||0)?1:0)|(n<(me.rs||0)?2:0);if(v)pr.ri=v}

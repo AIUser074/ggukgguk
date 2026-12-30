@@ -40,6 +40,7 @@ input[type=range]{height:34px;accent-color:#7cc266}
 .hero{background:#fff3cf}.rcard{background:#e6f4d6}.team.t0{background:#ffe3e0}.team.t1{background:#e0f0ff}
 .room-row{min-height:58px;font-size:18px}.room-row:hover{background:#f6fbe9}
 .toast{background:var(--paper);border:3px solid var(--line);border-radius:var(--w2);box-shadow:0 3px 0 var(--line);font-size:17px;padding:7px 16px}
+.playing .log li{transition:opacity .4s}.playing .log li.old{opacity:0}.playing.touch .log li:nth-last-child(n+3){display:none}.playing:has(#chatForm:not([hidden])) .log li{display:list-item;opacity:1}
 .log li{background:rgba(255,250,240,.93);color:var(--ink-l);border:2.5px solid var(--line);border-radius:12px 10px 13px 9px}
 .log b{filter:brightness(.72) saturate(1.3)}
 .warn{border-radius:var(--w2)}
@@ -224,7 +225,7 @@ const REC=()=>(loadJSON("kk-rec",[])||[]).filter(m=>MODES[m]).slice(0,8);let xTa
   if(L&&L.children.length){const bar=L.querySelector(".gtabs"),grids=[...L.querySelectorAll(".modes")];L.replaceChildren(bar,...grids);
     // two extra tabs in front of the real groups: what I played last, and every game in one list
     const mk=m=>{const d=MODES[m];return el("button",{class:"mode"+(G.sel===m?" on":""),disabled:!isHost&&G.sel!==m,onclick:()=>hostSelect(m),title:d.desc},el("span",{class:"mi",text:d.icon}),el("b",{text:d.name}),d.min>1?el("em",{text:`👥${d.min}+`}):null)};
-    const rec=REC(),all=[...new Set(MODE_GROUPS.flatMap(g=>g[1]))].filter(m=>MODES[m]),own=[...bar.children],ex=[];
+    const all=[...new Set(MODE_GROUPS.flatMap(g=>g[1]))].filter(m=>MODES[m]),rec=REC().filter(m=>all.includes(m)),own=[...bar.children],ex=[];
     const show=()=>{for(const x of ex){const on=xTab===x.k;x.b.setAttribute("aria-pressed",String(on));x.g.style.display=on?"":"none"}if(xTab){grids.forEach(x=>x.style.display="none");own.forEach(b=>b.setAttribute("aria-pressed","false"))}};
     for(const [k,label,list] of [["rec","⏰ 최근",rec.length>1?rec:[]],["all","🎮 모두",all]]){if(!list.length){if(xTab===k)xTab="";continue}
       const g=el("div",{class:"modes"});g.append(...list.map(mk));ex.push({k,g,b:el("button",{role:"tab",onclick:()=>{xTab=k;show();g.scrollTop=0}},label)})}
