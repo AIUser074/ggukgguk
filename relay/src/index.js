@@ -1,4 +1,4 @@
-// 꾹꾹 대기실 relay: one Durable Object per room relays presence and events between everyone in it.
+// 꾹꾹 놀이터 relay: one Durable Object per room relays presence and events between everyone in it.
 // It also keeps a play log (joins/leaves, chat lines, rounds started and finished) in one LogStore object, kept 30 days,
 // readable only with the LOG_KEY secret: GET /logs?key=...&since=<ms>&limit=<n>
 import { DurableObject } from "cloudflare:workers";

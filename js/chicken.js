@@ -1,6 +1,7 @@
 "use strict";
 // ---------- 🐔 함정 설치 레이스 (Ultimate Chicken Horse style, side-view platformer) ----------
-// Every round: pick one of 3 random pieces → fly a cursor over the course and drop it (E place, Q turn) → everybody races to the flag.
+// Round 1 starts running at once on a course with a few traps already in it (2026-12-30: kids quit during the first pick/place).
+// Every later round: pick one of 3 random pieces → fly a cursor over the course and drop it (E place, Q turn) → everybody races to the flag.
 // Pieces stay for the rest of the game, so the course gets nastier every round. Points only count when SOME make it and
 // SOME don't. Finish +10, first +5, alone +5, every kill by your trap +3. First to 50 (or best after 10 rounds) wins.
 XKEYS.push("ch");XTOPICS.push("chp","chl","chf","chd");
@@ -20,6 +21,8 @@ const CH_ITEMS={
   crumble:{i:"🍪",n:"부서지는 발판",d:"밟으면 무너짐",w:14},
   mover:{i:"↔️",n:"움직이는 발판",d:"왔다갔다 발판",w:12},
   bomb:{i:"💣",n:"철거 폭탄",d:"근처 함정 다 지우기",w:12}};
+const chN=()=>[1,3].includes(G.opt.chr)?G.opt.chr:CH.ROUNDS; // rounds: setting
+XOPT.chr=3;if(G.opt.chr===undefined)G.opt.chr=3;
 const chOn=()=>G.m==="chicken"&&G.ph==="play"&&!!G.ch;
 const chCur=()=>({x:me.x+PW/2,y:me.y+PH/2});
 
@@ -130,12 +133,17 @@ function chDrawGhost(it,t){const a=chArena(),k=it.k;ctx.save();ctx.globalAlpha=.
   ctx.globalAlpha=1;ctx.textAlign="center";ctx.font=`30px ${FONT_D}`;ctx.fillText(CH_ITEMS[k].i,x,y-(k==="wall"?124:k==="hole"||k==="spike"?30:30));ctx.restore()}
 
 // ---------- rounds ----------
+// the traps that are there from the start: spread over the course, always from the kinds that are easy to read
+function chPreset(s){const a=chArena(),x0=a.ch.start.x+a.ch.start.w+CH.SAFE+40,x1=a.ch.goal.x-160,n=chN()===1?5:3,K=["saw","spike","ham"].sort(()=>Math.random()-.5);
+  for(let i=0;i<n;i++)for(let t=0;t<14;t++){const k=t<9?K[i%3]:"spring",x=x0+(x1-x0)*(i+.2+Math.random()*.6)/n,p=chArena().plats.filter(q=>!q.wall&&!q.mv&&x>q.x+50&&x<q.x+q.w-50).sort((u,v)=>u.y-v.y)[0];if(!p)continue;
+    const it=chSnap(k,x,clamp(p.y+({saw:-46,ham:-215,spike:-40,spring:-70})[k],40,H-60),0);if(it.bad)continue;s.items.push({i:s.nid++,k,x:it.x,y:it.y,a:0,o:null,ph:Math.round(Math.random()*300)/100});break}}
 function chNewRound(s,now){s.r++;s.cut=0;s.ph="pick";s.t0=now;s.of={};s.pk={};s.pl={};s.fin=[];s.dead={};s.gain={};s.rt=0;s.msg="";s.note="";
   if((s.noneRun||0)>=2){const kc=s.kc||{},bad=s.items.filter(q=>CH_ITEMS[q.k].kill||q.k==="cannon").sort((a,b)=>(kc[b.i]||0)-(kc[a.i]||0)||a.i-b.i).slice(0,2);
     if(bad.length){s.items=s.items.filter(q=>!bad.includes(q));s.fx={k:"boom",x:bad[0].x,y:bad[0].y,at:now};s.note=`💥 계속 아무도 못 가서 제일 악랄한 함정 ${bad.map(q=>CH_ITEMS[q.k].i).join("")} 자동 철거!`}s.noneRun=0}
   else if(s.none)s.note="💣 전원 실패 · 철거 폭탄 지급";
   const ks=Object.keys(CH_ITEMS),wsum=ks.reduce((a,k)=>a+CH_ITEMS[k].w,0),roll=()=>{let t=Math.random()*wsum;for(const k of ks){if((t-=CH_ITEMS[k].w)<0)return k}return"saw"};
-  for(const p of allPeers()){const o=[];while(o.length<3){const k=roll();if(!o.includes(k))o.push(k)}if(s.none&&!o.includes("bomb"))o[2]="bomb";s.of[p]=o}}
+  for(const p of allPeers()){const o=[];while(o.length<3){const k=roll();if(!o.includes(k))o.push(k)}if(s.none&&!o.includes("bomb"))o[2]="bomb";s.of[p]=o}
+  if(s.r===1){chPreset(s);s.ph="race";s.rt=now+60e3;s.go=0}} // host() sets the real start time once the round is live
 function chScore(s,now){const ps=allPeers(),F=s.fin.filter(p=>ps.includes(p)),n=ps.length,ok=F.length>0&&(F.length<n||n===1);s.gain={};
   for(const p of ps)s.gain[p]={fin:0,first:0,solo:0,kill:0};
   if(ok){for(const p of F)s.gain[p].fin=10;s.gain[F[0]].first=5;if(F.length===1&&n>2)s.gain[F[0]].solo=5;
@@ -144,18 +152,19 @@ function chScore(s,now){const ps=allPeers(),F=s.fin.filter(p=>ps.includes(p)),n=
   s.none=!F.length;s.noneRun=s.none?(s.noneRun||0)+1:0;s.msg=!F.length?"😵 전원 실패 · 0점":F.length===n&&n>1?"😴 전원 통과 · 0점":"";s.ph="score";s.t0=now}
 function chOver(s){const ps=allPeers().slice().sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0));hostEnd(ps.map(p=>({n:peerName(p),v:`${s.sc[p]||0}점`})),`🐔 ${peerName(ps[0])} 우승! (${s.sc[ps[0]]||0}점)`)}
 
-addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"함정 설치 후 달리기 · 나만 통과 시 득점 (플랫포머)",min:1,opts:[],
+addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"먼저 달리기 · 2판부터 함정 설치 · 나만 통과 시 득점 (플랫포머)",min:1,opts:[{k:"chr",label:"판 수",vals:[1,3],fmt:v=>v===1?"단판":v+"판"}],
   keys:["🐔 1·2·3 고르기 → 방향키·클릭 이동, ",{k:"grab"}," 설치 ",{k:"shove"}," 방향 → ",{k:"jump"}," 깃발까지!"]},{key:"ch",
   arena(){return G.ch?chArena():null},
   start(){G.ch={r:0,ph:"pick",t0:Date.now(),items:[],sc:{},of:{},pk:{},pl:{},fin:[],dead:{},gain:{},rt:0,nid:1,msg:""};chNewRound(G.ch,Date.now())},
   round(){const a=chArena();placeMe(a.spawn())},
   host(){const s=G.ch;if(!s||Date.now()<G.st)return;const now=Date.now(),ps=allPeers(),el=now-s.t0;
+    if(s.r===1&&!s.go){s.go=1;s.t0=now;s.rt=now+CH.GO}
     if(s.ph==="pick"){if(el>CH.PICK||ps.every(p=>s.pk[p])){for(const p of ps)if(!s.pk[p])s.pk[p]=s.of[p][Math.floor(Math.random()*3)];s.ph="place";s.t0=now}}
     else if(s.ph==="place"){if(el>CH.PLACE||ps.every(p=>s.pl[p])){s.ph="race";s.t0=now;s.rt=now+CH.GO}}
     else if(s.ph==="race"){const res=p=>s.fin.includes(p)||s.dead[p]!==undefined,hum=ps.filter(p=>!BOTS.has(p)),done=ps.every(res);
       // every person is done and only bots are still running: don't make them sit and watch
       if(hum.length&&hum.every(res)&&s.rt+CH.RACE-now>CH.TAIL&&!s.cut){s.cut=1;s.rt=Math.min(s.rt,now-(CH.RACE-CH.TAIL))}if(now>s.rt+CH.RACE||done){for(const p of ps)if(!s.fin.includes(p)&&s.dead[p]===undefined)s.dead[p]=null;chScore(s,now)}}
-    else if(s.ph==="score"&&el>CH.SCORE){if(ps.some(p=>(s.sc[p]||0)>=CH.WIN)||s.r>=CH.ROUNDS)return chOver(s);chNewRound(s,now)}},
+    else if(s.ph==="score"&&el>CH.SCORE){if(ps.some(p=>(s.sc[p]||0)>=CH.WIN)||s.r>=chN())return chOver(s);chNewRound(s,now)}},
   timeup(){if(G.ch)chOver(G.ch)},
   on(topic,from,d){const s=G.ch,now=Date.now();if(!s)return;
     if(topic==="chp"&&s.ph==="pick"&&s.of[from]&&s.of[from].includes(d.k))s.pk[from]=d.k;
@@ -184,7 +193,7 @@ addMode("chicken",{name:"함정 설치 레이스",icon:"🐔",desc:"함정 설�
     if(s.ph==="race")for(const p of s.fin){const q=posOf(p);if(q){ctx.textAlign="center";outlined(ctx,s.fin[0]===p?"🥇":"🏁",q.x+PW/2,q.y-34,"#ffcf3d",22,FONT_D,4)}}},
   overlay(){const s=G.ch;if(!s)return;chVignette();const now=Date.now(),ps=allPeers(),el=now-s.t0;
     const order=ps.slice().sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0));ctx.fillStyle="rgba(18,13,34,.78)";roundRect(ctx,14,14,250,40+order.length*24,12);ctx.fill();ctx.textAlign="left";
-    outlined(ctx,`🐔 ${s.r}/${CH.ROUNDS}판 · ${CH.WIN}점 먼저`,26,40,"#ffcf3d",18,FONT_D,4);order.forEach((p,i)=>{const sc=s.sc[p]||0;ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(26,52+i*24,150,14);ctx.fillStyle=p===myPeer?"#ffcf3d":peerColor(p);ctx.fillRect(26,52+i*24,150*Math.min(1,sc/CH.WIN),14);
+    outlined(ctx,chN()===1?"🐔 단판":`🐔 ${s.r}/${chN()}판 · ${CH.WIN}점 먼저`,26,40,"#ffcf3d",18,FONT_D,4);order.forEach((p,i)=>{const sc=s.sc[p]||0;ctx.fillStyle="rgba(255,255,255,.12)";ctx.fillRect(26,52+i*24,150,14);ctx.fillStyle=p===myPeer?"#ffcf3d":peerColor(p);ctx.fillRect(26,52+i*24,150*Math.min(1,sc/CH.WIN),14);
       outlined(ctx,`${peerName(p).slice(0,6)} ${sc}`,182,64+i*24,"#fff",14,FONT_B,3)});
     ctx.textAlign="center";const bar=(dur,col)=>{const u=clamp(1-el/dur,0,1);ctx.fillStyle="rgba(0,0,0,.4)";ctx.fillRect(W/2-160,62,320,8);ctx.fillStyle=col;ctx.fillRect(W/2-160,62,320*u,8)};
     if(s.ph==="pick"){ctx.fillStyle="rgba(14,8,28,.6)";ctx.fillRect(0,0,W,H);outlined(ctx,"🎁 함정 고르기!",W/2,44,"#fff",30,FONT_D,6);bar(CH.PICK,"#ffcf3d");if(s.note)outlined(ctx,s.note,W/2,110,"#ff9a6e",20,FONT_D,5);const of=s.of[myPeer]||[],mine=s.pk[myPeer];
@@ -301,7 +310,7 @@ function chDrawHits(t,a){const pn=performance.now();for(const h of chHits){const
     const R=(h.big?62:40)*(.6+.4*pop)*(1+u*.25),n=12;ctx.globalAlpha=1-u*u;ctx.rotate(h.at%6);
     for(const [k,c] of [[1.12,SI],[1,h.water?"#8fd0f5":"#ff8a68"],[.64,h.water?"#e6f6ff":"#ffdf7a"]]){ctx.fillStyle=c;ctx.beginPath();for(let i=0;i<n*2;i++){const r=(i%2?R*.55:R)*k,an=i/(n*2)*Math.PI*2;ctx.lineTo(Math.cos(an)*r,Math.sin(an)*r)}ctx.closePath();ctx.fill()}
     ctx.rotate(-(h.at%6));ctx.strokeStyle=h.water?"rgba(110,200,255,.8)":"rgba(255,90,60,.8)";ctx.lineWidth=6*(1-u);ctx.beginPath();ctx.arc(0,0,R*1.2+u*90,0,7);ctx.stroke();
-    ctx.globalAlpha=1-Math.max(0,u-.6)/.4;ctx.textAlign="center";outlined(ctx,h.txt||"",0,-R-14-u*26,"#fff",h.big?28:22,FONT_D,6);ctx.restore()}
+    ctx.globalAlpha=1-Math.max(0,u-.6)/.4;ctx.textAlign="center";outlined(ctx,(h.txt||"").replace(/[가-힣!?\s]+/g,""),0,-R-14-u*26,"#fff",h.big?28:22,FONT_D,6);ctx.restore()}
   // the trap that did it blinks red for a moment
   const ht=hzTime();for(const h of chHits){if(!h.it||pn-h.at>900||Math.floor((pn-h.at)/110)%2)continue;const z=a.hz.find(q=>q.id===h.it),c=a.cn.find(q=>q.id===h.it),ho=a.holes.find(q=>q.id===h.it);
     let x,y,r=46;if(z){const q=hzPos(z,ht);x=z.k==="spike"?z.x+z.w/2:z.k==="laser"?z.x:q.x;y=z.k==="spike"?z.y:z.k==="laser"?z.y+60:q.y;r=z.k==="laser"?70:46}else if(c){x=c.x;y=c.y}else if(ho){x=(ho.x0+ho.x1)/2;y=ho.y+20;r=70}else continue;

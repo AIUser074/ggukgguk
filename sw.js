@@ -1,4 +1,4 @@
-// 꾹꾹 대기실 service worker: makes the site installable as an app and keeps loads quick.
+// 꾹꾹 놀이터 service worker: makes the site installable as an app and keeps loads quick.
 // The page itself and version.txt always come from the network (so the ?v=N update check keeps working);
 // versioned scripts (?v=N), emoji and icons are kept after the first load, and older versions of the same file are dropped.
 const CACHE = "kk-v1";

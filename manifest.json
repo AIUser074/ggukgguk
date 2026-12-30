@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "꾹꾹 대기실",
+  "name": "꾹꾹 놀이터",
   "short_name": "꾹꾹",
-  "description": "친구랑 같이 하는 미니게임 대기실",
+  "description": "링크 하나로 친구랑 하는 미니게임",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",

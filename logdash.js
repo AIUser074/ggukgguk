@@ -1,4 +1,4 @@
-// 꾹꾹 대기실 기록 — 대시보드 탭.
+// 꾹꾹 놀이터 기록 — 대시보드 탭.
 // Counts only the kids: drops my connections (📍 mark or my nicknames, and everything those connections logged),
 // games I was in, test rooms (zz…), and everything before REAL_FROM (all of that was my own testing).
 (function(){

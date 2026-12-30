@@ -1,0 +1,9 @@
+// 링크 미리보기 그림(icons/og.png, 1200×630) 굽기. 로컬 서버(8766) 필요. 카톡은 정사각형으로도 잘라 보여주니 가운데 630 안에 제목을 둘 것
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path');(async()=>{const b=await chromium.launch(),p=await b.newPage();await p.goto('http://127.0.0.1:8766/?test=1');await p.waitForTimeout(2000);
+ const u=await p.evaluate(async()=>{await document.fonts.load('80px "Black Han Sans"','꾹꾹 놀이터');await document.fonts.load('40px Jua','친구랑 하는 미니게임');const c=document.createElement('canvas');c.width=1200;c.height=630;const g=c.getContext('2d');g.fillStyle='#cdeafc';g.fillRect(0,0,1200,630);
+  g.fillStyle='rgba(255,255,255,.85)';for(const [x,y,z] of [[170,120,1.2],[1010,90,1.3],[760,60,.7]]){g.beginPath();g.ellipse(x,y,90*z,30*z,0,0,7);g.ellipse(x-20*z,y-26*z,44*z,34*z,0,0,7);g.ellipse(x+34*z,y-18*z,36*z,28*z,0,0,7);g.fill()}
+  for(const [col,y,k] of [['#d3ecb2',400,40],['#b9dd92',480,-30]]){g.fillStyle=col;g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(320,y-k*2,620,y);g.quadraticCurveTo(900,y+k*2,1200,y-k);g.lineTo(1200,630);g.lineTo(0,630);g.fill()}
+  const ch=(i,x,y,z,o)=>{g.save();g.translate(x-23*z,y-52*z);g.scale(z,z);drawChar(g,Object.assign({x:0,y:0,f:1,s:'ok',color:ANI[i].c,hat:i*1e8,eye:0,noLabel:true,name:'a'},o),1.3);g.restore()};
+  ch(3,120,560,3.6,{});ch(9,265,600,3,{og:0,vy:-100});ch(4,420,590,3.7,{});ch(15,600,560,3.5,{og:0,vy:-100});ch(10,775,590,3.7,{f:-1});ch(1,935,600,3,{f:-1,og:0,vy:-100});ch(7,1080,560,3.6,{f:-1});
+  g.textAlign='center';g.lineJoin='round';const T=(t,y,s,f,fill,w)=>{g.font=s+'px '+f;g.strokeStyle='#23222d';g.lineWidth=w;g.strokeText(t,600,y);g.fillStyle=fill;g.fillText(t,600,y)};T('꾹꾹 놀이터',220,128,'"Black Han Sans"','#ffd95c',26);T('친구랑 하는 미니게임',305,52,'Jua','#fffdf6',14);return c.toDataURL()});
+ fs.writeFileSync(path.join(__dirname,'../../icons/og.png'),Buffer.from(u.split(',')[1],'base64'));await b.close()})()

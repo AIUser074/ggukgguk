@@ -241,14 +241,34 @@ const REC=()=>(loadJSON("kk-rec",[])||[]).filter(m=>MODES[m]).slice(0,8);let xTa
 // ---- results: podium with the real characters, then what to do next ----
 let rkKey="";
 {const card=document.querySelector("#results .card"),again=el("button",{class:"btn primary",onclick:()=>{if(!isHost||G.ph!=="end")return;const m=G.sel;hostToLobby();hostSelect(m);hostStart()}},"🔄 한 판 더"),
-  other=el("button",{class:"btn",onclick:()=>{if(!isHost||G.ph!=="end")return;hostToLobby();closeModals();uiTogglePanel()}},"🎮 다른 게임"),go=el("div",{class:"resgo"},again,other),pod=el("div",{class:"podium"});
+  other=el("button",{class:"btn",onclick:()=>{if(!isHost||G.ph!=="end")return;hostToLobby();closeModals();uiTogglePanel()}},"🎮 다른 게임"),brag=el("button",{class:"btn brag",onclick:()=>shareResult()},"📸 자랑하기"),go=el("div",{class:"resgo"},again,other,brag),pod=el("div",{class:"podium"});
  card.append(go);$("resList").before(pod);
  const _r=renderResults;renderResults=function(){_r();if($("results").hidden){rkKey="";return}
-  const chain=(G.pt&&G.pt.on)||G.sq||G.m==="tt";go.hidden=!isHost||!!chain;$("resSkip").hidden=!isHost||!chain;
+  const chain=(G.pt&&G.pt.on)||G.sq||G.m==="tt";again.hidden=other.hidden=!isHost||!!chain;brag.hidden=!(G.res.l||[]).length;go.hidden=[again,other,brag].every(b=>b.hidden);$("resSkip").hidden=!isHost||!chain;
   const k=JSON.stringify(G.res);if(k===rkKey)return;rkKey=k;const l=(G.res.l||[]).slice(0,12),ps=allPeers(),who=r=>ps.find(p=>peerName(p)===r.n),ok=l.length&&l.slice(0,3).some(who),ol=$("resList");
   pod.replaceChildren();pod.hidden=!ok;ol.classList.toggle("solo",!ok);if(!ok)return;
   const M=["🥇","🥈","🥉"];for(const i of [1,0,2]){const r=l[i];if(!r)continue;const p=who(r);pod.append(el("div",{class:"p"+(i+1)},p?charPic(lookOf(p),i?92:116,i?{}:{og:0,vy:-100}):el("span",{text:M[i]}),el("b",{text:clean(r.n,14)}),el("small",{text:clean(r.v,16)}),el("i",{text:M[i]})))}
   ol.style.counterReset="r 3";[...ol.children].slice(0,3).forEach(x=>x.remove())}}
+
+// ---- 자랑하기: the result as a square picture (no room code in it), through the phone's share sheet or saved as a file ----
+const SITE="aiuser074.github.io/ggukgguk";
+async function resultPic(){const S=1080,c=el("canvas",{width:S,height:S}),g=c.getContext("2d"),r=G.res,l=(r.l||[]).slice(0,12),ps=allPeers(),who=x=>ps.find(p=>peerName(p)===x.n),D=MODES[G.m]||{},T=(t,x,y,s,col,f,mw)=>{g.textAlign="center";g.font=`${s}px ${f||FONT_B}`;let w=g.measureText(t).width;if(mw&&w>mw){s=Math.floor(s*mw/w);g.font=`${s}px ${f||FONT_B}`}g.fillStyle=col;g.fillText(t,x,y)};
+  try{await document.fonts.ready}catch(e){}
+  const box=(x,y,w,h,q,fill)=>{roundRect(g,x,y,w,h,q);g.fillStyle=fill;g.fill();g.strokeStyle=SI;g.lineWidth=9;g.stroke()};
+  g.fillStyle="#cdeafc";g.fillRect(0,0,S,S);g.fillStyle="rgba(255,255,255,.8)";for(const[x,y,z]of[[150,330,1],[900,270,1.2],[620,215,.7]]){g.beginPath();g.ellipse(x,y,90*z,30*z,0,0,7);g.ellipse(x-20*z,y-26*z,44*z,34*z,0,0,7);g.ellipse(x+34*z,y-18*z,36*z,28*z,0,0,7);g.fill()}
+  g.fillStyle="#b9dd92";g.beginPath();g.moveTo(0,760);g.quadraticCurveTo(270,660,560,745);g.quadraticCurveTo(840,820,1080,715);g.lineTo(S,S);g.lineTo(0,S);g.fill();
+  box(70,58,940,150,34,"#fffdf6");T(`${D.icon||"🎮"} ${D.name||""}`,S/2,122,46,"#6a6078",FONT_D,860);T(clean(r.t||"",40).replace(/^[^가-힣a-zA-Z0-9]+/,""),S/2,184,48,SI,FONT_D,860);
+  const ok=l.slice(0,3).some(who);
+  if(ok){const P=[[1,250,250,"#dfe3ec",230],[0,540,330,"#ffd95c",300],[2,830,190,"#f0c9a0",230]];for(const[i,x,h,col,z]of P){const q=l[i];if(!q)continue;const p=who(q),top=890-h;box(x-140,top,280,h+60,26,col);if(p)g.drawImage(charPic(lookOf(p),z,i?{}:{og:0,vy:-100}),x-z/2,top-z+z*.07,z,z);else T(["🥇","🥈","🥉"][i],x,top-40,120,SI);T(clean(q.n,14),x,top+66,46,SI,FONT_D,250);T(clean(q.v,16),x,top+118,36,"#5d5470",FONT_B,250);if(p)T(["🥇","🥈","🥉"][i],x,top+184,60,SI)}}
+  else l.slice(0,6).forEach((q,i)=>{const y=262+i*98;box(130,y,820,82,24,i?"#fffdf6":"#ffd95c");T(`${clean(q.n,14)}  ${clean(q.v,16)}`,S/2,y+56,42,SI,FONT_D,760)});
+  if(!ok&&l.length<5){const C=ps.slice(0,8),w=Math.min(190,940/C.length);C.forEach((p,i)=>g.drawImage(charPic(lookOf(p),w,i%2?{}:{og:0,vy:-100}),S/2-C.length*w/2+i*w,910-w-(i%2)*22,w,w))}
+  box(70,946,940,92,30,"#fffdf6");T(`꾹꾹 놀이터 · ${SITE}`,S/2,1007,42,SI,FONT_D,880);return c}
+async function shareResult(){if(!G.res)return;let b;try{const c=await resultPic();b=await new Promise(z=>c.toBlob(z,"image/png"))}catch(e){}if(!b)return toast("그림 저장 실패");
+  const f=new File([b],"ggukgguk.png",{type:"image/png"});
+  if(isTouch()&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:`꾹꾹 놀이터 https://${SITE}/`});return}catch(e){if(e&&e.name==="AbortError")return}}
+  const a=el("a",{href:URL.createObjectURL(b),download:"ggukgguk.png"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);toast("📸 그림 저장됨")}
+// 친구 초대: phones open their share sheet (카톡 is in it), PCs copy the link
+{const _c=copyLink;copyLink=function(){if(isTouch()&&navigator.share)navigator.share({title:"꾹꾹 놀이터",text:"꾹꾹 놀이터에서 같이 놀자!",url:location.href}).catch(e=>{if(!e||e.name!=="AbortError")_c()});else _c()}}
 
 // ---- touch buttons: picture + small word (the word still comes from btnlbl.js / topdown.js) ----
 {const IC={점프:"⬆️",잡기:"✊",밀치기:"👊",채팅:"💬",슛:"⚽",집기:"🏀","잡아 던지기":"✊",던지기:"✊",대시:"💨",숨기:"🙈",나오기:"🚪",열기:"🔍",드리프트:"🌀",외치기:"📢",아이템:"🎁",공격:"⚔️",때리기:"🔨",변신:"🪑"},pad=$("tpad");
