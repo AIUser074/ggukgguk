@@ -51,7 +51,7 @@ export default {
   }
 };
 
-const MAX_MSG = 4096, MAX_PEERS = 24;
+const MAX_MSG = 14000, MAX_PEERS = 24;
 
 export class Room extends DurableObject {
   constructor(ctx, env) {
@@ -98,7 +98,8 @@ export class Room extends DurableObject {
     for (const ws of this.ctx.getWebSockets()) {
       if (ws === server) continue;
       const a = ws.deserializeAttachment();
-      if (a && a.p) peers.push([a.id, a.p]);
+      const p = a && ((this.big && this.big.get(a.id)) || a.p);
+      if (p) peers.push([a.id, p]);
     }
     server.send(JSON.stringify({ t: "hi", id, peers, cfg: this.pub(cfg) }));
     this.broadcast(JSON.stringify({ t: "cfg", cfg: this.pub(cfg) }), server);
@@ -130,10 +131,12 @@ export class Room extends DurableObject {
     if (d.t === "ping") { ws.send(JSON.stringify({ t: "pong", ts: d.ts })); return; }
     if (d.t === "p" && d.p && typeof d.p === "object") {
       this.watch(a, d.p);
-      a.p = d.p; ws.serializeAttachment(a);
       if (d.p.G && typeof d.p.G === "object") { this.mode = d.p.G.m || null; this.ph = d.p.G.ph || null; this.host = name(d.p.n); }
       this.report(false).catch(() => {});
       this.broadcast(JSON.stringify({ t: "p", id: a.id, p: d.p }), ws);
+      // kept for late joiners; the socket's own storage is capped, so a big state stays in memory instead
+      a.p = d.p; this.big = this.big || new Map(); this.big.delete(a.id);
+      try { ws.serializeAttachment(a); } catch (e) { this.big.set(a.id, d.p); a.p = Object.assign({}, d.p, { G: null }); try { ws.serializeAttachment(a); } catch (e2) {} }
       return;
     }
     if (d.t === "cfg" && d.cfg && typeof d.cfg === "object") {
@@ -177,6 +180,7 @@ export class Room extends DurableObject {
   async webSocketError(ws) { this.left(ws); }
   left(ws) {
     const a = ws.deserializeAttachment();
+    if (a && this.big) this.big.delete(a.id);
     try { ws.close(1000); } catch (e) {}
     if (a) {
       this.broadcast(JSON.stringify({ t: "x", id: a.id }), ws);

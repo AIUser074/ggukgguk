@@ -259,7 +259,7 @@ function receive(kind,from,d){if(kind!=="grab"&&kind!=="throw")hitMark(myPeer,!B
   const now=performance.now();
   if(isOut(myPeer))return;
   if(kind==="stomp"){if(me.s==="squash"||now<(me.immune||0))return;me.heldBy=null;me.s="squash";me.until=now+1300;me.immune=now+2800;me.vx=0;if(me.vy<0)me.vy=0}
-  else if(kind==="grab"){if(me.s==="held"&&me.heldBy!==from)return;me.s="held";me.heldBy=from;me.heldOk=false;me.until=now+6000;me.mash=0;me.vx=me.vy=0}
+  else if(kind==="grab"){if(me.s==="held"&&me.heldBy!==from)return;if(me.holding===from){if(myPeer<from)return;me.holding=null} /* both grabbed at once: only one may hold, or they lift each other into the sky */me.s="held";me.heldBy=from;me.heldOk=false;me.until=now+6000;me.mash=0;me.vx=me.vy=0}
   else if(kind==="throw"){if(me.heldBy!==from&&!(me.relBy===from&&now-(me.relT||0)<600))return;me.heldBy=null;me.s="tumble";me.until=now+5000;
     me.vx=clamp(+d.vx||0,-1400,1400);me.vy=clamp(+d.vy||0,-1400,200);me.onGround=false}
   else if(kind==="shove"){me.heldBy=null;me.holding=null;me.vx=clamp(+d.vx||0,-900,900);me.vy=-340;me.s="tumble";me.until=now+5000;me.onGround=false}
@@ -406,6 +406,7 @@ function playerStep(dt,now){
   if(me.s==="held"){
     const g=others.get(me.heldBy);
     if(g&&g.p.g===myPeer)me.heldOk=true;
+    if(g&&g.p.s==="held"){let c=g.p.h;for(let i=0;i<24&&c&&c!==myPeer;i++){const q=others.get(c);c=q&&q.p.s==="held"?q.p.h:null}if(c===myPeer){me.holding=null;release(-300);return}} // a ring of grabs
     if(!g||(g.p.g!==myPeer&&(me.heldOk||now>me.until-2500))){release(-420)}
     else if(me.mash>=7){release(-620);fxAct("free",myPeer)}
     else if(now>me.until){release(-500)}
