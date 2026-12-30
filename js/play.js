@@ -237,11 +237,10 @@ function playerBallTouch(){
 
 // ---------- hits between players ----------
 function hitFx(kind,peer){if(kind!=="grab")hitMark(peer,!BOT);
+  if(kind==="throw"||kind==="grab"){fxAct(kind==="throw"?"fly":"grab",peer);return}
   const o=others.get(peer);if(!o)return;const x=o.dx+PW/2,y=o.dy-10;
   if(kind==="stomp"){popup(x,y,"꾹!","#ffcf3d");stars(x,o.dy)}
-  else if(kind==="throw")popup(x,y,"슝~","#5ef0c0");
   else if(kind==="shove"){popup(x,y,"퍽","#ff5a7a");impact(x,o.dy+PH/2)}
-  else if(kind==="grab")popup(x,y,"덥석","#c78bff");
 }
 function onHit(kind,m){
   const d=m.data||{};const target=d.t;
@@ -249,9 +248,9 @@ function onHit(kind,m){
     const v=target===myPeer?{x:me.x,y:me.y}:others.has(target)?{x:others.get(target).dx,y:others.get(target).dy}:null;
     if(v){const x=v.x+PW/2,y=v.y-10;if(kind!=="grab"&&target!==myPeer)hitMark(target,false);
       if(kind==="stomp"){popup(x,y,"꾹!","#ffcf3d");stars(x,v.y)}
-      else if(kind==="throw")popup(x,y,"슝~","#5ef0c0");
+      else if(kind==="throw")fxAct("fly",target);
       else if(kind==="shove"){popup(x,y,"퍽","#ff5a7a");impact(x,v.y+PH/2)}
-      else if(kind==="grab")popup(x,y,"덥석","#c78bff");}
+      else if(kind==="grab")fxAct("grab",target);}
   }
   if(target!==myPeer||m.sameTab)return;
   receive(kind,String(m.peer),d);
@@ -314,7 +313,7 @@ function doGrab(){
   if(me.holding){ // throw
     const t=me.holding;me.holding=null;me.grabCd=performance.now()+1000;tutEvent("throw");
     const vx=me.f*(900+Math.random()*250),vy=-(720+Math.random()*200);
-    if(t==="__dummy"&&dummy){dummy.s="tumble";dummy.until=performance.now()+5000;dummy.heldBy=null;dummy.vx=vx;dummy.vy=vy;dummy.onGround=false;popup(dummy.x+PW/2,dummy.y-10,"슝~","#5ef0c0")}
+    if(t==="__dummy"&&dummy){dummy.s="tumble";dummy.until=performance.now()+5000;dummy.heldBy=null;dummy.vx=vx;dummy.vy=vy;dummy.onGround=false;fxAct("fly","__dummy")}
     else{send("throw",{t,vx,vy});hitFx("throw",t)}
     pushPresence(true);return;
   }
@@ -323,7 +322,7 @@ function doGrab(){
   if(performance.now()<(me.grabCd||0))return;
   const c=nearest(78);if(!c)return;
   me.holding=c.peer;me.grabT=performance.now();me.grabCd=me.grabT+1000;tutEvent("grab");
-  if(c.peer==="__dummy"){dummy.s="held";dummy.heldBy="me";popup(dummy.x+PW/2,dummy.y-10,"덥석","#c78bff")}
+  if(c.peer==="__dummy"){dummy.s="held";dummy.heldBy="me";fxAct("grab","__dummy")}
   else{send("grab",{t:c.peer});hitFx("grab",c.peer)}
   pushPresence(true);
 }
@@ -404,7 +403,7 @@ function playerStep(dt,now){
     const g=others.get(me.heldBy);
     if(g&&g.p.g===myPeer)me.heldOk=true;
     if(!g||(g.p.g!==myPeer&&(me.heldOk||now>me.until-2500))){release(-420)}
-    else if(me.mash>=7){release(-620);popup(me.x+PW/2,me.y-14,"탈출!","#5ef0c0")}
+    else if(me.mash>=7){release(-620);fxAct("free",myPeer)}
     else if(now>me.until){release(-500)}
     else{me.x=clamp(g.dx,0,worldW()-PW);me.y=g.dy-PH+6;me.vx=me.vy=0}
   }else{

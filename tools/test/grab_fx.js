@@ -1,0 +1,11 @@
+// 잡기·던지기·빠져나오기 효과를 시간 순서로 찍음 → /tmp/shots/grab_fx.png (로컬 서버·릴레이 필요)
+const {chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await chromium.launch(),er=[];const mk=async()=>{const p=await(await b.newContext({viewport:{width:1280,height:720}})).newPage();p.on('pageerror',e=>er.push(e.message));await p.addInitScript(()=>localStorage.setItem('kk-tut','1'));await p.goto('http://127.0.0.1:8766/?test=1&server=ws://127.0.0.1:8799#zzgrab'+process.pid);await p.waitForTimeout(1200);await p.click('#joinBox .btn.primary');await p.waitForTimeout(900);return p};
+ const A=await mk(),B=await mk();await A.waitForTimeout(800);
+ // record the picture right after an action, several frames in the page itself
+ const rec=(p,fn,ts)=>p.evaluate(async([fn,ts])=>{const cut=document.createElement('canvas');cut.width=320*ts.length;cut.height=260;const g=cut.getContext('2d'),t0=performance.now();const seen=new Set();eval(fn);let i=0;while(i<ts.length){await new Promise(requestAnimationFrame);fx.forEach(f=>seen.add(f.name||f.kind));if(performance.now()-t0<ts[i])continue;const s=cv.width/W;const cx=Math.max(160,Math.min(W-160,me.x+30+(i&&/fly/.test([...seen])?me.f*90:0)));g.drawImage(cv,(cx-160)*s,Math.max(0,me.y-170)*s,320*s,260*s,i*320,0,320,260);i++}return[cut.toDataURL(),[...seen]]},[fn,ts]);
+ const put=async()=>{const q=await A.evaluate(()=>{me.f=1;return[me.x,me.y]});await B.evaluate(q=>{me.x=q[0]+45;me.y=q[1];me.vx=me.vy=0;me.f=-1},q)};const out=[];
+ await put();await A.waitForTimeout(900);out.push(await rec(A,'doGrab()',[30,90,160,250,340]));await A.waitForTimeout(700);const held=await B.evaluate(()=>me.s);
+ out.push(await rec(A,'doGrab()',[40,120,220,330,460]));await A.waitForTimeout(1800);
+ await put();await A.waitForTimeout(1100);await A.evaluate(()=>doGrab());await B.waitForTimeout(700);const held2=await B.evaluate(()=>me.s);out.push(await rec(B,'me.mash=7',[40,100,170,250,330]));
+ console.log('잡힘',held,held2,'효과',out.map(o=>o[1].join('/')).join(' | '),'에러',er);
+ const p=await b.newPage({viewport:{width:1600,height:780}});await p.setContent(out.map(o=>`<img src="${o[0]}" style="display:block">`).join('')+'<style>body{margin:0}</style>');await p.waitForTimeout(300);await p.screenshot({path:'/tmp/shots/grab_fx.png'});await b.close()})()

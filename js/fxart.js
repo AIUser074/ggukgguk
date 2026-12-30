@@ -12,7 +12,7 @@ const FX_MAP=[
 const FX_HANGUL=/[가-힣ㄱ-ㅎ]/;
 function fxPop(x,y,text,color){text=String(text);const num=/[+\-−]\s?\d+/.exec(text),base={x,y,vx:0,vy:-46,t:0,life:.8,color,rot:Math.random()*.5-.25};
   if(num){const won=/원/.test(text),ch=/🐥/.test(text);fx.push(Object.assign(base,{kind:"num",vy:-60,life:.9,text:num[0].replace(/\s/g,""),ic:won?"1fa99":ch?"1f425":null}));return}
-  for(const[re,name,ic,mod]of FX_MAP)if(re.test(text)){fx.push(Object.assign(base,{kind:"art",name,ic,mod}));return}
+  for(const[re,name,ic,mod]of FX_MAP)if(re.test(text)){if(FX_ACT[name]){fx.push({kind:"act",name,x,y:y+50,vx:0,vy:0,t:0,life:FX_ACT[name]});return}fx.push(Object.assign(base,{kind:"art",name,ic,mod}));return}
   const em=typeof emSplit==="function"&&emSplit(text),k=em&&em.find(p=>p.k);if(k){fx.push(Object.assign(base,{kind:"art",name:"icon",ic:k.k}));return}
   if(!FX_HANGUL.test(text)){fx.push(Object.assign(base,{kind:"num",text,life:.9,vy:-60}));return}
   fx.push(Object.assign(base,{kind:"art",name:"miss"}))}
@@ -24,8 +24,6 @@ const fxOut=(g,n,r0,r1,u,a0,fn)=>{const e=1-(1-u)*(1-u);for(let i=0;i<n;i++){con
 const FXA={ // g at the spot, u 0→1 over its life
  pow(g,u){SP(g,FXD.b9,"#ff7a70",3.4);SF(g,FXD.b9i,"#ffe27a");fxOut(g,5,26,46,u,.5,()=>SL(g,"M0 0L9 0",SI,3.2))},
  squish(g,u){for(const s of[-1,1])SL(g,`M${s*20} -10C${s*31} -4 ${s*31} 6 ${s*20} 11`,"#ffd35c",4.4);fxOut(g,3,12,40,u,-2.6,()=>{});for(let i=0;i<3;i++){const e=1-(1-u)*(1-u),a=-2.35+i*.78;g.save();g.translate(Math.cos(a)*(14+26*e),Math.sin(a)*(12+20*e));g.rotate(u*4+i);SP(g,SSTAR(0,0,8,.52),"#ffd35c",2.6);g.restore()}SL(g,"M-9 -4L0 5L9 -4M-9 4L0 13L9 4",SI,8);SL(g,"M-9 -4L0 5L9 -4M-9 4L0 13L9 4","#fff6e6",3.6)},
- whoosh(g,u){const o=u*16;g.translate(0,-o*.4);for(const[y,x,l]of[[-10,-6,30],[0,4,38],[10,-10,26]]){SL(g,`M${x-l/2} ${y}C${x-l/6} ${y-5} ${x+l/6} ${y+5} ${x+l/2} ${y}`,SI,7.4);SL(g,`M${x-l/2} ${y}C${x-l/6} ${y-5} ${x+l/6} ${y+5} ${x+l/2} ${y}`,"#a6f0dc",3.4)}g.save();g.translate(-22-o,8);g.scale(.8,.8);SP(g,FXD.puff,"#fffdf8",3);g.restore()},
- grab(g,u){const k=u<.25?1-u*4:0;g.save();g.translate(0,-k*9);SP(g,"M-15 6C-19 -4 -15 -10 -10 -8C-9 -15 -2 -16 0 -10C4 -15 11 -13 10 -7C16 -8 18 -1 15 6C13 17 -11 18 -15 6Z","#d3b4ff",3.2);SL(g,"M-9 -7L-8 -1M0 -9L0 -2M10 -6L8 0",SI,2.6);g.restore();for(const s of[-1,1])SL(g,`M${s*21} -9L${s*28} -14M${s*23} 2L${s*31} 2`,"#fff6e6",3.6)},
  slip(g,u){g.save();g.scale(1,.55);g.rotate(u*3);SL(g,"M-26 0A26 26 0 0 1 18 -19M26 0A26 26 0 0 1 -18 19",SI,8);SL(g,"M-26 0A26 26 0 0 1 18 -19M26 0A26 26 0 0 1 -18 19","#9fd6ff",4);g.restore();for(let i=0;i<3;i++){const a=u*7+i*2.094;g.save();g.translate(Math.cos(a)*24,Math.sin(a)*10-12);SP(g,SSTAR(0,0,8.5,.52),"#ffd35c",2.7);g.restore()}},
  dizzy(g,u){g.save();g.rotate(u*7);const d="M0 0C5 -5 11 1 7 7C1 14 -11 9 -11 -1C-11 -13 3 -18 13 -11C23 -3 20 13 9 19";SL(g,d,SI,7.6);SL(g,d,"#d3b4ff",3.4);g.restore();for(const s of[-1,1]){g.save();g.translate(s*25,-10+Math.sin(u*9+s)*3);SP(g,SSTAR(0,0,7,.52),"#ffd35c",2.6);g.restore()}},
  scared(g,u){for(let i=0;i<5;i++){const a=-2.6+i*.52,r=16+u*22;g.save();g.translate(Math.cos(a)*r,Math.sin(a)*r+4);g.rotate(a+1.57);SP(g,"M0 -8C5 -1 5.5 3 0 6C-5.5 3 -5 -1 0 -8Z","#9fd6ff",2.7);g.restore()}SL(g,"M-15 9C-11 3 -7 15 -3 9C1 3 5 15 9 9C12 5 14 7 16 10",SI,7);SL(g,"M-15 9C-11 3 -7 15 -3 9C1 3 5 15 9 9C12 5 14 7 16 10","#fffdf8",3)},
@@ -47,12 +45,31 @@ const FXA={ // g at the spot, u 0→1 over its life
  kick(g,u){SP(g,FXD.b7,"#ffd35c",3.2);SF(g,SE(0,0,8,8),"#fffdf8");for(const y of[-10,0,10])SL(g,`M${-24-(y?0:5)} ${y}L${-36-(y?0:9)} ${y}`,"#fff6e6",3.8)},
  miss(g,u){for(const[x,y,s]of[[-13,4,.8],[3,-3,1.15],[16,5,.7]]){g.save();g.translate(x+x*u*.8,y-u*8);g.scale(s*(1-u*.35),s*(1-u*.35));SP(g,FXD.puff,"#e6e2f0",3);g.restore()}},
  icon(g,u,f){const im=typeof emImg==="function"&&emImg(f.ic);if(f.mod!=="no"&&f.mod!=="drop")fxOut(g,7,26,42,u,.2,()=>SL(g,"M0 0L8 0","#ffe27a",3.8));if(f.mod==="drop"){g.translate(0,u*26);g.rotate(u*2.4)}if(im)g.drawImage(im,-25,-25,50,50);if(f.mod==="no"){SL(g,"M-17 17L17 -17",SI,10);SL(g,"M-17 17L17 -17","#ff7a70",5)}}};
+// 동작 효과(잡기·던지기·빠져나오기): 아이템처럼 보이지 않게 테두리·물건 그림 없이, 떠오르지 않고 몸에 붙는 짧은 흰 선만
+const FX_ACT={grab:.3,whoosh:.4,fly:.6,free:.32};
+const fxBody=p=>{if(p==="__dummy")return dummy?{x:dummy.x+PW/2,y:dummy.y+PH/2}:null;if(p!==myPeer&&p===me.holding)return{x:me.x+PW/2,y:me.y-PH/2+6};const q=posOf(p);return q?{x:q.x+PW/2,y:q.y+PH/2}:null};
+function fxAct(name,peer){if(BOT)return;const b=fxBody(peer);if(b)fx.push({kind:"act",name,on:peer,x:b.x,y:b.y,x0:b.x,y0:b.y,vx:0,vy:0,t:0,life:FX_ACT[name],tr:[]})}
+// a stroke that starts thick at r0 and ends in a point at r1, seen from the middle of the body
+const fxSpike=(g,a,r0,r1,w)=>{const c=Math.cos(a),s=Math.sin(a);g.beginPath();g.moveTo(c*r0-s*w,s*r0+c*w);g.lineTo(c*r1,s*r1);g.lineTo(c*r0+s*w,s*r0-c*w);g.closePath();g.fill()};
+const fxPuffs=(g,u,x,y)=>{for(let i=0;i<5;i++){const a=i*1.2566+.4,r=8+30*(1-(1-u)*(1-u));g.beginPath();g.ellipse(x+Math.cos(a)*r,y+Math.sin(a)*r*.4,9*(1-u),7*(1-u),0,0,6.2832);g.fill()}};
+function fxActDraw(g,f,u){const b=f.on&&fxBody(f.on);if(b&&f.name!=="free"){f.x=b.x;f.y=b.y}
+  g.save();g.fillStyle="#fff";g.shadowColor="rgba(35,34,45,.55)";g.shadowBlur=5;const e=1-(1-u)*(1-u),A=g.globalAlpha;
+  if(f.name==="grab"){g.globalAlpha=A*(1-u*u);g.translate(f.x,f.y);for(let i=0;i<8;i++)fxSpike(g,i*.7854+.39,58-22*e,58-22*e+24*(1-u),3.6)} // lines closing in: a squeeze
+  else if(f.name==="free"){g.globalAlpha=A*(1-u*u);g.translate(f.x,f.y);for(let i=0;i<8;i++)fxSpike(g,i*.7854+.39,30+34*e,30+34*e-22*(1-u),3.6)} // lines bursting out
+  else if(f.name==="whoosh"){g.globalAlpha=A*(1-u)*.9;fxPuffs(g,u,f.x,f.y+24)} // a kick of dust at the feet
+  else{ // fly: speed streaks that follow the thrown body
+    g.globalAlpha=A*(1-u);fxPuffs(g,Math.min(1,u*1.8),f.x0,f.y0+10);
+    const T=f.tr,L=T[T.length-1];if(!L||f.t>L.t)T.push({x:f.x,y:f.y,t:f.t});while(T.length>2&&f.t-T[0].t>.17)T.shift();
+    if(T.length>2){g.globalAlpha=A*(1-u*u)*.85;const n=T.length,d=Math.hypot(f.x-T[0].x,f.y-T[0].y);if(d>40)for(const[o,w,k]of[[-17,3.4,.3],[0,5,0],[17,3.4,.45]]){const lo=[],hi=[];
+      for(let i=Math.floor(k*(n-2));i<n;i++){const q=T[i];if(Math.hypot(q.x-f.x,q.y-f.y)<26)continue;const z=T[Math.min(n-1,i+1)],y=T[Math.max(0,i-1)],l=Math.hypot(z.x-y.x,z.y-y.y)||1,nx=-(z.y-y.y)/l,ny=(z.x-y.x)/l,h=w*i/n;lo.push([q.x+nx*(o-h),q.y+ny*(o-h)]);hi.unshift([q.x+nx*(o+h),q.y+ny*(o+h)])}
+      if(lo.length<2)continue;g.beginPath();for(const q of lo.concat(hi))g.lineTo(q[0],q[1]);g.closePath();g.fill()}}}
+  g.restore()}
 const FX_STAR=SSTAR(0,0,7,.5);
 // every fx entry goes through here (platform view and top-down view); a = camera turn to undo so pictures stay upright
-function fxDraw(g,f,a){const u=clamp(f.t/f.life,0,1);
+function fxDraw(g,f,a){const u=clamp(f.t/f.life,0,1);if(f.kind==="act"){fxActDraw(g,f,u);return}
   if(f.kind==="spark"){const s=(1-u*.7)*(f.color==="#fff"||f.color==="#ffffff"||f.color==="#ffcf3d"?1:.8);g.save();g.translate(f.x,f.y);g.scale(s,s);
     if(f.color==="#ffcf3d"){g.rotate(f.t*6+f.vx);SP(g,FX_STAR,"#ffd35c",2.2)}else{SF(g,SE(0,0,4.6,4.6),SI);SF(g,SE(0,0,2.9,2.9),f.color)}g.restore();return}
   const pop=f.t<.09?.5+f.t/.09*.7:f.t<.17?1.2-(f.t-.09)/.08*.2:1;g.save();g.globalAlpha*=u<.7?1:1-(u-.7)/.3;g.translate(f.x,f.y);if(a)g.rotate(a);g.scale(pop,pop);
   if(f.kind==="num"){g.textAlign="center";const im=f.ic&&emImg(f.ic);outlined(g,f.text,im?-13:0,10,f.color||"#fff",28,FONT_D,5);if(im){const w=g.measureText(f.text).width;g.drawImage(im,w/2-10,-16,32,32)}}
-  else{if(!["flag","icon","grab","shield","check","heal","whoosh"].includes(f.name))g.rotate(f.rot||0);(FXA[f.name]||FXA.miss)(g,u,f)}
+  else{if(!["flag","icon","shield","check","heal"].includes(f.name))g.rotate(f.rot||0);(FXA[f.name]||FXA.miss)(g,u,f)}
   g.restore()}
