@@ -17,6 +17,7 @@ const ocN=()=>clamp(G.n0||4,1,24);
 // difficulty: attack gap, health, warning time, flooding
 const OC_D=[{n:"쉬움",g:1.2,h:.8,w:1.2,f:.8},{n:"보통",g:1,h:1,w:1,f:1},{n:"어려움",g:.88,h:1.08,w:.93,f:1.1}],ocD=()=>OC_D[G.opt.ocd]||OC_D[1];
 const ocPace=n=>n<=1?1.75:n<=2?1.25:n<=3?1.06:n<=5?.94:n<=7?.9:n<=10?.84:.74;
+let ocAir=[]; // jumping players this frame, drawn again on top of the arms
 const ocSwX=q=>{const u=(Date.now()-q.a)/OC.SWD;return q.d>0?OC.X0-70+u*(OC.X1-OC.X0+140):OC.X1+70-u*(OC.X1-OC.X0+140)};
 const ocMine=()=>!!(G.oc&&G.oc.ca[myPeer]);
 const ocGrabbed=p=>G.oc&&G.oc.T.find(q=>q.p===p);
@@ -67,7 +68,7 @@ addMode("octo",{name:"왕문어 대작전",icon:"🐙",desc:"다 같이 왕문�
   cfg:{spd:.78},speed(){const s=G.oc,f=feet(me.x,me.y),w=Date.now();return(ocMine()?.8:1)*(s&&(me.z||0)<=0&&s.K.some(q=>w>q.a&&Math.hypot(q.x-f.x,(q.y-f.y)*1.4)<OC.INK)?.45:1)},
   make(){const P={top:"#d9a56d",side:"#a8713f"},walls=[Object.assign({x:0,y:OC.Y0-26,w:W,h:16,z:20,low:true},P),Object.assign({x:0,y:OC.Y1+4,w:W,h:16,z:14,low:true},P),Object.assign({x:OC.X0-26,y:OC.Y0-10,w:16,h:OC.Y1-OC.Y0+14,z:14,low:true},P),Object.assign({x:OC.X1+10,y:OC.Y0-10,w:16,h:OC.Y1-OC.Y0+14,z:14,low:true},P)];
     const rocks=[...OC.CN.map((x,i)=>({x,y:OC.CY,r:24,cn:i,draw:ocDrawCannon})),...OC.BX.map(([x,y])=>({x,y,r:26,draw:ocDrawCrate}))];
-    return{id:"octo",w:W,h:H,walls,rocks,noDark:1,void:"#4a9bd0",floor(t){ocDrawSea(t);ocDrawBoss(t);ocDrawDeck(t)},top(t){ocDrawTrim(t)}}},
+    return{id:"octo",w:W,h:H,walls,rocks,noDark:1,void:"#4a9bd0",floor(t){ocAir=[];ocDrawSea(t);ocDrawBoss(t);ocDrawDeck(t)},top(t){ocDrawTrim(t)}}},
   arena(){return tdMap()},
   solids(fx,fy,R){const s=G.oc;if(!s)return null;const now=Date.now(),o=[];for(const q of s.T)if(now>q.a+350&&!q.dn&&!q.m&&q.p!==myPeer){const r=ocRect(q);if(!ocIn(r,{x:fx,y:fy},-6))o.push(r)}return o},
   start(){const n=ocN(),hp=Math.round((22+n*5+44*Math.pow(n,.8))*ocD().h);G.oc={K:[],W:[],hp,mx:hp,wt:0,ph:1,h0:1,h1:1,hm:G.st,hn:G.st+4000,T:[],ho:[],ca:{},cn:[0,0,0],sh:[],ct:{},id:1,nt:G.st+3500,chg:null,nc:G.st+9000,ns:0,sg:null,st:0,fin:null,ev:null,end:G.st+OC.TIME*1000}},
@@ -136,11 +137,13 @@ addMode("octo",{name:"왕문어 대작전",icon:"🐙",desc:"다 같이 왕문�
     if(s.ph===4&&s.fin)ocDrawFinal(s,now,t);
     if(playing()&&!ocMine()){const f=feet(me.x,me.y);if(ocNearBox(f)&&ocNearCn(f)<0){const q=OC.BX.find(q=>Math.hypot(q[0]-f.x,q[1]-f.y)<76);ctx.strokeStyle="#ffcf3d";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(q[0],q[1]+6,44,28,0,0,7);ctx.stroke()}}
     if(ocMine())OC.CN.forEach((x,i)=>{if(!s.cn[i]&&i!==ocEaten()){ctx.strokeStyle="#ffcf3d";ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(x,OC.CY+16,46,26,0,0,7);ctx.stroke()}})},
-  above(c){const s=G.oc;if(!s)return;if(s.ca[c.peer])ocBallArt(c.gx+PW/2+(c.f<0?-20:20),c.gy+32,14)},
+  above(c,t,again){const s=G.oc;if(!s)return;if(!again&&c.z>0&&!ocGrabbed(c.peer))ocAir.push(c);if(s.ca[c.peer])ocBallArt(c.gx+PW/2+(c.f<0?-20:20),c.gy+32-(c.z||0),14)},
   overlay(){const s=G.oc;if(!s)return;const now=Date.now(),t=performance.now();
     // tentacles and cannonballs sit above the players
     ctx.save();ctx.translate(-camX,-camY);for(const q of s.T)if(now>=q.a)ocDrawArm(q,now);
     for(const q of s.W)if(now>=q.a&&now<q.a+OC.SWD)ocDrawSweep(q);
+    for(const c of ocAir.sort((a,b)=>a.gy-b.gy)){drawChar(ctx,c,t);this.above(c,t,1)} // whoever is in the air is over the arms, not under them
+   
     for(const q of s.K)ocDrawInkShot(q,now,s);
     for(const z of s.sh)ocDrawShot(z,now);
     if(s.won)ocDrawWin(s,now,t/1000);ctx.restore();

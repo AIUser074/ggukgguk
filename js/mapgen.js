@@ -141,8 +141,8 @@ XT.hide.make=R=>pickMap(HIDE_MAPS,R,mapS()>.9);XT.zombie.make=R=>pickMap(ZOMBIE_
 XT.hide.round=function(){const M=tdMap(),s=G.hd;const sk=s&&s.sk.includes(myPeer);placeMe(sk?tdNear(M,M.w/2,M.h/2):tdSpawn(M))};
 // the map's theme name pops up at the start of the round
 const _drawHudG=drawHud;
-drawHud=function(t){_drawHudG(t);if(!tdOn())return;const M=tdMap();if(!M.theme)return;const e=Date.now()-G.st;if(e<-2600||e>2600)return;
-  const a=e<2000?1:1-(e-2000)/600;ctx.globalAlpha=Math.max(0,a);ctx.textAlign="center";outlined(ctx,M.theme,W/2,e<0?300:150,"#f4eefc",44,FONT_D,8);ctx.globalAlpha=1};
+drawHud=function(t){_drawHudG(t);if(!tdOn())return;const M=tdMap();if(!M.theme)return;const e=Date.now()-G.st;if(e<0||e>2600)return;
+  const a=e<2000?1:1-(e-2000)/600;ctx.globalAlpha=Math.max(0,a);ctx.textAlign="center";outlined(ctx,M.theme,W/2,150,"#f4eefc",44,FONT_D,8);ctx.globalAlpha=1};
 // dungeon pillars
 const _drawRockG=drawRock;
 drawRock=function(k){if(!k.pillar)return _drawRockG(k);tdArt(k.x,k.y,g=>{SP(g,"M-16 -62L-16 -4L16 -4L16 -62Z","#8d8799",3.4);SF(g,"M5 -58L14 -58L14 -8L5 -8Z","#746e82");SP(g,"M-22 -70C-10 -72 10 -72 22 -70L20 -56L-20 -56Z","#b3acc0",3.4);SP(g,"M-20 -10L20 -10L22 2C10 4 -10 4 -22 2Z","#a29bb0",3.4);SL(g,"M-9 -44L-4 -38L-8 -31","#746e82",2.4)},k.r/20)};

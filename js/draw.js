@@ -349,7 +349,7 @@ function drawHud(t){
     if(tutStep<0)hint(touchMode()?["🎮 버튼 눌러서 게임 고르기"]:[{k:"panel"}," 🎮 게임 고르기"]);
     return;
   }
-  if(G.ph==="play"&&wall<G.st){const s=Math.ceil((G.st-wall)/1000),M=MODES[G.m];ctx.font=`64px ${FONT_D}`;const nw=ctx.measureText(M.name).width;ctx.textAlign="center";ctx.fillText(M.icon,W/2-nw/2-30,200);ctx.textAlign="left";outlined(ctx,M.name,W/2-nw/2+30,200,"#f4eefc",64,FONT_D,8);ctx.textAlign="center";outlined(ctx,M.desc,W/2,250,"#a99cc8",24,FONT_B,5);bigText(s>3?"…":String(s),370,"#ffcf3d",110);if(MODE_KEYS[G.m])hintBar(MODE_KEYS[G.m],450,"#f4eefc")}
+  if(G.ph==="play"&&wall<G.st){const s=Math.ceil((G.st-wall)/1000),M=MODES[G.m];ctx.font=`64px ${FONT_D}`;const nw=ctx.measureText(M.name).width;ctx.textAlign="center";ctx.fillText(M.icon,W/2-nw/2-30,200);ctx.textAlign="left";outlined(ctx,M.name,W/2-nw/2+30,200,"#f4eefc",64,FONT_D,8);ctx.textAlign="center";outlined(ctx,M.desc,W/2,250,"#a99cc8",24,FONT_B,5);bigText(String(s),370,"#ffcf3d",110);if(MODE_KEYS[G.m])hintBar(MODE_KEYS[G.m],450,"#f4eefc")}
   else if(G.ph==="play"&&wall-G.st<800&&!NO_GO.has(G.m)&&!(typeof ROLE!=="undefined"&&ROLE[G.m]))bigText("시작!",300,"#5ef0c0",110);
   const myTeam=G.tm[myPeer];
   if(G.m==="soccer"||G.m==="hoops"){
