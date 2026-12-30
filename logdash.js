@@ -66,6 +66,7 @@ function shell(){
    <div class="card wide"><h3>일별 <small>막대: 아이 · 선: 판 · 클릭: 그날만 보기</small></h3><div class="cv" style="height:220px"><canvas id="cDay"></canvas></div></div>
    <div class="card wide"><h3 id="hLive">동시 접속</h3><div class="cv" style="height:200px"><canvas id="cLive"></canvas></div></div>
    <div class="card wide"><h3 id="hGantt">누가 언제 · 어느 방</h3><div id="gantt" class="gantt"></div></div>
+   <div class="card wide"><h3 id="hGs">게임 성적표</h3><div id="gsf" class="dfil" style="margin:0 0 8px"></div><div id="gs" class="gs"></div></div>
    <div class="card"><h3 id="hPop">게임 인기</h3><div class="cv" id="popWrap"><canvas id="cPop"></canvas></div></div>
    <div class="card"><h3 id="hFun">재미 지도</h3><div class="cv" style="height:340px"><canvas id="cFun"></canvas></div></div>
    <div class="card wide" id="mdet" hidden></div>
@@ -131,6 +132,9 @@ function draw(){
 
   // 3) gantt: rooms' game strips + each kid's sessions for that day
   gantt(ld,allG,allS);
+
+  // 3b) scorecard: always the whole loaded period (one day is too little to judge a game)
+  scoreCard(allG,P.RT);
 
   // 4) popularity — 보정: each kid's games in a mode count as √n, so one kid replaying 14 times ≈ 3.7, four kids once each = 4
   const M={};for(const g of G){const v=M[g.m]||(M[g.m]={n:0,e:0,sec:0,rp:0,rpn:0,pl:0,kw:0,bw:0,kc:{},games:[]});v.n++;v.games.push(g);if(g.pt)v.pty=(v.pty||0)+1;if(g.ended){v.e++;v.sec+=g.sec||0}v.pl+=g.players;if(g.replay!=null){v.rpn++;if(g.replay)v.rp++}if(g.kidWin===true)v.kw++;if(g.kidWin===false)v.bw++;for(const k of g.kids)v.kc[k]=(v.kc[k]||0)+1}
@@ -216,6 +220,26 @@ function draw(){
   mk("cEnd",{type:"bar",data:{labels:hrs.map(h=>h+"시"),datasets:[{label:"끝까지",data:hrs.map(h=>G.filter(g=>g.ended&&new Date(g.t0).getHours()===h).length),backgroundColor:"#6b4cff",borderRadius:4},{label:"중간에 끊김",data:hrs.map(h=>G.filter(g=>!g.ended&&new Date(g.t0).getHours()===h).length),backgroundColor:"#ffcbb8",borderRadius:4}]},
     options:{responsive:true,maintainAspectRatio:false,scales:{x:{stacked:true},y:{stacked:true,beginAtZero:true,ticks:{precision:0}}}}});
 }
+
+// ---------- 게임 성적표: keep / fix / drop per game, rules in gamescore.js + docs/game-review.md ----------
+const MENU="party,bus,dark,tt,race,race2,rope,meteor,lava,hex,dodge,ox,maze,obby,chicken,kart,memo,mine,wall,disas,sumo,koth,trs,bomb,tag,bp,brt,mole,bal,snap,train,hide,zombie,props,cops,rlgl,lms,frz,tank,west,bumper,bomber,paint,curl,sqs,sqtug,sqmingle,sqglass,sqduel,soccer,tsoc,hoops,gems,relay,dball,catch,liar,liar2".split(",");
+const VD={drop:"제거 검토",fix:"개선",hold:"자료 부족",keep:"유지"};let gsV=null,gsS=null;
+function scoreCard(G,RT){if(!window.gameScore)return;
+  const now=Date.now(),L=gameScore(G,MENU.filter(m=>m!=="party"&&m!=="sqs")).filter(x=>x.m!=="glass");
+  for(const x of L){const r=RT.filter(q=>q.m===x.m);x.rn=r.length;x.rate=r.length?r.reduce((a,q)=>a+q.v,0)/r.length:null;x.isNew=x.first&&now-x.first<14*864e5}
+  const days=G.length?Math.max(1,Math.round((now-Math.min(...G.map(g=>g.t0)))/864e5)):0;
+  $("hGs").innerHTML=`게임 성적표 <small>불러온 기간 전체 · ${days}일 · ${G.length}판 · 줄 클릭: 상세</small>`;
+  const cnt=v=>L.filter(x=>x.verdict===v).length;
+  $("gsf").innerHTML=`<button class="chip fbc${gsV?"":" on"}" data-v="">전체 ${L.length}</button>`+Object.keys(VD).map(v=>`<button class="chip fbc${gsV===v?" on":""}" data-v="${v}">${VD[v]} ${cnt(v)}</button>`).join("")+`<button class="chip fbc" data-csv title="아이 이름 없이 숫자만 · 놀이 기록은 30일 뒤 삭제">표 저장 (CSV)</button>`;
+  const C=[["판정",null],["게임",null],["점수","score"],["아이","kids"],["판","n"],["다시 찾음","ret","처음 한 뒤 30분 넘게 지나 사이트에 또 온 아이 중, 이 게임을 또 한 비율"],["바로 다시","again","끝나고 바로 같은 게임 (아이 평균)"],["완주","fin"],["길이","sec"],["평가","rate","결과 화면 1~4점"]];
+  let V=L.filter(x=>!gsV||x.verdict===gsV);if(gsS)V=V.slice().sort((a,b)=>(b[gsS]??-1)-(a[gsS]??-1));
+  const pc=v=>v==null?"-":Math.round(v)+"%";
+  $("gs").innerHTML=`<table><thead><tr>${C.map(([t,k,h],i)=>`<th class="${i>1?"n":""}"${k?` data-s="${k}"`:""}${h?` title="${h}"`:""}>${t}${k&&gsS===k?" ▼":""}</th>`).join("")}</tr></thead><tbody>${V.map(x=>`<tr data-m="${x.m}"><td><span class="vd ${x.verdict}">${VD[x.verdict]}</span></td><td>${esc(mname(x.m))}</td><td class="n">${x.n?x.score:"-"}<span class="sb"><i style="width:${x.score}%"></i></span></td><td class="n">${x.kids}</td><td class="n">${x.n}</td><td class="n${x.could<5?" mut":""}" title="${x.could}명 중">${x.could?pc(x.ret):"-"}</td><td class="n">${pc(x.again)}</td><td class="n" title="중간에 다른 게임으로 ${x.sw} · 모두 나감 ${x.quit}">${pc(x.fin)}</td><td class="n">${x.sec?Math.round(x.sec)+"초":"-"}</td><td class="n${x.rn<5?" mut":""}">${x.rn?x.rate.toFixed(1)+" ("+x.rn+")":"-"}</td></tr>`).join("")}</tbody></table>`;
+  $("gsf").querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>{gsV=b.dataset.v||null;scoreCard(G,RT)});
+  $("gs").querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{gsS=gsS===b.dataset.s?null:b.dataset.s;scoreCard(G,RT)});
+  $("gs").querySelectorAll("tbody tr").forEach(b=>b.onclick=()=>{sel.mode=b.dataset.m;draw();if(!$("mdet").hidden)$("mdet").scrollIntoView({behavior:"smooth",block:"center"})});
+  $("gsf").querySelector("[data-csv]").onclick=()=>{const q=v=>v==null?"":Math.round(v*10)/10,t="\ufeff판정,게임,점수,아이,판,파티판,다시찾음%,바로다시%,완주%,다른게임으로,모두나감,평균초,평가,평가수\n"+L.map(x=>[VD[x.verdict],mname(x.m).replace(/^\S+\s/,""),x.score,x.kids,x.n,x.party,q(x.ret),q(x.again),q(x.fin),x.sw,x.quit,q(x.sec),q(x.rate),x.rn].join(",")).join("\n");
+    const a=document.createElement("a"),d=new Date();a.href=URL.createObjectURL(new Blob([t],{type:"text/csv"}));a.download=`ggukgguk-score-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.csv`;a.click()}}
 
 const FBC={fun:["😍","재밌음"],bug:["🐞","버그"],change:["🛠","바꿔줘"],idea:["💡","새 게임"],etc:["💬","기타"]};
 let fbCat=null;

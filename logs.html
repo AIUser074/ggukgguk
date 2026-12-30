@@ -34,12 +34,15 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.s
 .chip{background:#ece6ff;border-radius:99px;padding:3px 10px;font-size:13px}.chip b{cursor:pointer;margin-left:4px;color:var(--acc)}
 .heat{font-size:11px}.hrow{display:grid;grid-template-columns:22px repeat(17,1fr);gap:3px;margin-bottom:3px}.hc{height:22px;border-radius:4px;cursor:default}.hc:hover{outline:2px solid var(--ink)}.hh{text-align:center;color:var(--mut)}.hw{color:var(--mut);line-height:22px}
 .gantt rect.gt{cursor:pointer}.gantt rect.gt:hover{stroke:#2b1f4f;stroke-width:1.5}
+.gs{overflow-x:auto}.gs table{min-width:640px}.gs th{cursor:pointer;white-space:nowrap}.gs tbody tr{cursor:pointer}.gs tbody tr:hover{background:#f3edff}.gs td{vertical-align:middle;white-space:nowrap}
+.vd{border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600}.vd.keep{background:#d8f3e7;color:#0f6b4f}.vd.fix{background:#ffeec2;color:#7a5200}.vd.drop{background:#ffd9d0;color:#9c2f1f}.vd.hold{background:#ece7dc;color:#6a6076}
+.sb{display:inline-block;width:64px;height:7px;background:#eee7da;border-radius:4px;overflow:hidden;margin-left:7px;vertical-align:middle}.sb i{display:block;height:100%;background:var(--acc)}
 @media (max-width:720px){.grid{grid-template-columns:1fr}.w{padding:12px 10px 50px}}
 </style></head><body><div class="w">
 <h1>꾹꾹 대기실 기록</h1>
 <div class="bar">
   <input id="key" type="password" placeholder="LOG_KEY" style="width:180px" autocomplete="off">
-  <select id="days"><option value="1">오늘</option><option value="3">3일</option><option value="7" selected>7일</option><option value="30">30일</option></select>
+  <select id="days"><option value="1">오늘</option><option value="3">3일</option><option value="7">7일</option><option value="14">14일</option><option value="30" selected>30일</option></select>
   <select id="room"><option value="">모든 방</option></select>
   <button id="load">불러오기</button><button class="g" id="dl" disabled>JSON 받기</button>
   <input id="mynames" placeholder="내 닉네임 (쉼표로 여러 개)" style="width:190px" title="이 닉네임으로 남은 기록도 '나'로 봐 (예전 기록 포함)"><label class="mut"><input type="checkbox" id="nome" checked> 나 빼고 보기</label><button class="g" id="markme" title="지금 이 브라우저와 지금 쓰는 인터넷(와이파이)에서 들어온 접속을 기록에 '나'로 표시해">📍 여기를 '나'로 표시</button>
@@ -49,6 +52,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}.mut{color:var(--mut)}.s
 <div id="dash"><p class="mut" style="margin-top:14px">키 넣고 불러오기</p></div><div id="out" hidden></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="gamescore.js"></script>
 <script src="logdash.js"></script>
 <script>
 window.SERVER=(new URLSearchParams(location.search).get("server")||"https://ggukgguk-relay.jungmin4425.workers.dev").replace(/^ws/,"http");
