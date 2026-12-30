@@ -134,7 +134,7 @@ function dkRing(x,y,r,col,on,fill){ctx.save();ctx.lineWidth=on?5:3;ctx.setLineDa
 // cages off screen: a small bubble on the screen edge pointing at it, ring = time left
 function dkCageArrows(t){const s=G.dk;if(!s||!s.cg)return;const k=dkK(),r=21*k,m=r+18*k,now=Date.now(),X=x=>x-camX,Y=y=>y-camY;const placed=[];
   for(const p in s.cg){if(p===myPeer)continue;const c=s.cg[p],sx=X(c.x),sy=Y(c.y)-40;if(sx>-10&&sx<W+10&&sy>-10&&sy<H+10)continue;
-    const cx=W/2,cy=H/2,dx=sx-cx,dy=sy-cy,sc=Math.min((W/2-m)/Math.abs(dx||1e-6),(H/2-m)/Math.abs(dy||1e-6)),bx=cx+dx*sc;let by=cy+dy*sc;if(bx<(xtL.pnR||0)+r&&by<(xtL.pnB||0)+r)by=(xtL.pnB||0)+r+8*k;for(let i=0;i<8&&placed.some(q=>Math.hypot(q[0]-bx,q[1]-by)<r*2.2);i++){if(Math.abs(by-cy)>H/2-m-2)bx+=bx<cx?r*2.3:-r*2.3;else by+=by<cy?r*2.3:-r*2.3}placed.push([bx,by]);const a=Math.atan2(sy-by,sx-bx);
+    const cx=W/2,cy=H/2,dx=sx-cx,dy=sy-cy,sc=Math.min((W/2-m)/Math.abs(dx||1e-6),(H/2-m)/Math.abs(dy||1e-6));let bx=cx+dx*sc,by=cy+dy*sc;if(bx<(xtL.pnR||0)+r&&by<(xtL.pnB||0)+r)by=(xtL.pnB||0)+r+8*k;for(let i=0;i<8&&placed.some(q=>Math.hypot(q[0]-bx,q[1]-by)<r*2.2);i++){if(Math.abs(by-cy)>H/2-m-2)bx+=bx<cx?r*2.3:-r*2.3;else by+=by<cy?r*2.3:-r*2.3}placed.push([bx,by]);const a=Math.atan2(sy-by,sx-bx);
     const T=dkCageT(c.n),u=1-clamp((now-c.t)/T,0,1),col=c.pz?"#a8a0c0":u<.35?"#ff5a6e":"#5ef0c0",pul=u<.35?1+.08*Math.sin(t*10):1;
     ctx.save();ctx.translate(bx,by);ctx.scale(pul,pul);
     ctx.fillStyle="rgba(0,0,0,.75)";ctx.beginPath();ctx.moveTo(Math.cos(a)*(r+15*k),Math.sin(a)*(r+15*k));ctx.lineTo(Math.cos(a+.6)*r,Math.sin(a+.6)*r);ctx.lineTo(Math.cos(a-.6)*r,Math.sin(a-.6)*r);ctx.closePath();ctx.fill();
