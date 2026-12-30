@@ -8,7 +8,10 @@ function rp(d,amp){const key=sV+(amp||"")+d;let p=_spc.get(key);if(p)return p;if
   for(const sub of d.split(/(?=M)/)){if(!sub.trim())continue;_sp.setAttribute("d",sub);const L=_sp.getTotalLength(),cl=/z\s*$/i.test(sub),n=Math.max(6,Math.ceil(L/2.6)),A=Math.min(amp||.36,L/110);
     // a few uneven waves (whole numbers of cycles so closed shapes meet) read as a hand, one even wave reads as a cookie cutter
     const w=[],N=L<30?2:5;for(let k=0;k<N;k++)w.push([Math.max(1,Math.round(L/(k<1?26:k<3?7+R()*7:3+R()*2.5))),R()*6.28,R()*6.28,(k<1?1:k<3?.75:.5)*(.6+R()*.8)]);
-    for(let i=0;i<(cl?n:n+1);i++){const q=_sp.getPointAtLength(L*i/n),a=i/n*6.2832;let x=q.x,y=q.y;for(const[f,p1,p2,m]of w){x+=A*m*Math.sin(a*f+p1);y+=A*m*Math.sin(a*f+p2)}i?p.lineTo(x,y):p.moveTo(x,y)}
+    const P=[];for(let i=0;i<(cl?n:n+1);i++){const q=_sp.getPointAtLength(L*i/n),a=i/n*6.2832;let x=q.x,y=q.y;for(const[f,p1,p2,m]of w){x+=A*m*Math.sin(a*f+p1);y+=A*m*Math.sin(a*f+p2)}P.push([x,y])}
+    // through the midpoints, so few points still give a smooth line
+    const m=P.length,M=(u,v)=>[(u[0]+v[0])/2,(u[1]+v[1])/2];if(cl){const s=M(P[m-1],P[0]);p.moveTo(s[0],s[1]);for(let i=0;i<m;i++){const q=M(P[i],P[(i+1)%m]);p.quadraticCurveTo(P[i][0],P[i][1],q[0],q[1])}}
+    else{p.moveTo(P[0][0],P[0][1]);for(let i=1;i<m-1;i++){const q=M(P[i],P[i+1]);p.quadraticCurveTo(P[i][0],P[i][1],q[0],q[1])}p.lineTo(P[m-1][0],P[m-1][1])}
     if(cl)p.closePath()}
   _spc.set(key,p);return p}
 const SP=(g,d,fill,lw)=>{const p=rp(d);if(fill){g.fillStyle=fill;g.fill(p)}g.strokeStyle=SI;g.lineWidth=lw||2.9;g.lineJoin=g.lineCap="round";g.stroke(p)};
