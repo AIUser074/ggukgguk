@@ -14,8 +14,10 @@ Object.assign(XOPT,{ocd:1});G.opt=Object.assign({},XOPT,G.opt);
 XKEYS.push("oc");XTOPICS.push("opk","old","ofi","opu","och","ofx","ohw","ohk","opa");
 const OC={X0:70,X1:1210,Y0:262,Y1:684,WARN:[1150,1000,880],LOCK:[480,430,390],LIE:4300,GRAB:7500,LW:128,TIME:180,SWD:1450,SWW:1050,INK:70,INKW:820,CN:[330,640,950],CY:292,BX:[[150,640],[1130,640]],FX:640,FY:480,FR:125,FIN:13000};
 const ocN=()=>clamp(G.n0||4,1,24);
-// difficulty: attack gap, health, warning time, flooding
-const OC_D=[{n:"쉬움",g:1.2,h:.8,w:1.2,f:.8},{n:"보통",g:1,h:1,w:1,f:1},{n:"어려움",g:.88,h:1.08,w:.93,f:1.1}],ocD=()=>OC_D[G.opt.ocd]||OC_D[1];
+// difficulty: attack gap, health, warning time, flooding by hits, leak per hole, most holes at once (k)
+// 2026-12-31: 쉬움·보통 are set with first-timer bots (tools/review/kidbot.js); 어려움 is the old 보통, 최강 the old 어려움
+const OC_E=[1.3,.78,.76,.9,1,1.1,.95]; // health by head count, for the two easier ones
+const OC_D=[{n:"쉬움",g:1.7,h:.36,w:1.4,f:.35,l:.12,k:2,e:OC_E},{n:"보통",g:1.45,h:.48,w:1.28,f:.42,l:.17,k:3,e:OC_E},{n:"어려움",g:1,h:1,w:1,f:1,l:.5,k:9},{n:"최강",g:.88,h:1.08,w:.93,f:1.1,l:.55,k:9}],ocD=()=>OC_D[G.opt.ocd]||OC_D[1];
 const ocPace=n=>n<=1?1.75:n<=2?1.25:n<=3?1.06:n<=5?.94:n<=7?.9:n<=10?.84:.74;
 let ocAir=[]; // jumping players this frame, drawn again on top of the arms
 const ocSwX=q=>{const u=(Date.now()-q.a)/OC.SWD;return q.d>0?OC.X0-70+u*(OC.X1-OC.X0+140):OC.X1+70-u*(OC.X1-OC.X0+140)};
@@ -63,7 +65,7 @@ function ocTrick(s,now,n){const g=s.sg;
 function ocHurt(s,n,now){s.hp=Math.max(0,s.hp-n);s.ev={k:"hit",n,at:now};const u=s.hp/s.mx,ph=u<=.33?3:u<=.66?2:1;if(s.ph<4&&ph>s.ph){s.ph=ph;s.ev={k:"ph",n:ph,at:now};s.nt=now+2600;s.ns=now+(ph===2?4200:3400);s.T=[];s.W=[];s.K=[];s.chg=null;s.sg=null;s.st=0}
   if(s.hp<=0&&s.ph<4){s.ph=4;s.T=[];s.K=[];s.W=[];s.sg=null;s.ca={};s.fin={e:now+OC.FIN,q:0};s.chg=null;s.ev={k:"fin",at:now}}}
 function ocOver(win){const s=G.oc,L=allPeers().sort((a,b)=>(s.ct[b]|0)-(s.ct[a]|0));hostEnd(L.map(p=>({n:peerName(p),v:`${win?"🏆":"💧"} 활약 ${s.ct[p]|0}`})),win?"🐙 왕문어 격퇴! 모두 승리":`🌊 배 침몰 · 왕문어 체력 ${Math.ceil(s.hp/s.mx*100)}%`)}
-addMode("octo",{name:"왕문어 대작전",icon:"🐙",desc:"다 같이 왕문어 물리치기 · 대포·수리·구출 (탑다운 · 협동)",min:1,opts:[{k:"ocd",label:"난이도",vals:[0,1,2],fmt:v=>OC_D[v].n}],
+addMode("octo",{name:"왕문어 대작전",icon:"🐙",desc:"다 같이 왕문어 물리치기 · 대포·수리·구출 (탑다운 · 협동)",min:1,opts:[{k:"ocd",label:"난이도",vals:[0,1,2,3],fmt:v=>OC_D[v].n}],
   keys:["🐙 대포알 줍기 → 대포에 넣기 → 발사 ",{k:"grab"}," · 구멍 막기 ",{k:"grab"}," 꾹 · 다리 때리기 ",{k:"shove"}," · 쓸기 = 점프"]},{key:"oc",td:true,
   cfg:{spd:.78},speed(){const s=G.oc,f=feet(me.x,me.y),w=Date.now();return(ocMine()?.8:1)*(s&&(me.z||0)<=0&&s.K.some(q=>w>q.a&&Math.hypot(q.x-f.x,(q.y-f.y)*1.4)<OC.INK)?.45:1)},
   make(){const P={top:"#d9a56d",side:"#a8713f"},walls=[Object.assign({x:0,y:OC.Y0-26,w:W,h:16,z:20,low:true},P),Object.assign({x:0,y:OC.Y1+4,w:W,h:16,z:14,low:true},P),Object.assign({x:OC.X0-26,y:OC.Y0-10,w:16,h:OC.Y1-OC.Y0+14,z:14,low:true},P),Object.assign({x:OC.X1+10,y:OC.Y0-10,w:16,h:OC.Y1-OC.Y0+14,z:14,low:true},P)];
@@ -71,7 +73,7 @@ addMode("octo",{name:"왕문어 대작전",icon:"🐙",desc:"다 같이 왕문�
     return{id:"octo",w:W,h:H,walls,rocks,noDark:1,void:"#4a9bd0",floor(t){ocAir=[];ocDrawSea(t);ocDrawBoss(t);ocDrawDeck(t)},top(t){ocDrawTrim(t)}}},
   arena(){return tdMap()},
   solids(fx,fy,R){const s=G.oc;if(!s)return null;const now=Date.now(),o=[];for(const q of s.T)if(now>q.a+350&&!q.dn&&!q.m&&q.p!==myPeer){const r=ocRect(q);if(!ocIn(r,{x:fx,y:fy},-6))o.push(r)}return o},
-  start(){const n=ocN(),hp=Math.round((22+n*5+44*Math.pow(n,.8))*ocD().h);G.oc={K:[],W:[],hp,mx:hp,wt:0,ph:1,h0:1,h1:1,hm:G.st,hn:G.st+4000,T:[],ho:[],ca:{},cn:[0,0,0],sh:[],ct:{},id:1,nt:G.st+3500,chg:null,nc:G.st+9000,ns:0,sg:null,st:0,fin:null,ev:null,end:G.st+OC.TIME*1000}},
+  start(){const n=ocN(),D=ocD(),hp=Math.round((22+n*5+44*Math.pow(n,.8))*D.h*(D.e?D.e[Math.min(n,D.e.length)-1]:1));G.oc={K:[],W:[],hp,mx:hp,wt:0,ph:1,h0:1,h1:1,hm:G.st,hn:G.st+4000,T:[],ho:[],ca:{},cn:[0,0,0],sh:[],ct:{},id:1,nt:G.st+3500,chg:null,nc:G.st+9000,ns:0,sg:null,st:0,fin:null,ev:null,end:G.st+OC.TIME*1000}},
   host(){const s=G.oc,now=Date.now(),dt=lastDt;if(!s||now<G.st)return;const ps=allPeers(),n=ps.length;for(const p in s.ca)if(!ps.includes(p))delete s.ca[p];
     if(s.wt>=100||now>=s.end){ocOver(false);return}
     if(s.ph===4){const F=s.fin,q=ps.filter(p=>{const f=ffeet(p);return f&&Math.hypot(f.x-OC.FX,(f.y-OC.FY)*1.25)<OC.FR}).length,need=Math.max(1,Math.ceil(n*.7));F.n=q;F.need=need;
@@ -81,7 +83,7 @@ addMode("octo",{name:"왕문어 대작전",icon:"🐙",desc:"다 같이 왕문�
       s.wt=Math.max(0,s.wt-dt);return}
     const stun=now<s.st;
     // flooding
-    s.wt=clamp(s.wt+(s.ho.length?s.ho.length*.5*ocD().f:-.6)*dt,0,100);
+    s.wt=clamp(s.wt+(s.ho.length?s.ho.length*ocD().l:-.6)*dt,0,100);
     // the head slides between the three cannons
     if(now>=s.hn&&!stun&&!s.chg){s.h0=s.h1;const L=[0,1,2].filter(i=>i!==s.h1&&i!==ocEaten());s.h1=L[Math.floor(Math.random()*L.length)];s.hm=now;s.hn=now+[4300,3600,3000][s.ph-1]+Math.random()*1200}
     // shots land half a second after firing
@@ -96,7 +98,7 @@ addMode("octo",{name:"왕문어 대작전",icon:"🐙",desc:"다 같이 왕문�
     // shadows chase their target until they lock
     for(const q of s.T)if(q.tk&&now<q.lk){const g=ffeet(q.tk);if(!g)continue;const v=ocVel(q.tk),to=ocClamp(q.d,q.d===0?g.x+v.x*.34:g.y+v.y*.34),m=720*dt;q.c=Math.round(q.c+clamp(to-q.c,-m,m))}
     s.K=s.K.filter(q=>now<q.a+4600);s.W=s.W.filter(q=>now<q.a+OC.SWD+120);
-    for(let i=s.T.length-1;i>=0;i--){const q=s.T[i];if(!q.b&&now>=q.a){q.b=1;if(!(q.m&&Math.random()<.75)&&s.ho.length<2+s.ph+Math.floor(n/4)&&Math.random()<.55){const p=ocTip(q),x=clamp(p.x+(Math.random()-.5)*40,OC.X0+40,OC.X1-40),y=clamp(p.y,OC.Y0+80,OC.Y1-40);if(!s.ho.some(z=>Math.hypot(z.x-x,z.y-y)<70))s.ho.push({i:s.id++,x:Math.round(x),y:Math.round(y),f:0})}}
+    for(let i=s.T.length-1;i>=0;i--){const q=s.T[i];if(!q.b&&now>=q.a){q.b=1;if(!(q.m&&Math.random()<.75)&&s.ho.length<Math.min(ocD().k+Math.floor(n/6),2+s.ph+Math.floor(n/4))&&Math.random()<.55){const p=ocTip(q),x=clamp(p.x+(Math.random()-.5)*40,OC.X0+40,OC.X1-40),y=clamp(p.y,OC.Y0+80,OC.Y1-40);if(!s.ho.some(z=>Math.hypot(z.x-x,z.y-y)<70))s.ho.push({i:s.id++,x:Math.round(x),y:Math.round(y),f:0})}}
       if(q.p&&!ps.includes(q.p))q.p="";
       if(q.dn){if(now>q.dn+400)s.T.splice(i,1)}else if(now>=q.u){if(q.p){s.wt=Math.min(100,s.wt+9);s.ev={k:"toss",t:q.p,at:now}}s.T.splice(i,1)}}},
   on(topic,from,d){const s=G.oc,now=Date.now();if(!s||now<G.st||s.ph===4)return;const f=ffeet(from);if(!f)return;const held=ocGrabbed(from);if(held)return;
@@ -130,7 +132,7 @@ addMode("octo",{name:"왕문어 대작전",icon:"🐙",desc:"다 같이 왕문�
   deco(t){const s=G.oc;if(!s||G.ph!=="play")return;const now=Date.now();
     for(const q of s.K)ocDrawInk(q,now);
     for(const q of s.W)if(now<q.a&&now>q.b0)ocDrawSweepWarn(q,now);
-    for(const q of s.ho){ocDrawHole(q,t);if(q.f>0)ocBar(q.x,q.y+36,66,q.f,"#5ef0c0",13)}
+    for(const q of s.ho){(ocDrawHole(q,t),ocHoleTag(q));if(q.f>0)ocBar(q.x,q.y+36,66,q.f,"#5ef0c0",13)}
     for(const q of s.T){if(now>=q.a){continue}const S=xtL.sm||(xtL.sm={});S[q.i]=S[q.i]===undefined||isHost?q.c:S[q.i]+(q.c-S[q.i])*Math.min(1,lastDt*16);ocDrawAim(q,S[q.i],now)}
     const ti=ocTilt();if(ti)for(let i=0;i<12;i++){const x=OC.X0+60+((i*331+performance.now()*.13*ti)%1060+1060)%1060,y=OC.Y0+60+(i*97)%330;ctx.globalAlpha=.55;tdArt(x,y,g=>SF(g,"M-22 -18L2 0L-22 18L-7 18L20 0L-7 -18Z","#fffdf8"),ti,1);ctx.globalAlpha=1}
     if(s.sg&&s.sg.k==="tl")for(const q of s.sg.A)ocDrawRail(q,now);
