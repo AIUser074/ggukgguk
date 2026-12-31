@@ -80,6 +80,14 @@
     {t:"밀어서 내보내기",bg:PINK,d(){fr(-92,-46,104,88);kid(-46,4,1.05);boom(14,2,.7);pal(64,6,1.05,B,{f:-1})}}]}};
  window.HOW_TO=HOW;
  const _hud=drawHud;drawHud=function(t){_hud(t);if(G.ph!=="play"||Date.now()>=G.st||!HOW[G.m])return;const c=HOW[G.m](t);if(c)howTo(c)};
- // ---- time to look at the pictures: +3.5 s the first time somebody here meets the game, the normal 3-2-1 after that ----
- const seen={},first=m=>{const s=seen[m]||(seen[m]=new Set());let f=false;for(const p of allPeers()){if(typeof isBot==="function"&&isBot(p))continue;if(!s.has(p)){s.add(p);f=true}}return f};
- for(const m of [...Object.keys(HOW),"yum","octo"]){const h=XT[m];if(!h){console.warn("howto",m);continue}const st=h.start;h.start=function(){if(first(m))G.st+=3500;return st&&st.apply(this,arguments)}}}
+ // ---- who still needs the pictures? every device counts its own rounds (0-3 per game) and shows them in its presence ("hw").
+ // Everybody in the room at 3: no pictures. Somebody at 0: 3.5 s more to look at them. The host decides when the round starts (G.hw). ----
+ const LIST=["dark","bus","chicken","lms","props","cops","dball","curl","sqduel","sqmingle","gems","relay","train","snap","yum","octo"]; // position = place in the string: only add at the end
+ const get=(str,m)=>Math.min(3,+String(str||"")[LIST.indexOf(m)]||0);
+ let mine=String(store("kk-how")||"");
+ window.howMine=()=>mine;
+ for(const m of LIST){const h=XT[m];if(!h){console.warn("howto",m);continue}const st=h.start;h.start=function(){
+  const c=allPeers().filter(p=>!(typeof isBot==="function"&&isBot(p))).map(p=>get(p===myPeer?mine:(others.get(p)||{p:{}}).p.hw,m)),lo=c.length?Math.min(...c):0;
+  G.hw=lo>=3?0:1;if(!lo)G.st+=3500;return st&&st.apply(this,arguments)}}
+ let did="";const _r=render;render=function(...a){_r.apply(this,a);if(BOT||!entered||G.ph!=="play"||Date.now()<G.st||!LIST.includes(G.m))return;const k=G.r+":"+G.st;if(k===did)return;did=k;if(Date.now()-G.st>4000)return; // joined late: does not count
+  const v=LIST.map((m,i)=>Math.min(3,(+mine[i]||0)+(m===G.m?1:0))).join("");if(v!==mine){mine=v;store("kk-how",v)}}}

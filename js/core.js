@@ -137,6 +137,7 @@ function pushPresence(force){
   const pr={dv:BOT?undefined:devTag(),jt:me.jt||0,n:me.name,c:me.color,hat:me.hat,eye:me.eye,x:Math.round(me.x),y:Math.round(me.y),vx:Math.round(me.vx),vy:Math.round(me.vy),
     og:me.onGround?1:0,f:me.f,s:me.s,h:me.heldBy,g:me.holding,e:me.emo,et:me.emoT,im:performance.now()<(me.immune||0)?1:0,z:me.z?Math.round(me.z):0,fa:me.fa&&Date.now()-me.fa<1500?me.fa:0,ka:me.ka!=null?Math.round(me.ka*100)/100:0,kf:me.kf|0,sh:performance.now()-(me.shoveT||-1e9)<240?1:0,G:isHost?packG():null};if(pr.sh&&me.shP&&me.shP.t===me.shoveT){pr.sa=Math.round(me.shP.a*100)/100;pr.sr=me.shP.r}
   if(G.m==="tt"&&!BOT)pr.tt=TT.th;
+  if(!BOT&&typeof howMine==="function"&&howMine())pr.hw=howMine();
   if(G.m==="race"){const n=performance.now(),v=(n<(me.rz||0)?1:0)|(n<(me.rs||0)?2:0);if(v)pr.ri=v}
   const key=JSON.stringify(pr);if(!force&&key===lastSent)return;lastSent=key;
   pr.t=Date.now();
